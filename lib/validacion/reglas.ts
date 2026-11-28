@@ -24,6 +24,8 @@ export const LIMITES_CAMPO = {
 	alias: 40,
 	referencias: 300,
 	notas: 500,
+	/** `reservaciones.cliente_email` es varchar(150) en el API. */
+	correoReserva: 150,
 	codigoPostal: 5,
 	rfc: 13,
 	razonSocial: 300,
@@ -48,7 +50,8 @@ export const LADAS = [
 ] as const;
 export const digitosDeLada = (lada: string) => (lada === LADA_MEXICO ? { min: 10, max: 10 } : { min: 6, max: 12 });
 export const PHONE_DIGITS = 10;
-export const phoneRegex = /^\d{10}$/;
+// En México ningún número empieza con 0 ni 1 (claves LADA 2–9): «0000000000» no es un teléfono (igual que el API).
+export const phoneRegex = /^[2-9]\d{9}$/;
 
 // Correo: sin puntos consecutivos, y el dominio sin separadores al inicio, al final ni repetidos.
 // La extensión (TLD) acepta de 2 a 24 letras (.info, .tech, .online, .digital…).

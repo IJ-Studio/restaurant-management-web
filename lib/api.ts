@@ -10,13 +10,16 @@ export class APIError extends Error {
   error: string;
   /** Mensajes por campo de la validación del API (`details`), si los hay. */
   details: string[];
+  /** Segundos que pide esperar un 429 (`Retry-After`), si los dijo. */
+  esperarSeg?: number;
 
-  constructor(message: string, statusCode: number, error: string, details: string[] = []) {
+  constructor(message: string, statusCode: number, error: string, details: string[] = [], esperarSeg?: number) {
     super(message);
     this.name = "APIError";
     this.statusCode = statusCode;
     this.error = error;
     this.details = details;
+    this.esperarSeg = esperarSeg;
   }
 }
 
@@ -73,7 +76,8 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
 
     const details = Array.isArray(errorData.details) ? errorData.details.filter((d): d is string => typeof d === "string") : [];
 
-    throw new APIError(message, statusCode, error, details);
+    const espera = Number(response.headers.get("retry-after"));
+    throw new APIError(message, statusCode, error, details, Number.isFinite(espera) && espera > 0 ? espera : undefined);
   }
 
   if (response.status === 204) {
@@ -125,7 +129,8 @@ export function mensajeDeError(error: unknown, generico: string): string {
 	if (error instanceof APIError) {
 		if (error.statusCode === 401) return MENSAJES_ERROR.sesion;
 		if (error.statusCode === 403) return MENSAJES_ERROR.permiso;
-		if (error.statusCode === 429) return MENSAJES_ERROR.limite;
+		if (error.statusCode === 429)
+			return error.esperarSeg ? `Demasiados intentos seguidos. Espera ${error.esperarSeg} segundos y vuelve a intentarlo.` : MENSAJES_ERROR.limite;
 		if (error.statusCode >= 400 && error.statusCode < 500) {
 			// «Datos inválidos.» sola no dice qué corregir: se muestra el primer motivo.
 			return error.details[0] && error.message === "Datos inválidos." ? error.details[0] : error.message || generico;

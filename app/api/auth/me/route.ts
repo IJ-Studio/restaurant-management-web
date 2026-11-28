@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { registrarError } from "@/lib/registro/registrar-error";
 import { getSession } from "@/lib/session";
 import { cookies } from "next/headers";
 import { nombrePropio } from "@/lib/formato/caja";
@@ -54,8 +55,8 @@ export async function GET() {
       }
     });
 
-  } catch (error) {
-    console.error("Error en proxy /api/auth/me:", error);
+  } catch {
+    registrarError(new Error("No se pudo consultar la sesión"), "sesión: proxy");
     return NextResponse.json({ user: null }, { status: 500 });
   }
 }

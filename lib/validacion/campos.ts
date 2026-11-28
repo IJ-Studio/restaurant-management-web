@@ -185,6 +185,7 @@ export const telefonoConLada = (diezDigitos: string) => `${LADA_MEXICO}${diezDig
 export function errorTelefono(lada: string, valor: string): string | null {
 	const digitos = soloDigitos(valor);
 	const { min, max } = digitosDeLada(lada);
+	if (lada === LADA_MEXICO && !phoneRegex.test(digitos)) return MENSAJES.telefono;
 	return LADAS.some((l) => l.valor === lada) && digitos.length >= min && digitos.length <= max ? null : MENSAJES.telefono;
 }
 
