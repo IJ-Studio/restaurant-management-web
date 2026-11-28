@@ -1,0 +1,137 @@
+[
+  {
+    "caso": "válida (control)",
+    "nombre": "María-José Pérez",
+    "telefono": "4771234567",
+    "correo": "maria@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "nombre de 1 letra",
+    "nombre": "A",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "nombre con números",
+    "nombre": "Juan 23",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "nombre <script>",
+    "nombre": "<script>alert(1)</script>",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "nombre de 121",
+    "nombre": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "nombre O'Brien",
+    "nombre": "O'Brien Smith",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "teléfono de 9 dígitos",
+    "nombre": "Ana Ruiz",
+    "telefono": "477123456",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "teléfono 0000000000",
+    "nombre": "Ana Ruiz",
+    "telefono": "0000000000",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "teléfono con guiones",
+    "nombre": "Ana Ruiz",
+    "telefono": "477-123-4567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "correo sin @",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "anaejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "correo a@b",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "a@b",
+    "comensales": 2
+  },
+  {
+    "caso": "correo con 136 antes de la @",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@ejemplo.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "correo de 151",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccc.mx",
+    "comensales": 2
+  },
+  {
+    "caso": "0 comensales",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 0
+  },
+  {
+    "caso": "51 comensales",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 51
+  },
+  {
+    "caso": "1.5 comensales",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 1.5
+  },
+  {
+    "caso": "fecha pasada",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2,
+    "horasDesdeAhora": -24
+  },
+  {
+    "caso": "fuera de horario (03:00)",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "ana@ejemplo.mx",
+    "comensales": 2,
+    "hora": "03:00"
+  },
+  {
+    "caso": "correo con una letra antes de la @",
+    "nombre": "Ana Ruiz",
+    "telefono": "4771234567",
+    "correo": "a@ejemplo.mx",
+    "comensales": 2
+  }
+]
