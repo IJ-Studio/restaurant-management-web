@@ -72,3 +72,22 @@ test("admin: confirma, cancela sin motivo (se lo pide) y con motivo; la reserva 
 	await expect(page.getByText("Estado guardado").first()).toBeVisible();
 	await expect(main.getByRole("button", { name: new RegExp(`reserva de ${NOMBRE} ya está cerrada`, "i") }).filter({ visible: true }).first()).toBeDisabled();
 });
+
+test("sesión caducada a media acción: aviso claro, sin pantalla en blanco ni botón muerto", async ({ page }) => {
+	await page.goto("/login");
+	await page.getByLabel("Correo").fill("admin@prueba.local");
+	await page.getByLabel("Contraseña").fill(process.env.CLAVE_PRUEBAS ?? "Prueba#2026");
+	await page.getByRole("button", { name: "Iniciar sesión" }).click();
+	await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+	await page.goto("/dashboard/admin/reservations");
+	const main = page.locator("main");
+	await main.getByRole("button", { name: /^Cambiar estado de / }).filter({ visible: true }).first().click();
+	const dialogo = page.getByRole("dialog");
+	await dialogo.getByLabel("Estado").selectOption({ index: 1 });
+	// La sesión se cierra en el API mientras el diálogo está abierto (otro dispositivo, reinicio de Render…).
+	const token = await page.evaluate(() => localStorage.getItem("authToken"));
+	expect((await fetch(`${API}/auth/sign-out`, { method: "POST", headers: { authorization: `Bearer ${token}` } })).status).toBeLessThan(300);
+	await dialogo.getByRole("button", { name: "Guardar estado" }).click();
+	await expect(page.getByText("Tu sesión caducó. Inicia sesión de nuevo y vuelve a intentarlo.").first()).toBeVisible();
+	await expect(dialogo.getByRole("button", { name: "Guardar estado" })).toBeEnabled();
+});
