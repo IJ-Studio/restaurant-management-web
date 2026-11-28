@@ -131,10 +131,11 @@ test.describe("pedido desde la ficha del platillo", () => {
 });
 
 test.describe("reserva", () => {
-	async function hastaElPlano(page: Page, h: string, personas: number) {
+	// Un teléfono por persona: el mismo teléfono a la misma hora en 10 s es un doble envío (G-09) y da otro 409.
+	async function hastaElPlano(page: Page, h: string, personas: number, telefono = "771 123 4567") {
 		await page.goto("/reservations");
 		await page.getByLabel("Nombre completo", { exact: true }).fill("Ana López");
-		await page.getByLabel("Teléfono", { exact: true }).fill("771 123 4567");
+		await page.getByLabel("Teléfono", { exact: true }).fill(telefono);
 		await page.getByLabel("Correo", { exact: true }).fill("ana@correo.mx");
 		await page.getByRole("checkbox", { name: /aviso de privacidad/ }).check();
 		await page.getByRole("button", { name: "Continuar" }).click();
@@ -185,7 +186,7 @@ test.describe("reserva", () => {
 		const h = hora(240);
 		const libre = (await plano(h)).find((m) => m.estado === "disponible")!;
 		const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
-		await Promise.all([hastaElPlano(a, h, 2), hastaElPlano(b, h, 2)]);
+		await Promise.all([hastaElPlano(a, h, 2, "771 123 4567"), hastaElPlano(b, h, 2, "771 765 4321")]);
 		await Promise.all([confirmar(a, libre.numero), confirmar(b, libre.numero)]);
 		const MOTIVO = "Esa mesa ya está reservada a esa hora. Elige otra mesa u otra hora.";
 		const resultado = async (p: Page) => {
