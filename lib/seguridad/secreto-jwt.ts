@@ -1,3 +1,5 @@
+import { registrarError } from "@/lib/registro/registrar-error";
+
 /**
  * Clave para verificar los JWT de sesión (PLAN 2.9): sin valores de respaldo. Si falta
  * `JWT_SECRET`, devuelve `null` y quien la usa trata la petición como no autenticada («fallar
@@ -11,7 +13,7 @@ export function claveJwt(): Uint8Array | null {
 	if (!secreto) {
 		if (!avisado) {
 			avisado = true;
-			console.error("[configuración] Falta JWT_SECRET: las rutas protegidas se tratan como no autenticadas.");
+			registrarError(new Error("Falta JWT_SECRET: las rutas protegidas se tratan como no autenticadas."), "configuración");
 		}
 		return null;
 	}

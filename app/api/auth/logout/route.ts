@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { registrarError } from "@/lib/registro/registrar-error";
 
 import { resultadoCierre } from "@/lib/sesion/resultado-cierre";
 
@@ -37,8 +38,8 @@ export async function POST(req: NextRequest) {
       : null;
     const { status, cuerpo } = resultadoCierre(response?.status ?? null);
     return caducarCookiesDeSesion(NextResponse.json(cuerpo, { status }));
-  } catch (error: unknown) {
-    console.error("Logout proxy error:", error instanceof Error ? error.name : "desconocido");
+  } catch {
+    registrarError(new Error("No se pudo cerrar la sesión en el API"), "logout: proxy");
     // Aunque el backend falle, el navegador queda sin sesión.
     return caducarCookiesDeSesion(
       NextResponse.json({ error: "Error al procesar el cierre de sesión" }, { status: 500 }),

@@ -5,6 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { registrarError } from "@/lib/registro/registrar-error";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:10000";
 
@@ -21,8 +22,9 @@ export async function POST(req: NextRequest) {
     const data = await response.json();
 
     return NextResponse.json(data, { status: response.status });
-  } catch (error) {
-    console.error("Register proxy error:", error);
+  } catch {
+    // Nunca el objeto: el error de JSON trae un trozo de la respuesta (G-07).
+    registrarError(new Error("No se pudo contactar al API"), "registro: proxy");
     return NextResponse.json(
       { error: "Error al procesar la solicitud" },
       { status: 500 },
