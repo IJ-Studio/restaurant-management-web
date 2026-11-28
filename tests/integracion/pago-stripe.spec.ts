@@ -115,7 +115,9 @@ test("3D Secure (…3184): el banco pide autenticar y al aprobar se completa el 
 		await page.waitForTimeout(1_500);
 		await (await boton())?.click().catch(() => {});
 	}
-	await page.waitForURL(/\/menu\/pedido\/checkout\/exito/, { timeout: 60_000 });
+	// La web navega con router.push: se espera lo que ve la persona, no el evento «load».
+	await expect(page.getByRole("heading", { name: "Gracias, tu pedido está pagado" })).toBeVisible({ timeout: 60_000 });
+	await expect(page).toHaveURL(/\/menu\/pedido\/checkout\/exito/);
 	await page.screenshot({ path: `${CAPTURAS}/pago-3ds-aprobado.png`, fullPage: true });
 });
 

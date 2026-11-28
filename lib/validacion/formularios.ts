@@ -37,6 +37,7 @@ import {
 	telefonoConLada,
 	textoLibre,
 } from "./campos";
+import { LIMITES_CAMPO } from "./reglas";
 import { soloDigitos } from "./saneamiento";
 
 // ─── Autenticación (HU-01) ─────────────────────────────────────────────────────────────────
@@ -125,7 +126,8 @@ export const esquemaReservaContacto = z
 		clienteNombre: nombrePersona("Escribe el nombre de quien reserva.", NOMBRE_COMPLETO_MAX_LENGTH, MENSAJES.nombreReserva),
 		lada,
 		clienteTelefono: telefonoNacional,
-		clienteEmail: correo,
+		// El API guarda el correo de la reserva en 150 caracteres.
+		clienteEmail: correo.refine((v) => v.length <= LIMITES_CAMPO.correoReserva, { error: MENSAJES.correo }),
 		privacidad: z.literal(true, { error: "Para reservar, acepta el uso de tus datos para gestionar la reserva." }),
 	})
 	.superRefine((d, ctx) => {

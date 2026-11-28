@@ -29,6 +29,7 @@
 		"test:e2e": "playwright test",
 		"test:e2e:ui": "playwright test --ui",
 		"test:unidad": "playwright test -c playwright.unidad.config.ts",
+		"test:cruzadas": "playwright test -c playwright.cruzadas.config.ts",
 		"revisar:invisibles": "node scripts/revisar-caracteres-invisibles.mjs",
 		"revisar:emojis": "node scripts/revisar-emojis.mjs"
 	},

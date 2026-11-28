@@ -24,6 +24,8 @@ import { primeraMayuscula } from "@/lib/formato/caja";
 import { tokenSesion } from "@/lib/paneles/api-panel";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
+import { mensajeDeError } from "@/lib/api";
+import { esReservaFinal, estadosSiguientes } from "@/lib/reservas/estados";
 import { conteo, suma } from "@/lib/paneles/calculo";
 
 /**
@@ -77,6 +79,14 @@ function DialogoEstado({ reserva, alGuardar }: { reserva: Reserva; alGuardar: (i
 	const cancela = valor === "cancelada";
 	const [guardando, setGuardando] = useState(false);
 	const nombre = reserva.clienteNombre || "la reserva";
+	// Solo lo que el API acepta: las finales no se tocan y «no llegó» espera a que pase la hora.
+	if (esReservaFinal(reserva.estatus))
+		return (
+			<Boton variante="fantasma" tamano="compacto" deshabilitado aria-label={`La reserva de ${nombre} ya está cerrada y no se puede cambiar`}>
+				Cerrada
+			</Boton>
+		);
+	const opciones = [reserva.estatus, ...estadosSiguientes(reserva.estatus, reserva.fechaHora)].map((v) => ({ valor: v, texto: estado(v).texto }));
 	return (
 		<Dialogo
 			abierto={abierto}
@@ -122,7 +132,7 @@ function DialogoEstado({ reserva, alGuardar }: { reserva: Reserva; alGuardar: (i
 			}
 		>
 			<div className="flex flex-col gap-(--espacio-md)">
-				<Selector etiqueta="Estado" opciones={ESTADOS.map(({ valor: v, texto }) => ({ valor: v, texto }))} value={valor} onChange={(e) => setValor(e.target.value)} />
+				<Selector etiqueta="Estado" opciones={opciones} value={valor} onChange={(e) => setValor(e.target.value)} />
 				{cancela && (
 					<Campo
 						etiqueta="Motivo de la cancelación"
@@ -242,7 +252,8 @@ export function ReservasAdmin() {
 			return true;
 		} catch (e) {
 			registrarError(e, "reservas admin: estado");
-			notificar({ tono: "error", titulo: "No se pudo cambiar el estado", descripcion: "Vuelve a intentarlo en un momento." });
+			// El motivo real (ya cerrada, motivo inválido, sesión caducada) en lugar de un genérico.
+			notificar({ tono: "error", titulo: "No se pudo cambiar el estado", descripcion: mensajeDeError(e, "Vuelve a intentarlo en un momento.") });
 			return false;
 		}
 	}

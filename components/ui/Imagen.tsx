@@ -47,7 +47,8 @@ export function Imagen({ src, alt, decorativa = false, className, style, fill, w
 	);
 
 	if (process.env.NODE_ENV !== "production" && !decorativa && !texto.trim()) {
-		console.warn("Imagen sin alt: describe la imagen o márcala como decorativa.", src);
+		// Solo en desarrollo; sin la URL (puede llevar parámetros firmados).
+		console.warn("Imagen sin alt: describe la imagen o márcala como decorativa.");
 	}
 
 	if (!origen || fallido === origen.src) {

@@ -5,6 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { registrarError } from "@/lib/registro/registrar-error";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:10000";
 
@@ -20,11 +21,13 @@ export async function POST(req: NextRequest) {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => null);
-      console.error("Backend error:", response.status, errorData);
-      return NextResponse.json(
-        errorData || { error: "Error en la autenticación" },
-        { status: response.status },
-      );
+      // Solo el estatus: el cuerpo de error puede traer datos de la cuenta (G-07).
+      if (response.status >= 500) registrarError(new Error(`El API respondió ${response.status}`), "login: proxy");
+      const proxy = NextResponse.json(errorData || { error: "Error en la autenticación" }, { status: response.status });
+      // El 429 trae cuánto esperar: sin esta cabecera la pantalla no puede mostrar la cuenta atrás.
+      const espera = response.headers.get("retry-after");
+      if (espera) proxy.headers.set("retry-after", espera);
+      return proxy;
     }
 
     const data = await response.json();
@@ -42,8 +45,8 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(data, { status: response.status });
-  } catch (error) {
-    console.error("Login proxy error:", (error as Error).message);
+  } catch {
+    registrarError(new Error("No se pudo contactar al API"), "login: proxy");
     return NextResponse.json(
       { error: "Error al procesar la solicitud" },
       { status: 500 },
