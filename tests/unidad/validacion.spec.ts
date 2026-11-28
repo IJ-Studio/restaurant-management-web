@@ -120,6 +120,9 @@ test.describe("campos", () => {
 	test("teléfono con lada (DV-05): México 10 dígitos, otras ladas 6 a 12, y E.164 de ida y vuelta", () => {
 		expect(errorTelefono("+52", "771 123 4567")).toBeNull();
 		expect(errorTelefono("+52", "771123456")).toBe(MENSAJES.telefono);
+		// Como el API: en México ningún número empieza con 0 ni 1.
+		expect(errorTelefono("+52", "0000000000")).toBe(MENSAJES.telefono);
+		expect(errorTelefono("+52", "1771123456")).toBe(MENSAJES.telefono);
 		expect(errorTelefono("+52", "77112345678")).toBe(MENSAJES.telefono);
 		expect(errorTelefono("+1", "555 123 4567")).toBeNull();
 		expect(errorTelefono("+34", "12345")).toBe(MENSAJES.telefono);
