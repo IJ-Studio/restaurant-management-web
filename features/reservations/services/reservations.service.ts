@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, APIError } from "@/lib/api";
 import { nombrePropio } from "@/lib/formato/caja";
 // Sin respaldo a localhost: el build exige la variable (PLAN 2.16).
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
@@ -126,7 +126,13 @@ export async function updateReservation(id: string, data: Record<string, unknown
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: 'Error al actualizar reserva' }));
-    throw new Error(error.message || `Error al actualizar reserva (${res.status})`);
+    // Con el estatus y los detalles, la pantalla puede decir qué pasó (409, motivo, sesión) en vez de un genérico.
+    throw new APIError(
+      error.message || `Error al actualizar reserva (${res.status})`,
+      res.status,
+      error.error ?? "",
+      Array.isArray(error.details) ? error.details.filter((d: unknown): d is string => typeof d === "string") : [],
+    );
   }
   return res.json();
 }
