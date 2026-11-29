@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
-import { CircleUserRound, LogIn, LogOut, Menu, UserRound } from "lucide-react";
+import { CircleUserRound, Download, LogIn, LogOut, Menu, Share, UserRound } from "lucide-react";
 import { rutaPublica } from "@/config/navegacion-publica";
 import { cn } from "@/lib/utils";
 import { Boton } from "@/components/ui/Boton";
@@ -15,6 +15,8 @@ import { useCerrarSesion } from "@/lib/sesion/cerrar-sesion";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store/index";
 import { ENLACES_CABECERA } from "./enlaces";
+import { instalar } from "@/lib/pwa/instalacion";
+import { useInstalacion } from "@/lib/pwa/useInstalacion";
 
 /**
  * Islas de cliente de `CabeceraSitio` (D-09): la sombra al desplazar, la sección activa, la
@@ -199,6 +201,31 @@ export function MenuCuentaConSesion({ usuario }: { usuario?: UsuarioCabecera | n
 	return <MenuCuenta usuario={useUsuarioCabecera(usuario)} alCerrarSesion={cerrarSesion} />;
 }
 
+/** «Instalar la app» del menú lateral: sigue aquí cuando el aviso flotante ya se ocultó. */
+function OpcionInstalar() {
+	const modo = useInstalacion();
+	if (modo === "ios")
+		return (
+			<p className="m-0 flex min-h-11 items-center gap-3 text-(length:--texto-pequeno) text-texto-secundario [&_svg]:size-5 [&_svg]:stroke-[1.5]">
+				<Download aria-hidden="true" />
+				<span>
+					Para instalar la app: <Share className="inline size-4 align-text-bottom" aria-label="Compartir" /> y «Agregar a inicio».
+				</span>
+			</p>
+		);
+	if (modo !== "nativo") return null;
+	return (
+		<button
+			type="button"
+			onClick={() => void instalar()}
+			className="flex min-h-11 items-center gap-3 text-start text-texto-principal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco [&_svg]:size-5 [&_svg]:stroke-[1.5]"
+		>
+			<Download aria-hidden="true" />
+			Instalar la app
+		</button>
+	);
+}
+
 export function MenuMovil({ usuario: recibido, pie }: { usuario?: UsuarioCabecera | null; pie?: ReactNode }) {
 	const activa = useSeccionActiva();
 	const usuario = useUsuarioCabecera(recibido);
@@ -236,6 +263,7 @@ export function MenuMovil({ usuario: recibido, pie }: { usuario?: UsuarioCabecer
 				<div className="sm:hidden">
 					<PanelAccesibilidad conTexto className="-ms-3 text-texto-principal" />
 				</div>
+				<OpcionInstalar />
 				{usuario ? (
 					<>
 						<p className="m-0 text-(length:--texto-pequeno) text-texto-secundario">Sesión de {usuario.nombre}</p>

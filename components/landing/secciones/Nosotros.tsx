@@ -23,8 +23,8 @@ export function Nosotros({ galeria }: { galeria: PlatoDestacado[] }) {
 			lote={1}
 			edicion="Anverso"
 			rotulo="Nosotros"
-			titulo="Una casa con nombre de caballero andante"
-			entradilla="Comida mexicana en el centro de Huejutla de Reyes, servida sin prisa."
+			titulo={<TextoSitio campo="nosotrosTitulo" porDefecto="Una casa con nombre de caballero andante" />}
+			entradilla={<TextoSitio campo="nosotrosEntradilla" porDefecto="Comida mexicana en el centro de Huejutla de Reyes, servida sin prisa." />}
 		>
 			<div className="grid items-center gap-(--espacio-2xl) md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
 				<div className="flex max-w-(--ancho-lectura) flex-col gap-(--espacio-md) text-texto-secundario [text-wrap:pretty]">
@@ -34,17 +34,12 @@ export function Nosotros({ galeria }: { galeria: PlatoDestacado[] }) {
 							porDefecto="En El Quijote cocinamos con calma y servimos con cuidado. La carta reúne cocina nacional e internacional, con la comida mexicana al centro de la mesa."
 						/>
 					</p>
-					<p className="m-0">Queremos que cada visita sea una sobremesa que apetezca alargar.</p>
+					<p className="m-0">
+						<TextoSitio campo="nosotrosCierre" porDefecto="Queremos que cada visita sea una sobremesa que apetezca alargar." />
+					</p>
 				</div>
-				<div className="marco-etiqueta mx-auto w-full max-w-[22rem]">
-					<div className="marco-etiqueta__interior esquinas-imprenta flex flex-col items-center gap-(--espacio-sm) p-(--espacio-xl)">
-						<span aria-hidden="true" className="esquinas-imprenta__cruz" />
-						<MolinoAnimado className="molino-animado--cartela w-full max-w-[16rem] text-acento" />
-						<span aria-hidden="true" className="ornamento-axial numero-lote">
-							El Quijote
-						</span>
-					</div>
-				</div>
+				{/* Solo el molino, sin marco ni leyenda (el nombre ya está en la cabecera). */}
+				<MolinoAnimado className="mx-auto w-full max-w-[18rem] text-acento" />
 			</div>
 			{galeria.length > 0 && (
 				<ul aria-label="De nuestra cocina" className="m-0 grid list-none grid-cols-1 gap-(--espacio-lg) p-0 sm:grid-cols-3" data-prueba="galeria-nosotros">

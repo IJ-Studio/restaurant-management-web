@@ -14,6 +14,7 @@ import { api, APIError } from "@/lib/api";
 import { pedirPanel } from "@/lib/paneles/api-panel";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { normalizarCarta } from "@/lib/publico/carta";
+import { CAMPOS_TEXTO, type CampoTexto, type TextosSitio } from "@/lib/publico/sitio-cliente";
 
 /**
  * Sitio web (P1.5): imágenes de la portada (hasta 5, en carrusel), de inicio de sesión y de registro,
@@ -33,7 +34,7 @@ interface Sitio {
 	colorRespaldo: string;
 	telefono: string | null;
 	whatsapp: string | null;
-	textos?: { titulo: string | null; subtitulo: string | null; nosotros: string | null };
+	textos?: Partial<TextosSitio>;
 	landing?: { menu: number[]; galeria: number[] };
 }
 const LUGARES = { menu: 4, galeria: 3 } as const;
@@ -41,7 +42,42 @@ type Seccion = keyof typeof LUGARES;
 /** Cada lugar guarda un id o 0 («Automático»); al guardar se quitan los vacíos y repetidos. */
 const lugares = (ids: number[] | undefined, n: number) => Array.from({ length: n }, (_, i) => ids?.[i] ?? 0);
 const sinVacios = (ids: number[]) => ids.filter((id, i) => id > 0 && ids.indexOf(id) === i);
-type CampoTexto = "titulo" | "subtitulo" | "nosotros";
+/**
+ * Textos editables por sección: etiqueta, tope (el mismo que valida el API) y el texto de siempre
+ * como ejemplo. Vacío = el texto de siempre.
+ */
+const GRUPOS_TEXTO: { seccion: string; campos: { campo: CampoTexto; etiqueta: string; max: number; porDefecto: string; largo?: boolean }[] }[] = [
+	{ seccion: "Portada", campos: [
+		{ campo: "titulo", etiqueta: "Titular", max: 80, porDefecto: "Cocina mexicana con alma" },
+		{ campo: "subtitulo", etiqueta: "Entradilla", max: 200, porDefecto: "Comida mexicana en el centro de Huejutla, servida a su tiempo. Sabor con alma, sin prisa." },
+	] },
+	{ seccion: "Nosotros", campos: [
+		{ campo: "nosotrosTitulo", etiqueta: "Título", max: 80, porDefecto: "Una casa con nombre de caballero andante" },
+		{ campo: "nosotrosEntradilla", etiqueta: "Entradilla", max: 200, porDefecto: "Comida mexicana en el centro de Huejutla de Reyes, servida sin prisa." },
+		{ campo: "nosotros", etiqueta: "Párrafo", max: 600, largo: true, porDefecto: "En El Quijote cocinamos con calma y servimos con cuidado. La carta reúne cocina nacional e internacional, con la comida mexicana al centro de la mesa." },
+		{ campo: "nosotrosCierre", etiqueta: "Frase final", max: 300, porDefecto: "Queremos que cada visita sea una sobremesa que apetezca alargar." },
+	] },
+	{ seccion: "Menú", campos: [
+		{ campo: "menuTitulo", etiqueta: "Título", max: 80, porDefecto: "Platos de la casa" },
+		{ campo: "menuEntradilla", etiqueta: "Entradilla", max: 200, porDefecto: "Una selección de la carta. El resto te espera en la carta completa." },
+	] },
+	{ seccion: "Promociones", campos: [
+		{ campo: "promocionesTitulo", etiqueta: "Título", max: 80, porDefecto: "Para esta temporada" },
+		{ campo: "promocionesEntradilla", etiqueta: "Entradilla", max: 200, porDefecto: "Las propuestas vigentes de la casa." },
+	] },
+	{ seccion: "Reservas", campos: [
+		{ campo: "reservasTitulo", etiqueta: "Título", max: 80, porDefecto: "Tu mesa, a tu hora" },
+		{ campo: "reservasEntradilla", etiqueta: "Entradilla", max: 200, porDefecto: "Elige el día, la hora y el número de comensales, y escoge tu mesa en el plano de la sala." },
+	] },
+	{ seccion: "Pedir", campos: [
+		{ campo: "pedirTitulo", etiqueta: "Título", max: 80, porDefecto: "Pide en tu mesa o en tu casa" },
+		{ campo: "pedirEntradilla", etiqueta: "Entradilla", max: 200, porDefecto: "La misma carta, en la sala o en tu puerta." },
+	] },
+	{ seccion: "Visítanos", campos: [
+		{ campo: "visitanosTitulo", etiqueta: "Título", max: 80, porDefecto: "Te esperamos en el centro" },
+		{ campo: "visitanosEntradilla", etiqueta: "Entradilla", max: 200, porDefecto: "En la plazuela Hidalgo, en el corazón de Huejutla de Reyes." },
+	] },
+];
 const VACIA: ImagenSitio = { url: "", publicId: "", alt: "" };
 const MAX_PORTADA = 5;
 
@@ -86,7 +122,7 @@ export function SitioAdmin() {
 	}, [carga]);
 
 	function cambiarTexto(campo: CampoTexto, valor: string) {
-		setF((prev) => (prev ? { ...prev, textos: { titulo: null, subtitulo: null, nosotros: null, ...prev.textos, [campo]: valor } } : prev));
+		setF((prev) => (prev ? { ...prev, textos: { ...prev.textos, [campo]: valor } } : prev));
 	}
 
 	async function guardar() {
@@ -99,11 +135,7 @@ export function SitioAdmin() {
 			colorRespaldo: f.colorRespaldo,
 			telefono: (f.telefono ?? "").trim(),
 			whatsapp: (f.whatsapp ?? "").trim() || null,
-			textos: {
-				titulo: f.textos?.titulo?.trim() || null,
-				subtitulo: f.textos?.subtitulo?.trim() || null,
-				nosotros: f.textos?.nosotros?.trim() || null,
-			},
+			textos: Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, f.textos?.[c]?.trim() || null])),
 			landing: { menu: sinVacios(f.landing?.menu ?? []), galeria: sinVacios(f.landing?.galeria ?? []) },
 		};
 		setGuardando(true);
@@ -165,11 +197,26 @@ export function SitioAdmin() {
 					<EditorImagen titulo="Foto del registro" valor={f.registro ?? VACIA} alCambiar={(v) => setF({ ...f, registro: v })} />
 				</div>
 			</BloquePanel>
-			<BloquePanel titulo="Textos de la página" descripcion="Vacío = el texto de siempre.">
-				<div className="grid grid-cols-1 gap-(--espacio-md)">
-					<Campo etiqueta="Titular de la portada" opcional value={f.textos?.titulo ?? ""} onChange={(e) => cambiarTexto("titulo", e.target.value)} maxLength={80} />
-					<Campo etiqueta="Entradilla de la portada" opcional value={f.textos?.subtitulo ?? ""} onChange={(e) => cambiarTexto("subtitulo", e.target.value)} maxLength={200} />
-					<AreaTexto etiqueta="Párrafo de «Nosotros»" opcional value={f.textos?.nosotros ?? ""} onChange={(e) => cambiarTexto("nosotros", e.target.value)} maxLength={600} rows={4} />
+			<BloquePanel titulo="Textos de la página" descripcion="Vacío = el texto de siempre (el que se ve de ejemplo en cada campo). Se guardan tal cual se escriben.">
+				<div className="flex flex-col gap-(--espacio-lg)">
+					{GRUPOS_TEXTO.map(({ seccion, campos }) => (
+						<fieldset key={seccion} className="m-0 flex flex-col gap-(--espacio-md) border-0 p-0">
+							<legend className="mb-(--espacio-sm) font-semibold">{seccion}</legend>
+							{campos.map(({ campo, etiqueta, max, porDefecto, largo }) => {
+								const props = {
+									etiqueta: `${etiqueta} de «${seccion}»`,
+									opcional: true,
+									value: f.textos?.[campo] ?? "",
+									placeholder: porDefecto,
+								};
+								return largo ? (
+									<AreaTexto key={campo} {...props} maxLength={max} onChange={(e) => cambiarTexto(campo, e.target.value)} rows={4} />
+								) : (
+									<Campo key={campo} {...props} maxLength={max} onChange={(e) => cambiarTexto(campo, e.target.value)} />
+								);
+							})}
+						</fieldset>
+					))}
 				</div>
 			</BloquePanel>
 			<BloquePanel titulo="Platillos de la página" descripcion="«Automático» deja que la página elija (platillos con foto, uno por categoría). Cada platillo lleva a su ficha, donde se pide a domicilio o en mesa.">

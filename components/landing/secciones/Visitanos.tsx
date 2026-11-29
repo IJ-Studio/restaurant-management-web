@@ -4,6 +4,7 @@ import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { restaurantConfig } from "@/config/restaurant.config";
 import { TelefonoSitio, WhatsAppSitio } from "./ContactoSitio";
 import { SeccionLanding } from "./SeccionLanding";
+import { TextoSitio } from "./TextoSitio";
 
 /**
  * «Visítanos» (`#visitanos`, PLAN 4.9, D-19): dirección, horario y teléfono de la configuración en
@@ -24,8 +25,8 @@ export function Visitanos() {
 			edicion="Dirección"
 			rotulo="Visítanos"
 			fondo="cafe"
-			titulo="Te esperamos en el centro"
-			entradilla="En la plazuela Hidalgo, en el corazón de Huejutla de Reyes."
+			titulo={<TextoSitio campo="visitanosTitulo" porDefecto="Te esperamos en el centro" />}
+			entradilla={<TextoSitio campo="visitanosEntradilla" porDefecto="En la plazuela Hidalgo, en el corazón de Huejutla de Reyes." />}
 		>
 			<div className="grid gap-(--espacio-2xl) md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
 				<div className="marco-etiqueta flex flex-col">
