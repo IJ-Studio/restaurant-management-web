@@ -564,9 +564,9 @@ function useEstiloTarjeta(): StripeCardElementOptions {
 				invalid: { color: token("--color-error"), iconColor: token("--color-error") },
 			},
 		};
-		// El tema cambia los tokens: se vuelven a leer.
+		// El tema cambia los tokens: se vuelven a leer (también si el sistema pasa a oscuro con «Según el sistema»).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [preferencias.tema]);
+	}, [preferencias]);
 }
 
 function PasoPago({ metodos, seleccionadoId, onSeleccionar, guardarTarjeta, onCambiarGuardarTarjeta, oculto = false }: any) {

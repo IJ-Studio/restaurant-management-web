@@ -46,14 +46,14 @@ test.describe("preferencias de accesibilidad", () => {
 		expect(raiz).toBe("20px"); // 125 %
 	});
 
-	test("sin preferencias: claro por defecto aunque el sistema esté en oscuro, y nada guardado salvo la clave propia", async ({ page }) => {
+	test("sin preferencias: el tema del sistema (oscuro aquí) antes de pintar, y nada guardado salvo la clave propia", async ({ page }) => {
 		await page.emulateMedia({ colorScheme: "dark" });
 		await simularApi(page);
 		await capturarAtributosIniciales(page, null);
 		await page.goto("/", { waitUntil: "load" });
 		const inicio = await page.evaluate(() => (window as unknown as { __inicio: unknown }).__inicio);
-		expect(inicio).toEqual({ tema: "claro", tamano: undefined, movimiento: undefined });
-		expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(244, 238, 227)");
+		expect(inicio).toEqual({ tema: "oscuro", tamano: undefined, movimiento: undefined });
+		expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(20, 16, 12)");
 		await page.waitForTimeout(500);
 		const claves = await page.evaluate(() => Object.keys(localStorage).filter((k) => !["authToken", "user", "num_mesa"].includes(k)));
 		expect(claves.filter((k) => k !== CLAVE)).toEqual([]);

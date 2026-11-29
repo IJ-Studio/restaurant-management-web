@@ -8,10 +8,13 @@
     var p = JSON.parse(localStorage.getItem("elquijote:preferencias") || "null");
     if (!p) {
       var t = localStorage.getItem("theme");
-      p = { tema: t === "dark" ? "oscuro" : "claro" };
+      p = { tema: t === "dark" ? "oscuro" : t === "light" ? "claro" : "sistema" };
     }
-    // Claro por defecto (mismo valor que PREFERENCIAS_POR_DEFECTO); solo «oscuro» si se eligió.
-    var oscuro = p.tema === "oscuro";
+    // «Según el sistema» por defecto (mismo valor que PREFERENCIAS_POR_DEFECTO): oscuro si el
+    // dispositivo lo está; «oscuro» o «claro» elegidos mandan.
+    var oscuro =
+      p.tema === "oscuro" ||
+      (p.tema !== "claro" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
     r.setAttribute("data-tema", oscuro ? "oscuro" : "claro");
     if (p.tamanoTexto === "grande" || p.tamanoTexto === "muy-grande") r.setAttribute("data-tamano-texto", p.tamanoTexto);
     if (p.movimiento === "reducido") r.setAttribute("data-movimiento", "reducido");

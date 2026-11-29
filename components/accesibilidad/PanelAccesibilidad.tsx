@@ -18,6 +18,7 @@ const GRUPOS = [
     clave: "tema",
     rotulo: "Tema",
     opciones: [
+      { valor: "sistema" as Tema, texto: "Según el sistema" },
       { valor: "oscuro" as Tema, texto: "Oscuro" },
       { valor: "claro" as Tema, texto: "Claro" },
     ],
