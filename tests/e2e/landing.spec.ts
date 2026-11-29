@@ -34,13 +34,26 @@ test("los textos que guarda el administrador (/sitio) sustituyen a los de siempr
 	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1 })]);
 	await simularApi(page);
 	await page.route("**/sitio", (r) =>
-		r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ portada: [], textos: { titulo: "Sabor de Huejutla", subtitulo: null, nosotros: "Desde 1998." } }) }),
+		r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ portada: [], textos: { titulo: "Sabor de Huejutla", subtitulo: null, nosotros: "Desde 1998.", menuTitulo: "Lo mejor de la casa", visitanosEntradilla: "Frente a la plaza." } }) }),
 	);
 	await page.goto("/", { waitUntil: "load" });
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sabor de Huejutla");
 	// Sin subtítulo guardado queda el de siempre (la cartela de la portada también es un <p>).
 	await expect(page.locator("#inicio")).toContainText("Comida mexicana en el centro de Huejutla");
 	await expect(page.locator("#nosotros")).toContainText("Desde 1998.");
+	// Título y entradilla de cada sección (vacío = el de siempre).
+	await expect(page.locator("#menu-titulo")).toHaveText("Lo mejor de la casa");
+	await expect(page.locator("#visitanos")).toContainText("Frente a la plaza.");
+	await expect(page.locator("#reservas-titulo")).toHaveText("Tu mesa, a tu hora");
+});
+
+test("el molino de «Nosotros» va solo: sin marco, sin esquinas y sin la leyenda «El Quijote»", async ({ page }) => {
+	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1 })]);
+	await simularApi(page);
+	await page.goto("/", { waitUntil: "load" });
+	const nosotros = page.locator("#nosotros");
+	await expect(nosotros.locator(".molino-animado")).toHaveCount(1);
+	await expect(nosotros.locator(".marco-etiqueta, .esquinas-imprenta, .ornamento-axial")).toHaveCount(0);
 });
 
 test("la navegación es de anclas y marca la sección visible", async ({ page }) => {

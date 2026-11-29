@@ -3,6 +3,7 @@ import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { restaurantConfig } from "@/config/restaurant.config";
 import { ReservarEnPanel } from "./ReservarEnPanel";
 import { SeccionLanding } from "./SeccionLanding";
+import { TextoSitio } from "./TextoSitio";
 
 /**
  * «Reservas» (`#reservas`, PLAN 4.7, D-19): banda café con el sello de la casa (una vez por página),
@@ -21,8 +22,8 @@ export function Reservas() {
 			rotulo="Reservas"
 			fondo="cafe"
 			alinear="centro"
-			titulo="Tu mesa, a tu hora"
-			entradilla="Elige el día, la hora y el número de comensales, y escoge tu mesa en el plano de la sala."
+			titulo={<TextoSitio campo="reservasTitulo" porDefecto="Tu mesa, a tu hora" />}
+			entradilla={<TextoSitio campo="reservasEntradilla" porDefecto="Elige el día, la hora y el número de comensales, y escoge tu mesa en el plano de la sala." />}
 		>
 			<div className="marco-etiqueta mx-auto w-full max-w-[36rem]">
 				<div className="marco-etiqueta__interior esquinas-imprenta flex flex-col items-center gap-(--espacio-lg) px-(--espacio-lg) py-(--espacio-xl) sm:px-(--espacio-2xl)">

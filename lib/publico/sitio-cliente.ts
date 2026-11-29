@@ -2,11 +2,27 @@
  * Fotos y contacto que administra el restaurante (P1.5, `GET /sitio`, público), pedidos una sola vez
  * en el navegador. Si falla, `null` y la página sigue con lo de la configuración.
  */
-export interface TextosSitio {
-	titulo: string | null;
-	subtitulo: string | null;
-	nosotros: string | null;
-}
+/** Textos de la landing que se editan en Administración → Sitio web (los mismos campos que el API). */
+export const CAMPOS_TEXTO = [
+	"titulo",
+	"subtitulo",
+	"nosotrosTitulo",
+	"nosotrosEntradilla",
+	"nosotros",
+	"nosotrosCierre",
+	"menuTitulo",
+	"menuEntradilla",
+	"promocionesTitulo",
+	"promocionesEntradilla",
+	"reservasTitulo",
+	"reservasEntradilla",
+	"pedirTitulo",
+	"pedirEntradilla",
+	"visitanosTitulo",
+	"visitanosEntradilla",
+] as const;
+export type CampoTexto = (typeof CAMPOS_TEXTO)[number];
+export type TextosSitio = Record<CampoTexto, string | null>;
 export interface SitioPublico {
 	portada: { url: string; alt: string }[];
 	login: string | null;
@@ -34,7 +50,7 @@ export function pedirSitio(): Promise<SitioPublico | null> {
 				colorRespaldo: texto(d.colorRespaldo),
 				telefono: texto(d.telefono),
 				whatsapp: texto(d.whatsapp),
-				textos: { titulo: texto(d.textos?.titulo), subtitulo: texto(d.textos?.subtitulo), nosotros: texto(d.textos?.nosotros) },
+				textos: Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, texto(d.textos?.[c])])) as TextosSitio,
 			};
 		} catch {
 			return null;

@@ -6,6 +6,7 @@ import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { formatearPrecio } from "@/lib/formato/precio";
 import type { PlatoDestacado } from "@/lib/publico/seleccion-platos";
 import { SeccionLanding } from "./SeccionLanding";
+import { TextoSitio } from "./TextoSitio";
 import type { ReactNode } from "react";
 import { EsqueletoTarjetas } from "./EsqueletoTarjetas";
 
@@ -27,8 +28,8 @@ export function MenuLanding({ platos, error, cargando = false }: { platos: Plato
 			edicion="Selección"
 			rotulo="Menú"
 			fondo="cafe"
-			titulo="Platos de la casa"
-			entradilla="Una selección de la carta. El resto te espera en la carta completa."
+			titulo={<TextoSitio campo="menuTitulo" porDefecto="Platos de la casa" />}
+			entradilla={<TextoSitio campo="menuEntradilla" porDefecto="Una selección de la carta. El resto te espera en la carta completa." />}
 		>
 			{cargando ? (
 				<EsqueletoTarjetas columnas="sm:grid-cols-2 lg:grid-cols-4" />

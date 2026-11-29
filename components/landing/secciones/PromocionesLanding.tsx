@@ -6,6 +6,7 @@ import type { Promotion } from "@/features/shared/data/promotions";
 import { formatearDia } from "@/lib/formato/fecha";
 import { formatearPrecio } from "@/lib/formato/precio";
 import { SeccionLanding } from "./SeccionLanding";
+import { TextoSitio } from "./TextoSitio";
 import { EsqueletoTarjetas } from "./EsqueletoTarjetas";
 
 const MAXIMO = 3;
@@ -52,7 +53,7 @@ export function TarjetaPromocion({ promocion: p, nivelTitulo = 3 }: { promocion:
 export function PromocionesLanding({ promociones, error, cargando = false }: { promociones: Promotion[]; error?: ReactNode; cargando?: boolean }) {
 	const visibles = promociones.slice(0, MAXIMO);
 	return (
-		<SeccionLanding id="promociones" lote={3} edicion="Temporada" rotulo="Promociones" titulo="Para esta temporada" entradilla="Las propuestas vigentes de la casa.">
+		<SeccionLanding id="promociones" lote={3} edicion="Temporada" rotulo="Promociones" titulo={<TextoSitio campo="promocionesTitulo" porDefecto="Para esta temporada" />} entradilla={<TextoSitio campo="promocionesEntradilla" porDefecto="Las propuestas vigentes de la casa." />}>
 			{cargando ? (
 				<EsqueletoTarjetas columnas="md:grid-cols-3" cuantas={3} />
 			) : (
