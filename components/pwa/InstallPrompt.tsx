@@ -1,125 +1,100 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Share, X } from "lucide-react";
 import { Boton } from "@/components/ui/Boton";
+import { instalar } from "@/lib/pwa/instalacion";
+import { useInstalacion } from "@/lib/pwa/useInstalacion";
 
 const DISMISS_KEY = "pwa-install-dismissed";
+/** Tiempo a la vista antes de ocultarse solo; la opción sigue en el menú lateral. */
+export const SEGUNDOS_A_LA_VISTA = 8;
 
-// Evento no estándar de Chromium; TypeScript no lo incluye en lib.dom.
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-function isStandalone() {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
-function isIos() {
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-  );
-}
-
-// El aviso cerrado ya no se guarda en localStorage (PLAN 2.15): dura lo que la visita.
+// El aviso cerrado (u ocultado solo) no vuelve en la visita (PLAN 2.15: sin localStorage).
 let descartado = false;
 
 /** Retira el valor que guardaban las versiones anteriores. */
 function retirarClaveAntigua() {
-  try {
-    localStorage.removeItem(DISMISS_KEY);
-  } catch {
-    /* almacenamiento no disponible: no hay nada que retirar */
-  }
+	try {
+		localStorage.removeItem(DISMISS_KEY);
+	} catch {
+		/* almacenamiento no disponible: no hay nada que retirar */
+	}
 }
 
 /**
- * Banner para instalar la app. En Chrome/Edge/Android usa el diálogo nativo
- * (beforeinstallprompt); en iOS Safari, que no lo soporta, muestra cómo
- * agregarla a la pantalla de inicio. Se oculta si ya está instalada o si el
- * usuario lo cerró.
+ * Aviso compacto para instalar la app: una línea de texto, «Instalar» y cerrar. Se oculta solo a
+ * los pocos segundos (no mientras se toca o tiene el foco) y la opción queda en el menú lateral
+ * («Instalar la app»). En iOS Safari explica cómo agregarla a inicio.
  */
 export default function InstallPrompt() {
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showIosHint, setShowIosHint] = useState(false);
+	const modo = useInstalacion();
+	const [oculto, setOculto] = useState(descartado);
+	const enUso = useRef(false);
+	// Al soltarlo, el conteo vuelve a empezar.
+	const [reinicio, setReinicio] = useState(0);
+	const soltar = () => {
+		enUso.current = false;
+		setReinicio((n) => n + 1);
+	};
 
-  useEffect(() => {
-    retirarClaveAntigua();
-    if (isStandalone() || descartado) return;
+	useEffect(retirarClaveAntigua, []);
 
-    if (isIos()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- el sistema solo se conoce en el navegador, al montar
-      setShowIosHint(true);
-      return;
-    }
+	useEffect(() => {
+		if (!modo || oculto) return;
+		const t = window.setTimeout(() => {
+			if (enUso.current) return;
+			descartado = true;
+			setOculto(true);
+		}, SEGUNDOS_A_LA_VISTA * 1000);
+		return () => window.clearTimeout(t);
+	}, [modo, oculto, reinicio]);
 
-    const onBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      setDeferred(event as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setDeferred(null);
+	const cerrar = () => {
+		descartado = true;
+		setOculto(true);
+	};
 
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
+	if (!modo || oculto) return null;
 
-  const dismiss = () => {
-    descartado = true;
-    setDeferred(null);
-    setShowIosHint(false);
-  };
-
-  const install = async () => {
-    if (!deferred) return;
-    await deferred.prompt();
-    const { outcome } = await deferred.userChoice;
-    if (outcome === "dismissed") dismiss();
-    setDeferred(null);
-  };
-
-  if (!deferred && !showIosHint) return null;
-
-  return (
-    <div
-      role="dialog"
-      aria-label="Instalar aplicación"
-      className="fixed inset-x-4 bottom-4 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-tarjeta border border-borde-sutil bg-superficie-elevada p-4 text-texto-principal shadow-flotante sm:inset-x-auto sm:right-6"
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon-192.png" alt="" width={44} height={44} className="shrink-0 rounded-control" />
-
-      <div className="min-w-0 flex-1 text-(length:--texto-pequeno)">
-        <p className="m-0 font-semibold">Instala El Quijote</p>
-        {showIosHint ? (
-          <p className="m-0 text-texto-secundario">
-            Toca <Share className="inline h-4 w-4 align-text-bottom" aria-label="Compartir" /> y
-            luego «Agregar a inicio».
-          </p>
-        ) : (
-          <p className="m-0 text-texto-secundario">
-            Accede más rápido al menú y a tus pedidos.
-          </p>
-        )}
-      </div>
-
-      {deferred && (
-        <Boton tamano="compacto" icono={<Download />} onClick={install} className="shrink-0">
-          Instalar
-        </Boton>
-      )}
-
-      <Boton variante="fantasma" tamano="compacto" soloIcono icono={<X />} onClick={dismiss} className="shrink-0">
-        Cerrar
-      </Boton>
-    </div>
-  );
+	return (
+		<div
+			role="dialog"
+			aria-label="Instalar aplicación"
+			onPointerEnter={() => (enUso.current = true)}
+			onPointerLeave={soltar}
+			onFocus={() => (enUso.current = true)}
+			onBlur={soltar}
+			className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-sm items-center gap-2 rounded-tarjeta border border-borde-sutil bg-superficie-elevada py-2 ps-3 pe-1 text-texto-principal shadow-flotante sm:inset-x-auto sm:right-6"
+		>
+			{/* eslint-disable-next-line @next/next/no-img-element */}
+			<img src="/icons/icon-192.png" alt="" width={32} height={32} className="hidden shrink-0 rounded-control min-[380px]:block" />
+			<p className="m-0 min-w-0 flex-1 text-(length:--texto-pequeno) leading-snug">
+				<span className="font-semibold">Instala la app</span>{" "}
+				{modo === "ios" ? (
+					<span className="text-texto-secundario">
+						con <Share className="inline size-4 align-text-bottom" aria-label="Compartir" /> y «Agregar a inicio».
+					</span>
+				) : (
+					<span className="text-texto-secundario">para pedir más rápido.</span>
+				)}
+			</p>
+			{modo === "nativo" && (
+				<Boton
+					tamano="compacto"
+					icono={<Download />}
+					onClick={async () => {
+						await instalar();
+						cerrar();
+					}}
+					className="shrink-0"
+				>
+					Instalar
+				</Boton>
+			)}
+			<Boton variante="fantasma" tamano="compacto" soloIcono icono={<X />} onClick={cerrar} className="shrink-0">
+				Cerrar
+			</Boton>
+		</div>
+	);
 }
