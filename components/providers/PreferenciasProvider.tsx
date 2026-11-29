@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import {
+  CONSULTA_OSCURO,
   PREFERENCIAS_POR_DEFECTO,
   aplicarPreferencias,
   guardarPreferencias,
@@ -47,6 +48,15 @@ function alCambiarOtraPestana(e: StorageEvent) {
   oyentes.forEach((o) => o());
 }
 
+// Con «Según el sistema», si el dispositivo cambia de claro a oscuro (o al revés), la página lo sigue.
+function alCambiarSistema() {
+  if (instantanea().tema !== "sistema") return;
+  // Objeto nuevo: quien vuelve a leer los colores al cambiar el tema (p. ej. el pago) se entera.
+  actual = { ...instantanea() };
+  aplicarPreferencias(actual);
+  oyentes.forEach((o) => o());
+}
+
 const instantaneaServidor = () => PREFERENCIAS_POR_DEFECTO;
 
 export function PreferenciasProvider({ children }: { children: React.ReactNode }) {
@@ -55,7 +65,12 @@ export function PreferenciasProvider({ children }: { children: React.ReactNode }
     guardarPreferencias(instantanea());
     aplicarPreferencias(instantanea());
     window.addEventListener("storage", alCambiarOtraPestana);
-    return () => window.removeEventListener("storage", alCambiarOtraPestana);
+    const sistema = window.matchMedia?.(CONSULTA_OSCURO);
+    sistema?.addEventListener("change", alCambiarSistema);
+    return () => {
+      window.removeEventListener("storage", alCambiarOtraPestana);
+      sistema?.removeEventListener("change", alCambiarSistema);
+    };
   }, []);
 
   const actualizar = useCallback((cambios: Partial<Omit<Preferencias, "v">>) => {

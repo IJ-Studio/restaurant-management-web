@@ -4,6 +4,7 @@ import { MolinoAnimado } from "@/components/marca/MolinoAnimado";
 import type { PlatoDestacado } from "@/lib/publico/seleccion-platos";
 import { SeccionLanding } from "./SeccionLanding";
 import { TextoSitio } from "./TextoSitio";
+import { Carrusel } from "./Carrusel";
 
 // Numeración decorativa de las láminas que sí se renderizan.
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI"];
@@ -42,9 +43,10 @@ export function Nosotros({ galeria }: { galeria: PlatoDestacado[] }) {
 				<MolinoAnimado className="mx-auto w-full max-w-[18rem] text-acento" />
 			</div>
 			{galeria.length > 0 && (
-				<ul aria-label="De nuestra cocina" className="m-0 grid list-none grid-cols-1 gap-(--espacio-lg) p-0 sm:grid-cols-3" data-prueba="galeria-nosotros">
+				<Carrusel etiqueta="De nuestra cocina" dataPrueba="galeria-nosotros">
 					{galeria.map((p, i) => (
-						<li key={p.id}>
+						// 1 por pantalla en móvil (con la orilla de la siguiente) y 3 desde tableta.
+						<li key={p.id} className="shrink-0 snap-start basis-[85%] sm:basis-[calc((100%-2*var(--espacio-lg))/3)]">
 							<figure className="zocalo-interactivo relative m-0 flex h-full flex-col gap-(--espacio-md) p-(--espacio-md)">
 								<div className="lamina-fotografia aspect-[4/3]">
 									<Imagen src={p.imagenUrl} alt={p.nombre} fill sizes="(min-width: 40rem) 30vw, 100vw" className="object-cover" />
@@ -65,7 +67,7 @@ export function Nosotros({ galeria }: { galeria: PlatoDestacado[] }) {
 							</figure>
 						</li>
 					))}
-				</ul>
+				</Carrusel>
 			)}
 		</SeccionLanding>
 	);

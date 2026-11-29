@@ -9,6 +9,8 @@ import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { SubidaImagen } from "@/features/dashboard/admin/comun/SubidaImagen";
+import { Imagen } from "@/components/ui/Imagen";
+import { restaurantConfig } from "@/config/restaurant.config";
 import { useCarga } from "@/hooks/useCarga";
 import { api, APIError } from "@/lib/api";
 import { pedirPanel } from "@/lib/paneles/api-panel";
@@ -37,10 +39,19 @@ interface Sitio {
 	textos?: Partial<TextosSitio>;
 	landing?: { menu: number[]; galeria: number[] };
 }
+/** Lugares a la vista (los que caben sin carrusel) y tope (el mismo que valida el API). */
 const LUGARES = { menu: 4, galeria: 3 } as const;
+const MAX_LUGARES = { menu: 12, galeria: 9 } as const;
 type Seccion = keyof typeof LUGARES;
-/** Cada lugar guarda un id o 0 («Automático»); al guardar se quitan los vacíos y repetidos. */
-const lugares = (ids: number[] | undefined, n: number) => Array.from({ length: n }, (_, i) => ids?.[i] ?? 0);
+/**
+ * Cada lugar guarda un id o 0 («Sin elegir»); al guardar se quitan los vacíos y repetidos. Siempre hay
+ * un lugar libre más al final (hasta el tope) para agregar otro platillo.
+ */
+const lugares = (ids: number[] | undefined, seccion: Seccion) => {
+	const elegidos = (ids ?? []).filter((id) => id > 0);
+	const n = Math.min(MAX_LUGARES[seccion], Math.max(LUGARES[seccion], elegidos.length + 1));
+	return Array.from({ length: n }, (_, i) => elegidos[i] ?? 0);
+};
 const sinVacios = (ids: number[]) => ids.filter((id, i) => id > 0 && ids.indexOf(id) === i);
 /**
  * Textos editables por sección: etiqueta, tope (el mismo que valida el API) y el texto de siempre
@@ -78,12 +89,40 @@ const GRUPOS_TEXTO: { seccion: string; campos: { campo: CampoTexto; etiqueta: st
 		{ campo: "visitanosEntradilla", etiqueta: "Entradilla", max: 200, porDefecto: "En la plazuela Hidalgo, en el corazón de Huejutla de Reyes." },
 	] },
 ];
+/** El texto de siempre de cada campo. */
+const POR_DEFECTO_TEXTO = Object.fromEntries(GRUPOS_TEXTO.flatMap((g) => g.campos.map((c) => [c.campo, c.porDefecto]))) as Record<CampoTexto, string>;
 const VACIA: ImagenSitio = { url: "", publicId: "", alt: "" };
 const MAX_PORTADA = 5;
 
-function EditorImagen({ titulo, valor, alCambiar, alQuitar }: { titulo: string; valor: ImagenSitio; alCambiar: (v: ImagenSitio) => void; alQuitar?: () => void }) {
+/** La foto que se ve hoy en la página cuando no hay una propia: la de siempre. */
+function FotoActual({ src, recorte, titulo }: { src: string; recorte?: string; titulo: string }) {
+	return (
+		<figure className="m-0 flex flex-col gap-(--espacio-xs)">
+			<div className="relative aspect-[16/10] w-full max-w-[22rem] overflow-hidden rounded-control border border-borde-sutil">
+				<Imagen src={src} recorte={recorte} alt={`${titulo}: la foto de siempre`} fill sizes="22rem" className="object-cover" />
+			</div>
+			<figcaption className="text-(length:--texto-pequeno) text-texto-secundario">Así se ve hoy: la foto de siempre. Sube otra para cambiarla.</figcaption>
+		</figure>
+	);
+}
+
+function EditorImagen({
+	titulo,
+	valor,
+	alCambiar,
+	alQuitar,
+	actual,
+}: {
+	titulo: string;
+	valor: ImagenSitio;
+	alCambiar: (v: ImagenSitio) => void;
+	alQuitar?: () => void;
+	/** Foto que se ve hoy si no se sube ninguna. */
+	actual?: { src: string; recorte?: string };
+}) {
 	return (
 		<div className="flex flex-col gap-(--espacio-sm) rounded-tarjeta border border-borde-sutil p-(--espacio-md)">
+			{!valor.url && actual && <FotoActual src={actual.src} recorte={actual.recorte} titulo={titulo} />}
 			<SubidaImagen destino="landing" valor={valor} alCambiar={(v) => alCambiar({ ...valor, ...v })} textoAlternativo={valor.alt || titulo} />
 			<Campo etiqueta={`Descripción de la imagen (${titulo.toLowerCase()})`} value={valor.alt} onChange={(e) => alCambiar({ ...valor, alt: e.target.value })} maxLength={150} ayuda="Para lectores de pantalla: qué se ve en la foto." />
 			{alQuitar && (
@@ -104,13 +143,13 @@ export function SitioAdmin() {
 	// La carta, para elegir los platillos de la landing.
 	const [carta] = useCarga(async () => normalizarCarta(await pedirPanel<unknown>("/menu/categories/with-products")), "sitio: carta");
 	const opcionesPlato = [
-		{ valor: "0", texto: "Automático" },
+		{ valor: "0", texto: "Sin elegir" },
 		...(carta.estado === "listo" ? carta.datos : []).flatMap((c) => c.platillos.map((p) => ({ valor: String(p.id), texto: `${c.nombre} · ${p.nombre}` }))),
 	];
 	function elegirPlato(seccion: Seccion, lugar: number, id: number) {
 		setF((prev) => {
 			if (!prev) return prev;
-			const actual = { menu: lugares(prev.landing?.menu, LUGARES.menu), galeria: lugares(prev.landing?.galeria, LUGARES.galeria) };
+			const actual = { menu: lugares(prev.landing?.menu, "menu"), galeria: lugares(prev.landing?.galeria, "galeria") };
 			actual[seccion][lugar] = id;
 			return { ...prev, landing: actual };
 		});
@@ -135,7 +174,13 @@ export function SitioAdmin() {
 			colorRespaldo: f.colorRespaldo,
 			telefono: (f.telefono ?? "").trim(),
 			whatsapp: (f.whatsapp ?? "").trim() || null,
-			textos: Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, f.textos?.[c]?.trim() || null])),
+			// Igual al de siempre (o vacío) = sin texto propio: si el de siempre cambia, la página lo sigue.
+			textos: Object.fromEntries(
+				CAMPOS_TEXTO.map((c) => {
+					const texto = f.textos?.[c]?.trim() || null;
+					return [c, texto && texto !== POR_DEFECTO_TEXTO[c] ? texto : null];
+				}),
+			),
 			landing: { menu: sinVacios(f.landing?.menu ?? []), galeria: sinVacios(f.landing?.galeria ?? []) },
 		};
 		setGuardando(true);
@@ -159,7 +204,7 @@ export function SitioAdmin() {
 	return (
 		<PlantillaPanel
 			titulo="Sitio web"
-			descripcion="Fotos de la portada, del inicio de sesión y del registro, y los datos de contacto."
+			descripcion="Fotos, textos y platillos de la página principal, fotos del inicio de sesión y del registro, y los datos de contacto. Cada parte muestra lo que se ve hoy."
 			acciones={
 				<Boton icono={<Save />} cargando={guardando} textoCargando="Guardando…" className="min-h-12" onClick={() => void guardar()}>
 					Guardar cambios
@@ -174,6 +219,9 @@ export function SitioAdmin() {
 				</ul>
 			)}
 			<BloquePanel titulo="Portada" descripcion={`Hasta ${MAX_PORTADA} fotos; con más de una, pasan solas. Sin fotos se usa la de siempre.`}>
+				{f.portada.length === 0 && (
+					<FotoActual src={restaurantConfig.images.portada} recorte={restaurantConfig.images.recortePortada} titulo="Portada" />
+				)}
 				<div className="grid grid-cols-1 gap-(--espacio-md) lg:grid-cols-2">
 					{f.portada.map((img, i) => (
 						<EditorImagen
@@ -193,11 +241,11 @@ export function SitioAdmin() {
 			</BloquePanel>
 			<BloquePanel titulo="Inicio de sesión y registro" descripcion="Sin foto se usa la de siempre.">
 				<div className="grid grid-cols-1 gap-(--espacio-md) lg:grid-cols-2">
-					<EditorImagen titulo="Foto del inicio de sesión" valor={f.login ?? VACIA} alCambiar={(v) => setF({ ...f, login: v })} />
-					<EditorImagen titulo="Foto del registro" valor={f.registro ?? VACIA} alCambiar={(v) => setF({ ...f, registro: v })} />
+					<EditorImagen titulo="Foto del inicio de sesión" valor={f.login ?? VACIA} alCambiar={(v) => setF({ ...f, login: v })} actual={{ src: restaurantConfig.images.fondoAcceso }} />
+					<EditorImagen titulo="Foto del registro" valor={f.registro ?? VACIA} alCambiar={(v) => setF({ ...f, registro: v })} actual={{ src: restaurantConfig.images.fondoAcceso }} />
 				</div>
 			</BloquePanel>
-			<BloquePanel titulo="Textos de la página" descripcion="Vacío = el texto de siempre (el que se ve de ejemplo en cada campo). Se guardan tal cual se escriben.">
+			<BloquePanel titulo="Textos de la página" descripcion="Cada campo muestra el texto que se ve hoy en la página. Cámbialo y guarda; si lo borras, vuelve el de siempre.">
 				<div className="flex flex-col gap-(--espacio-lg)">
 					{GRUPOS_TEXTO.map(({ seccion, campos }) => (
 						<fieldset key={seccion} className="m-0 flex flex-col gap-(--espacio-md) border-0 p-0">
@@ -206,7 +254,8 @@ export function SitioAdmin() {
 								const props = {
 									etiqueta: `${etiqueta} de «${seccion}»`,
 									opcional: true,
-									value: f.textos?.[campo] ?? "",
+									// El que se ve hoy: el guardado o, si no hay, el de siempre.
+									value: f.textos?.[campo] ?? porDefecto,
 									placeholder: porDefecto,
 								};
 								return largo ? (
@@ -219,7 +268,10 @@ export function SitioAdmin() {
 					))}
 				</div>
 			</BloquePanel>
-			<BloquePanel titulo="Platillos de la página" descripcion="«Automático» deja que la página elija (platillos con foto, uno por categoría). Cada platillo lleva a su ficha, donde se pide a domicilio o en mesa.">
+			<BloquePanel
+				titulo="Platillos de la página"
+				descripcion="Elige los platillos en el orden en que quieres verlos; al llenar un lugar aparece otro (hasta 12 y 9). Si en una sección no eliges ninguno, la página los elige sola (con foto, uno por categoría). Si son más de los que caben, se recorren con flechas. Cada platillo lleva a su ficha, donde se pide a domicilio o en mesa."
+			>
 				{carta.estado === "error" ? (
 					<p role="alert" className="m-0 text-error">
 						No pudimos traer la carta para elegir platillos. Recarga la página para intentarlo de nuevo.
@@ -232,9 +284,17 @@ export function SitioAdmin() {
 						] as const
 					).map(([seccion, nombre]) => (
 						<fieldset key={seccion} className="m-0 flex flex-col gap-(--espacio-sm) border-0 p-0">
-							<legend className="mb-(--espacio-sm) font-semibold">{nombre}</legend>
+							<legend className="mb-(--espacio-sm) font-semibold">
+								{nombre}{" "}
+								<span className="font-normal text-texto-secundario">
+									{(() => {
+										const n = (f.landing?.[seccion] ?? []).filter((id) => id > 0).length;
+										return n === 0 ? "· elegidos por la página" : `· ${n} de ${MAX_LUGARES[seccion]}`;
+									})()}
+								</span>
+							</legend>
 							<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
-								{lugares(f.landing?.[seccion], LUGARES[seccion]).map((id, i) => (
+								{lugares(f.landing?.[seccion], seccion).map((id, i) => (
 									<Selector
 										key={i}
 										etiqueta={`${nombre}: lugar ${i + 1}`}

@@ -39,6 +39,9 @@ export const restaurantConfig = {
   images: {
     /** Fondo de login y registro: la foto de la casa, desenfocada. */
     fondoAcceso: "image_l57jar",
+    /** Foto de la portada cuando el administrador no ha subido ninguna (con su recorte). */
+    portada: "Gemini_Generated_Image_2mv3sr2mv3sr2mv3_uciqpl.png",
+    recortePortada: "c_crop,w_0.9,h_0.9,g_north_west",
   },
 
   // ── Hours ─────────────────────────────────────────────────────────────────

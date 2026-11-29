@@ -29,13 +29,13 @@ test.describe("panel de opciones de accesibilidad", () => {
 		await expect(panel(page)).toBeVisible();
 		// Aparece como los menús flotantes y por encima de la cabecera fija.
 		const estilo = await panel(page).evaluate((e) => [getComputedStyle(e).animationName, getComputedStyle(e).zIndex]);
-		expect(estilo).toEqual(["dialogo-entra", "110"]);
-		// Claro es el tema por defecto: el foco cae en la opción marcada.
-		const claro = panel(page).getByRole("radio", { name: "Claro" });
-		await expect(claro).toBeFocused();
+		expect(estilo).toEqual(["dialogo-entra", "210"]);
+		// «Según el sistema» es el tema por defecto: el foco cae en la opción marcada.
+		const sistema = panel(page).getByRole("radio", { name: "Según el sistema" }).first();
+		await expect(sistema).toBeFocused();
 		await expect(panel(page).getByRole("group", { name: "Tema" })).toBeVisible();
 		// Flecha: pasa a «Oscuro» y se aplica al momento, y se guarda.
-		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowDown");
 		await expect(panel(page).getByRole("radio", { name: "Oscuro" })).toBeChecked();
 		await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
 		expect(await page.evaluate((c) => JSON.parse(localStorage.getItem(c) ?? "{}").tema, CLAVE)).toBe("oscuro");
@@ -86,4 +86,15 @@ test.describe("panel de opciones de accesibilidad", () => {
 			await page.screenshot({ path: `test-results/catalogo/${info.project.name}/panel-accesibilidad-${tema}-360.png` });
 		});
 	}
+});
+
+test("«Según el sistema» sigue el claro u oscuro del dispositivo, también en vivo", async ({ page }) => {
+	test.skip(!MODO_DEV, "el catálogo solo existe en next dev");
+	await page.emulateMedia({ colorScheme: "dark" });
+	await abrir(page);
+	await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
+	await page.emulateMedia({ colorScheme: "light" });
+	await expect(page.locator("html")).toHaveAttribute("data-tema", "claro");
+	await disparadorCabecera(page).click();
+	await expect(panel(page).getByRole("radio", { name: "Según el sistema" }).first()).toBeChecked();
 });

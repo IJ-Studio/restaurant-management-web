@@ -7,7 +7,9 @@ export const CLAVE_PREFERENCIAS = "elquijote:preferencias";
 /** Clave del conmutador de tema antiguo; se migra una vez y se borra. */
 const CLAVE_TEMA_ANTIGUA = "theme";
 
-export type Tema = "oscuro" | "claro";
+/** «sistema» sigue el claro u oscuro del teléfono o la computadora (prefers-color-scheme). */
+export type Tema = "sistema" | "oscuro" | "claro";
+export type TemaAplicado = "oscuro" | "claro";
 export type TamanoTexto = "normal" | "grande" | "muy-grande";
 export type Movimiento = "sistema" | "reducido";
 
@@ -20,8 +22,8 @@ export interface Preferencias {
 
 export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
   v: 1,
-  // Claro por defecto aunque el sistema esté en oscuro; la elección guardada siempre manda.
-  tema: "claro",
+  // Por defecto, el del sistema; la elección guardada siempre manda.
+  tema: "sistema",
   tamanoTexto: "normal",
   movimiento: "sistema",
 };
@@ -31,12 +33,20 @@ export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
  * y el manifiesto no aceptan variables CSS. public/preferencias.js repite estos valores:
  * si cambia el token, cambian aquí y allí.
  */
-export const COLOR_FONDO_POR_TEMA: Record<Tema, string> = {
+export const COLOR_FONDO_POR_TEMA: Record<TemaAplicado, string> = {
   oscuro: "#14100C",
   claro: "#F4EEE3",
 };
 
-const TEMAS: readonly Tema[] = ["oscuro", "claro"];
+const TEMAS: readonly Tema[] = ["sistema", "oscuro", "claro"];
+
+export const CONSULTA_OSCURO = "(prefers-color-scheme: dark)";
+
+/** Tema que se pinta: el elegido o, con «sistema», el del dispositivo. */
+export function temaAplicado(tema: Tema): TemaAplicado {
+  if (tema !== "sistema") return tema;
+  return typeof window !== "undefined" && window.matchMedia?.(CONSULTA_OSCURO).matches ? "oscuro" : "claro";
+}
 const TAMANOS: readonly TamanoTexto[] = ["normal", "grande", "muy-grande"];
 const MOVIMIENTOS: readonly Movimiento[] = ["sistema", "reducido"];
 
@@ -81,7 +91,8 @@ export function guardarPreferencias(preferencias: Preferencias): void {
 
 /** Refleja las preferencias en <html>; los tokens de styles/tokens.css hacen el resto. */
 export function aplicarPreferencias(preferencias: Preferencias, raiz: HTMLElement = document.documentElement): void {
-  raiz.dataset.tema = preferencias.tema;
+  const tema = temaAplicado(preferencias.tema);
+  raiz.dataset.tema = tema;
   if (preferencias.tamanoTexto === "normal") delete raiz.dataset.tamanoTexto;
   else raiz.dataset.tamanoTexto = preferencias.tamanoTexto;
   if (preferencias.movimiento === "reducido") raiz.dataset.movimiento = "reducido";
@@ -89,6 +100,6 @@ export function aplicarPreferencias(preferencias: Preferencias, raiz: HTMLElemen
 
   // La barra del navegador móvil toma el color de fondo del tema activo.
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-    meta.content = COLOR_FONDO_POR_TEMA[preferencias.tema];
+    meta.content = COLOR_FONDO_POR_TEMA[tema];
   });
 }

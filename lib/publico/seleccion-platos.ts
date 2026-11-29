@@ -19,6 +19,8 @@ export interface SeleccionLanding {
 	galeria: number[];
 }
 export const SIN_SELECCION: SeleccionLanding = { menu: [], galeria: [] };
+/** Tope de elegidos por sección (el mismo que valida el API); con más de los que caben, carrusel. */
+export const MAX_ELEGIDOS = { menu: 12, galeria: 9 } as const;
 
 /**
  * Con selección del administrador, cada sección muestra esos platillos en su orden (los que ya no
@@ -27,8 +29,8 @@ export const SIN_SELECCION: SeleccionLanding = { menu: [], galeria: [] };
 export function seleccionarPlatos(carta: CategoriaCarta[], elegidos: SeleccionLanding = SIN_SELECCION, enMenu = 4, enGaleria = 3) {
 	const porId = new Map(carta.flatMap((c) => c.platillos.map((p): [number, PlatoDestacado] => [p.id, { ...p, categoria: c.nombre }])));
 	const elegir = (ids: number[], max: number) => ids.flatMap((id) => porId.get(id) ?? []).slice(0, max);
-	const menuElegido = elegir(elegidos.menu, enMenu);
-	const galeriaElegida = elegir(elegidos.galeria, enGaleria);
+	const menuElegido = elegir(elegidos.menu, MAX_ELEGIDOS.menu);
+	const galeriaElegida = elegir(elegidos.galeria, MAX_ELEGIDOS.galeria);
 	const ids = (lista: PlatoDestacado[]) => new Set(lista.map((p) => p.id));
 	// Lo automático no repite lo que el administrador ya puso en la otra sección.
 	const menu = menuElegido.length ? menuElegido : seleccionAutomatica(carta, enMenu, 0, ids(galeriaElegida)).menu;

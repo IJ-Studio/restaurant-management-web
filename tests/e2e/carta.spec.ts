@@ -152,3 +152,41 @@ test("el índice de secciones queda fijo bajo la cabecera y «Volver arriba» ap
 	expect(caja!.y).toBeLessThan(200);
 	await expect(page.getByRole("button", { name: "Volver arriba" })).toBeInViewport();
 });
+
+// Carta larga: más secciones de las que caben en la columna del índice.
+const CARTA_LARGA = Array.from({ length: 24 }, (_, i) => ({
+	id: 100 + i,
+	nombre: `Sección ${String(i + 1).padStart(2, "0")}`,
+	platillos: Array.from({ length: 4 }, (_, j) => ({ id: 1000 + i * 10 + j, nombre: `Plato ${i + 1}-${j + 1}`, precio: 100 })),
+}));
+const conCartaLarga = (ruta: Route) => ruta.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(CARTA_LARGA) });
+
+test("con muchas secciones, el índice se recorre solo hasta la actual (sin desplazarlo a mano)", async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 700 });
+	await abrir(page, conCartaLarga);
+	const indice = page.getByRole("navigation", { name: "Secciones de la carta" });
+	await page.locator("section#seccion-121").scrollIntoViewIfNeeded();
+	await page.evaluate(() => window.scrollBy(0, 80));
+	const actual = indice.locator('a[aria-current="true"]');
+	await expect(actual).toHaveText(/Sección 2[0-2]/);
+	await expect(actual).toBeInViewport();
+	expect(await indice.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+});
+
+for (const ancho of [360, 1440]) {
+	test(`«Ocultar índice» lo esconde, el botón se queda fijo y «Mostrar índice» lo devuelve: ${ancho} px`, async ({ page }) => {
+		await page.setViewportSize({ width: ancho, height: 700 });
+		await abrir(page, conCartaLarga);
+		const indice = page.getByRole("navigation", { name: "Secciones de la carta" });
+		const boton = indice.getByRole("button", { name: "Ocultar índice" });
+		await expect(boton).toHaveAttribute("aria-expanded", "true");
+		await boton.click();
+		await expect(indice.getByRole("link")).toHaveCount(0);
+		const mostrar = indice.getByRole("button", { name: "Mostrar índice" });
+		await expect(mostrar).toHaveAttribute("aria-expanded", "false");
+		await page.locator("section#seccion-115").scrollIntoViewIfNeeded();
+		await expect(mostrar).toBeInViewport();
+		await mostrar.click();
+		await expect(indice.getByRole("link")).toHaveCount(24);
+	});
+}
