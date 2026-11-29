@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Phone, SearchX } from "lucide-react";
+import { ArrowRight, PanelLeftClose, PanelLeftOpen, Phone, SearchX } from "lucide-react";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Buscador } from "@/components/ui/Buscador";
 import { Esqueleto, EsqueletoLineas, ZonaCargando } from "@/components/ui/Esqueleto";
@@ -206,10 +206,20 @@ function useSeccionActiva(ids: string[], lista: React.RefObject<HTMLUListElement
 		return () => io.disconnect();
 	}, [clave]);
 	useEffect(() => {
-		// Centra el enlace activo en la franja horizontal sin mover la página.
+		// Centra el enlace activo en el índice sin mover la página: en la franja horizontal (móvil) y en
+		// la columna lateral con su propio desplazamiento (escritorio), para no tener que buscarlo.
 		const ul = lista.current;
+		const nav = ul?.parentElement;
 		const enlace = ul?.querySelector<HTMLElement>('[aria-current="true"]');
-		if (ul && enlace && ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: enlace.offsetLeft - ul.clientWidth / 2 + enlace.clientWidth / 2, behavior: "smooth" });
+		if (!ul || !nav || !enlace) return;
+		const reducido =
+			document.documentElement.dataset.movimiento === "reducido" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const behavior: ScrollBehavior = reducido ? "auto" : "smooth";
+		if (ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: enlace.offsetLeft - ul.clientWidth / 2 + enlace.clientWidth / 2, behavior });
+		const caja = nav.getBoundingClientRect();
+		const objetivo = enlace.getBoundingClientRect();
+		if (nav.scrollHeight > nav.clientHeight)
+			nav.scrollTo({ top: nav.scrollTop + objetivo.top - caja.top - nav.clientHeight / 2 + objetivo.height / 2, behavior });
 	}, [activa, lista]);
 	return activa;
 }
@@ -217,15 +227,37 @@ function useSeccionActiva(ids: string[], lista: React.RefObject<HTMLUListElement
 function Secciones({ categorias }: { categorias: Categoria[] }) {
 	const lista = useRef<HTMLUListElement>(null);
 	const activa = useSeccionActiva(categorias.map((c) => `seccion-${c.id}`), lista);
+	// «Ocultar índice»: el botón se queda en su lugar (fijo al desplazar) y la carta toma el ancho.
+	const [indiceVisible, setIndiceVisible] = useState(true);
 	return (
-		<div className="flex flex-col gap-(--espacio-lg) lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start lg:gap-(--espacio-2xl)">
+		<div
+			className={cn(
+				"flex flex-col gap-(--espacio-lg) lg:grid lg:items-start lg:gap-(--espacio-2xl)",
+				indiceVisible ? "lg:grid-cols-[12rem_minmax(0,1fr)]" : "lg:grid-cols-[auto_minmax(0,1fr)]",
+			)}
+		>
 			{/* Fase 4.7: el índice sigue a la vista. En móvil, franja fija bajo la cabecera con desplazamiento
 			    horizontal; desde 1024 px, columna lateral fija con su propio desplazamiento. */}
 			<nav
 				aria-label="Secciones de la carta"
-				className="sticky top-(--alto-cabecera) z-20 -mx-(--margen-pagina) border-b border-borde-sutil bg-fondo px-(--margen-pagina) lg:top-[calc(var(--alto-cabecera)+var(--espacio-lg))] lg:mx-0 lg:max-h-[calc(100dvh-var(--alto-cabecera)-2*var(--espacio-lg))] lg:overflow-y-auto lg:border-b-0 lg:px-0"
+				className="sticky top-(--alto-cabecera) z-20 -mx-(--margen-pagina) flex items-center gap-x-(--espacio-md) border-b border-borde-sutil bg-fondo px-(--margen-pagina) lg:top-[calc(var(--alto-cabecera)+var(--espacio-lg))] lg:mx-0 lg:max-h-[calc(100dvh-var(--alto-cabecera)-2*var(--espacio-lg))] lg:block lg:overflow-y-auto lg:border-b-0 lg:px-0"
 			>
-				<ul ref={lista} className="m-0 flex list-none gap-x-(--espacio-lg) overflow-x-auto p-0 [scrollbar-width:thin] lg:flex-col lg:gap-y-1 lg:overflow-x-visible">
+				<button
+					type="button"
+					aria-expanded={indiceVisible}
+					aria-controls="indice-carta"
+					onClick={() => setIndiceVisible((v) => !v)}
+					className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2 text-(length:--texto-pequeno) font-semibold uppercase tracking-[0.08em] text-texto-secundario al-pasar:text-texto-principal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco [&_svg]:size-4"
+				>
+					{indiceVisible ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
+					<span className="max-lg:sr-only">{indiceVisible ? "Ocultar índice" : "Mostrar índice"}</span>
+				</button>
+				<ul
+					ref={lista}
+					id="indice-carta"
+					hidden={!indiceVisible}
+					className="m-0 flex min-w-0 flex-1 list-none gap-x-(--espacio-lg) overflow-x-auto p-0 [scrollbar-width:thin] lg:flex-col lg:gap-y-1 lg:overflow-x-visible"
+				>
 					{categorias.map((c) => (
 						<li key={c.id} className="shrink-0">
 							<a
