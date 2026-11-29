@@ -18,8 +18,8 @@ import { TextoSitio } from "./TextoSitio";
  * sin tocar el recurso, y nunca se amplía (`c_limit`). Su sustitución es NP-33.
  * Es la imagen LCP: `preload` y `fetchPriority="high"`, con `sizes="100vw"`.
  */
-const FOTO = "Gemini_Generated_Image_2mv3sr2mv3sr2mv3_uciqpl.png";
-const RECORTE = "c_crop,w_0.9,h_0.9,g_north_west";
+const FOTO = restaurantConfig.images.portada;
+const RECORTE = restaurantConfig.images.recortePortada;
 
 // Datos reales de la configuración: la dirección hasta la colonia, y la ciudad con su estado.
 const UBICACION = restaurantConfig.contact.address.split(", ").slice(0, 2).join(", ");

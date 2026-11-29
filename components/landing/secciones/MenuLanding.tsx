@@ -9,6 +9,7 @@ import { SeccionLanding } from "./SeccionLanding";
 import { TextoSitio } from "./TextoSitio";
 import type { ReactNode } from "react";
 import { EsqueletoTarjetas } from "./EsqueletoTarjetas";
+import { Carrusel } from "./Carrusel";
 
 /**
  * «Menú» (`#menu`, PLAN 4.5, D-19): una selección de platos reales del API, cada uno con su foto
@@ -36,11 +37,12 @@ export function MenuLanding({ platos, error, cargando = false }: { platos: Plato
 			) : (
 				error ??
 				(platos.length > 0 ? (
-					<ul className="m-0 grid list-none grid-cols-1 gap-(--espacio-lg) p-0 sm:grid-cols-2 lg:grid-cols-4" data-prueba="platos-menu">
+					<Carrusel etiqueta="Platos de la casa" dataPrueba="platos-menu">
 						{platos.map((p, i) => {
 							const precio = formatearPrecio(p.precio);
 							return (
-								<li key={p.id}>
+								// 1 por pantalla en móvil (con la orilla del siguiente a la vista), 2 en tableta y 4 en escritorio.
+								<li key={p.id} className="shrink-0 snap-start basis-[85%] sm:basis-[calc((100%-var(--espacio-lg))/2)] lg:basis-[calc((100%-3*var(--espacio-lg))/4)]">
 									<article
 										className="zocalo-interactivo relative flex h-full flex-col gap-(--espacio-md) rounded-tarjeta border border-borde-sutil bg-superficie p-(--espacio-md)"
 										aria-labelledby={`plato-${p.id}`}
@@ -79,7 +81,7 @@ export function MenuLanding({ platos, error, cargando = false }: { platos: Plato
 								</li>
 							);
 						})}
-					</ul>
+					</Carrusel>
 				) : (
 					<p className="m-0 text-texto-secundario" data-prueba="menu-sin-platos">
 						Todavía no hay platos publicados en la carta.
