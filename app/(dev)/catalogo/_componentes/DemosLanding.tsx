@@ -17,6 +17,15 @@ export const PLATOS_EJEMPLO: PlatoDestacado[] = [
 	{ id: 3, nombre: "Plato sin foto", categoria: "Postres", precio: 110 },
 ];
 
+/** Más platos de los que caben en una pantalla: el menú pasa a carrusel con flechas. */
+export const PLATOS_MUCHOS: PlatoDestacado[] = Array.from({ length: 7 }, (_, i) => ({
+	id: 100 + i,
+	nombre: `Plato de la casa ${i + 1}`,
+	categoria: "Platos fuertes",
+	precio: 150 + i * 10,
+	imagenUrl: "image_l57jar",
+}));
+
 export const PROMOCIONES_EJEMPLO: Promotion[] = [
 	{ id: 1, title: "Menú de mediodía", description: "Entrante, principal y postre de la carta del día.", badge: "De la casa", color: "", originalPrice: 480, discountedPrice: 390, endDate: "2026-11-30", active: true, order: 1 },
 	{ id: 2, title: "Comida en familia", description: "Platos para compartir al centro de la mesa.", color: "", active: true, order: 2, imageUrl: "image_l57jar" },
@@ -31,6 +40,9 @@ export function DemosLanding() {
 			</div>
 			<div className="overflow-hidden rounded-tarjeta border border-borde-sutil" data-prueba="demo-menu">
 				<MenuLanding platos={PLATOS_EJEMPLO} />
+			</div>
+			<div className="overflow-hidden rounded-tarjeta border border-borde-sutil" data-prueba="demo-menu-carrusel">
+				<MenuLanding platos={PLATOS_MUCHOS} />
 			</div>
 			<div className="overflow-hidden rounded-tarjeta border border-borde-sutil" data-prueba="demo-promociones">
 				<PromocionesLanding promociones={PROMOCIONES_EJEMPLO} />

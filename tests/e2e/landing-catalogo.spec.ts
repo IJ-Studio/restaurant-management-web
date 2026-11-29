@@ -60,6 +60,27 @@ test.describe("secciones de la landing en el catálogo", () => {
 		await expect(prueba(page, "demo-menu-vacio")).toContainText("Todavía no hay platos publicados en la carta.");
 	});
 
+	test("Menú: con más platos de los que caben, flechas para recorrerlos; si caben, sin flechas", async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await abrir(page);
+		// 3 platos caben en escritorio: sin flechas.
+		await expect(prueba(page, "demo-menu").getByRole("button", { name: /Siguientes de/ })).toHaveCount(0);
+		const demo = prueba(page, "demo-menu-carrusel");
+		await demo.scrollIntoViewIfNeeded();
+		const siguiente = demo.getByRole("button", { name: "Siguientes de Platos de la casa" });
+		const anterior = demo.getByRole("button", { name: "Anteriores de Platos de la casa" });
+		await expect(siguiente).toBeVisible();
+		await expect(anterior).toHaveAttribute("aria-disabled", "true");
+		const ultimo = demo.locator('[data-prueba="platos-menu"] > li').last();
+		await expect(ultimo).not.toBeInViewport({ ratio: 0.5 });
+		await siguiente.click();
+		await expect(ultimo).toBeInViewport({ ratio: 0.5 });
+		await expect(siguiente).toHaveAttribute("aria-disabled", "true");
+		await expect(anterior).not.toHaveAttribute("aria-disabled", "true");
+		// La página no se desborda a lo ancho por el carrusel.
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+	});
+
 	test("Promociones: vigentes con insignia, precio y vigencia; sin emoji; enlace a /promociones", async ({ page }) => {
 		await abrir(page);
 		const demo = prueba(page, "demo-promociones");

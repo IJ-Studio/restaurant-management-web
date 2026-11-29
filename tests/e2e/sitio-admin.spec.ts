@@ -19,7 +19,7 @@ const SITIO = {
 };
 const CARTA = [
 	{ id: 1, nombre: "TACOS", tipo: "comida", platillos: [{ id: 21, nombre: "TACOS DE PASTOR", precio: 25 }, { id: 22, nombre: "TACOS DE SUADERO", precio: 25 }] },
-	{ id: 2, nombre: "POSTRES", tipo: "comida", platillos: [{ id: 31, nombre: "FLAN", precio: 60 }] },
+	{ id: 2, nombre: "POSTRES", tipo: "comida", platillos: [{ id: 31, nombre: "FLAN", precio: 60 }, { id: 32, nombre: "PAY DE QUESO", precio: 70 }] },
 ];
 
 async function abrir(browser: Browser, respuestaPut?: { status: number; cuerpo: unknown }) {
@@ -88,5 +88,26 @@ test("elige los platillos de «Platos de la casa» y de la galería; «Automáti
 	await main.getByRole("button", { name: "Guardar cambios" }).click();
 	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("Sitio web guardado");
 	expect((envios[0] as { landing: unknown }).landing).toEqual({ menu: [21, 31], galeria: [22] });
+	await contexto.close();
+});
+
+test("muestra las fotos y los textos que se ven hoy, y permite más de 4 platillos", async ({ browser }) => {
+	const { contexto, page, envios } = await abrir(browser);
+	const main = page.locator("main");
+	// Sin foto propia de inicio de sesión: se ve la de siempre.
+	await expect(main.getByText("Así se ve hoy: la foto de siempre.").first()).toBeVisible();
+	// Los textos muestran el que se ve hoy (el de siempre, porque no hay guardado).
+	await expect(main.getByLabel(/^Título de «Menú»/)).toHaveValue("Platos de la casa");
+	// Al llenar los 4 lugares aparece un 5.º.
+	for (const [i, valor] of [["2", "22"], ["3", "31"]] as const) await main.getByLabel(`Platos de la casa: lugar ${i}`).selectOption(valor);
+	await expect(main.getByLabel("Platos de la casa: lugar 5")).toHaveCount(0);
+	await main.getByLabel("Platos de la casa: lugar 4").selectOption("32");
+	await expect(main.getByLabel("Platos de la casa: lugar 5")).toBeVisible();
+	await main.getByRole("button", { name: "Guardar cambios" }).click();
+	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("Sitio web guardado");
+	// Un texto igual al de siempre no se guarda como propio.
+	const cuerpo = envios[0] as { textos: Record<string, string | null>; landing: unknown };
+	expect(cuerpo.textos.menuTitulo).toBeNull();
+	expect(cuerpo.landing).toEqual({ menu: [21, 22, 31, 32], galeria: [] });
 	await contexto.close();
 });
