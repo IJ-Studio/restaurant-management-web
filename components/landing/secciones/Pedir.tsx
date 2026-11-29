@@ -3,6 +3,7 @@ import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { restaurantConfig } from "@/config/restaurant.config";
 import { SeccionLanding } from "./SeccionLanding";
+import { TextoSitio } from "./TextoSitio";
 
 /**
  * «Pedir» (`#pedir`, PLAN 4.8, D-19): los dos modos que ya existen, con enlaces a sus páginas
@@ -29,7 +30,7 @@ const MODOS = [
 export function Pedir() {
 	const { hours, contact } = restaurantConfig;
 	return (
-		<SeccionLanding id="pedir" lote={5} edicion="Servicio" rotulo="Pedir" titulo="Pide en tu mesa o en tu casa" entradilla="La misma carta, en la sala o en tu puerta.">
+		<SeccionLanding id="pedir" lote={5} edicion="Servicio" rotulo="Pedir" titulo={<TextoSitio campo="pedirTitulo" porDefecto="Pide en tu mesa o en tu casa" />} entradilla={<TextoSitio campo="pedirEntradilla" porDefecto="La misma carta, en la sala o en tu puerta." />}>
 			<ul className="m-0 grid list-none grid-cols-1 gap-(--espacio-lg) p-0 md:grid-cols-2 md:gap-(--espacio-3xl)" data-prueba="modos-pedido">
 				{MODOS.map((m, i) => (
 					<li key={m.id} className="relative">
