@@ -5,7 +5,7 @@ import { Plus, Save } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { Boton } from "@/components/ui/Boton";
-import { AreaTexto, Campo } from "@/components/ui/Campo";
+import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { SubidaImagen } from "@/features/dashboard/admin/comun/SubidaImagen";
@@ -13,10 +13,12 @@ import { useCarga } from "@/hooks/useCarga";
 import { api, APIError } from "@/lib/api";
 import { pedirPanel } from "@/lib/paneles/api-panel";
 import { registrarError } from "@/lib/registro/registrar-error";
+import { normalizarCarta } from "@/lib/publico/carta";
 
 /**
  * Sitio web (P1.5): imágenes de la portada (hasta 5, en carrusel), de inicio de sesión y de registro,
- * el color que se ve mientras cargan, y el teléfono y WhatsApp del restaurante.
+ * el color que se ve mientras cargan, el teléfono y WhatsApp del restaurante, y qué platillos salen
+ * en «Platos de la casa» y en la galería de «Nosotros» (vacío = se eligen solos).
  * `GET /sitio` y `PUT /sitio` (solo admin); las imágenes suben firmadas a la carpeta `landing`.
  */
 interface ImagenSitio {
@@ -32,7 +34,13 @@ interface Sitio {
 	telefono: string | null;
 	whatsapp: string | null;
 	textos?: { titulo: string | null; subtitulo: string | null; nosotros: string | null };
+	landing?: { menu: number[]; galeria: number[] };
 }
+const LUGARES = { menu: 4, galeria: 3 } as const;
+type Seccion = keyof typeof LUGARES;
+/** Cada lugar guarda un id o 0 («Automático»); al guardar se quitan los vacíos y repetidos. */
+const lugares = (ids: number[] | undefined, n: number) => Array.from({ length: n }, (_, i) => ids?.[i] ?? 0);
+const sinVacios = (ids: number[]) => ids.filter((id, i) => id > 0 && ids.indexOf(id) === i);
 type CampoTexto = "titulo" | "subtitulo" | "nosotros";
 const VACIA: ImagenSitio = { url: "", publicId: "", alt: "" };
 const MAX_PORTADA = 5;
@@ -57,6 +65,20 @@ export function SitioAdmin() {
 	const [guardando, setGuardando] = useState(false);
 	const [errores, setErrores] = useState<string[]>([]);
 	const { notificar } = useNotificaciones();
+	// La carta, para elegir los platillos de la landing.
+	const [carta] = useCarga(async () => normalizarCarta(await pedirPanel<unknown>("/menu/categories/with-products")), "sitio: carta");
+	const opcionesPlato = [
+		{ valor: "0", texto: "Automático" },
+		...(carta.estado === "listo" ? carta.datos : []).flatMap((c) => c.platillos.map((p) => ({ valor: String(p.id), texto: `${c.nombre} · ${p.nombre}` }))),
+	];
+	function elegirPlato(seccion: Seccion, lugar: number, id: number) {
+		setF((prev) => {
+			if (!prev) return prev;
+			const actual = { menu: lugares(prev.landing?.menu, LUGARES.menu), galeria: lugares(prev.landing?.galeria, LUGARES.galeria) };
+			actual[seccion][lugar] = id;
+			return { ...prev, landing: actual };
+		});
+	}
 
 	useEffect(() => {
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- copia editable de lo que llegó del API
@@ -82,6 +104,7 @@ export function SitioAdmin() {
 				subtitulo: f.textos?.subtitulo?.trim() || null,
 				nosotros: f.textos?.nosotros?.trim() || null,
 			},
+			landing: { menu: sinVacios(f.landing?.menu ?? []), galeria: sinVacios(f.landing?.galeria ?? []) },
 		};
 		setGuardando(true);
 		setErrores([]);
@@ -148,6 +171,36 @@ export function SitioAdmin() {
 					<Campo etiqueta="Entradilla de la portada" opcional value={f.textos?.subtitulo ?? ""} onChange={(e) => cambiarTexto("subtitulo", e.target.value)} maxLength={200} />
 					<AreaTexto etiqueta="Párrafo de «Nosotros»" opcional value={f.textos?.nosotros ?? ""} onChange={(e) => cambiarTexto("nosotros", e.target.value)} maxLength={600} rows={4} />
 				</div>
+			</BloquePanel>
+			<BloquePanel titulo="Platillos de la página" descripcion="«Automático» deja que la página elija (platillos con foto, uno por categoría). Cada platillo lleva a su ficha, donde se pide a domicilio o en mesa.">
+				{carta.estado === "error" ? (
+					<p role="alert" className="m-0 text-error">
+						No pudimos traer la carta para elegir platillos. Recarga la página para intentarlo de nuevo.
+					</p>
+				) : (
+					(
+						[
+							["menu", "Platos de la casa"],
+							["galeria", "Galería de «Nosotros»"],
+						] as const
+					).map(([seccion, nombre]) => (
+						<fieldset key={seccion} className="m-0 flex flex-col gap-(--espacio-sm) border-0 p-0">
+							<legend className="mb-(--espacio-sm) font-semibold">{nombre}</legend>
+							<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
+								{lugares(f.landing?.[seccion], LUGARES[seccion]).map((id, i) => (
+									<Selector
+										key={i}
+										etiqueta={`${nombre}: lugar ${i + 1}`}
+										opciones={opcionesPlato}
+										value={String(id)}
+										disabled={carta.estado !== "listo"}
+										onChange={(e) => elegirPlato(seccion, i, Number(e.target.value))}
+									/>
+								))}
+							</div>
+						</fieldset>
+					))
+				)}
 			</BloquePanel>
 			<BloquePanel titulo="Color y contacto">
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-3">

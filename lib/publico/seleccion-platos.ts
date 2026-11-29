@@ -13,9 +13,32 @@ export interface PlatoDestacado extends PlatoCarta {
  *   por categoría mientras se pueda, primero los que traen foto.
  * - **Galería:** hasta `enGaleria` fotos de otros platos, ninguno repetido con el menú.
  */
-export function seleccionarPlatos(carta: CategoriaCarta[], enMenu = 4, enGaleria = 3) {
+/** Platillos que eligió el administrador en Sitio web (`GET /sitio` → `landing`); vacío = automático. */
+export interface SeleccionLanding {
+	menu: number[];
+	galeria: number[];
+}
+export const SIN_SELECCION: SeleccionLanding = { menu: [], galeria: [] };
+
+/**
+ * Con selección del administrador, cada sección muestra esos platillos en su orden (los que ya no
+ * están en la carta se saltan); una sección sin elegidos se llena sola como antes.
+ */
+export function seleccionarPlatos(carta: CategoriaCarta[], elegidos: SeleccionLanding = SIN_SELECCION, enMenu = 4, enGaleria = 3) {
+	const porId = new Map(carta.flatMap((c) => c.platillos.map((p): [number, PlatoDestacado] => [p.id, { ...p, categoria: c.nombre }])));
+	const elegir = (ids: number[], max: number) => ids.flatMap((id) => porId.get(id) ?? []).slice(0, max);
+	const menuElegido = elegir(elegidos.menu, enMenu);
+	const galeriaElegida = elegir(elegidos.galeria, enGaleria);
+	const ids = (lista: PlatoDestacado[]) => new Set(lista.map((p) => p.id));
+	// Lo automático no repite lo que el administrador ya puso en la otra sección.
+	const menu = menuElegido.length ? menuElegido : seleccionAutomatica(carta, enMenu, 0, ids(galeriaElegida)).menu;
+	const galeria = galeriaElegida.length ? galeriaElegida : seleccionAutomatica(carta, 0, enGaleria, ids(menu)).galeria;
+	return { menu, galeria };
+}
+
+function seleccionAutomatica(carta: CategoriaCarta[], enMenu: number, enGaleria: number, excluir = new Set<number>()) {
 	const comida = carta.some((c) => c.tipo === "comida") ? carta.filter((c) => c.tipo === "comida") : carta.filter((c) => c.tipo !== "bebida");
-	const todos: PlatoDestacado[] = comida.flatMap((c) => c.platillos.map((p) => ({ ...p, categoria: c.nombre })));
+	const todos: PlatoDestacado[] = comida.flatMap((c) => c.platillos.filter((p) => !excluir.has(p.id)).map((p) => ({ ...p, categoria: c.nombre })));
 	const conFoto = (p: PlatoDestacado) => Boolean(p.imagenUrl);
 	const ordenados = [...todos.filter(conFoto), ...todos.filter((p) => !conFoto(p))];
 
