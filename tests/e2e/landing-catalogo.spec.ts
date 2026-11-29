@@ -21,14 +21,17 @@ test.describe("secciones de la landing en el catálogo", () => {
 		await abrir(page);
 		const galeria = prueba(page, "galeria-nosotros");
 		await expect(galeria.getByRole("listitem")).toHaveCount(3);
-		await expect(galeria.locator("figcaption")).toHaveText(["Parrillada de la casa", "Enchiladas de la casa", "Plato sin foto"]);
+		// El nombre es el enlace a la ficha (la leyenda también lleva «Lámina I…», solo decorativa).
+		await expect(galeria.getByRole("link")).toHaveText(["Parrillada de la casa", "Enchiladas de la casa", "Plato sin foto"]);
 		const fotos = galeria.locator("img");
 		await expect(fotos).toHaveCount(2);
 		for (const src of await fotos.evaluateAll((e) => e.map((i) => (i as HTMLImageElement).currentSrc || (i as HTMLImageElement).src)))
 			expect(src).toMatch(/^https:\/\/res\.cloudinary\.com\/dcb1tspbj\//);
 		await expect(galeria.locator("[data-respaldo-imagen]")).toHaveCount(1);
-		// D-35: la sección no enlaza a otra ruta; su contenido ya está aquí.
-		await expect(prueba(page, "demo-nosotros").getByRole("link")).toHaveCount(0);
+		// Cada lámina lleva a la ficha de su plato.
+		const enlaces = prueba(page, "demo-nosotros").getByRole("link");
+		await expect(enlaces).toHaveCount(3);
+		for (const h of await enlaces.evaluateAll((e) => e.map((a) => a.getAttribute("href")))) expect(h).toMatch(/^\/menu\/producto\/\d+$/);
 	});
 
 	test("el molino de Nosotros gira sin parar y se queda quieto con movimiento reducido (D-35)", async ({ page }) => {
@@ -40,7 +43,7 @@ test.describe("secciones de la landing en el catálogo", () => {
 		expect(await nombre()).toBe("none");
 	});
 
-	test("Menú: platos con foto o respaldo y contraetiqueta, sin enlaces en las tarjetas y un solo botón", async ({ page }) => {
+	test("Menú: platos con foto o respaldo y contraetiqueta; cada tarjeta lleva a su ficha", async ({ page }) => {
 		await abrir(page);
 		const demo = prueba(page, "demo-menu");
 		const platos = demo.locator('[data-prueba="platos-menu"] > li');
@@ -48,8 +51,11 @@ test.describe("secciones de la landing en el catálogo", () => {
 		await expect(platos.first().getByRole("heading", { level: 3 })).toHaveText("Parrillada de la casa");
 		await expect(platos.first().locator("dd").last()).toHaveText("$ 420");
 		await expect(platos.nth(2).locator("[data-respaldo-imagen]")).toHaveCount(1);
-		await expect(platos.locator("a")).toHaveCount(0);
-		await expect(demo.getByRole("link")).toHaveCount(1);
+		// Cada tarjeta enlaza a la ficha del plato (pedir a domicilio o en mesa), con el nombre del plato.
+		await expect(platos.locator("a")).toHaveCount(3);
+		for (const a of await platos.locator("a").all()) expect(await a.getAttribute("href")).toMatch(/^\/menu\/producto\/\d+$/);
+		await expect(platos.first().getByRole("link")).toHaveAccessibleName("Parrillada de la casa");
+		await expect(demo.getByRole("link")).toHaveCount(4);
 		await expect(demo.getByRole("link", { name: "Ver la carta completa" })).toHaveAttribute("href", "/menu");
 		await expect(prueba(page, "demo-menu-vacio")).toContainText("Todavía no hay platos publicados en la carta.");
 	});

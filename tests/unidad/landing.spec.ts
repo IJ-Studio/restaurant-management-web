@@ -41,6 +41,24 @@ test("«Platos de la casa» solo con comida: fuera las categorías de bebida (Pr
 	expect(seleccionarPlatos(sinComida).menu.map((p) => p.id).sort()).toEqual([201, 301]);
 });
 
+test("con selección del administrador: sus platos y en su orden; lo que ya no está en la carta se salta", () => {
+	const { menu, galeria } = seleccionarPlatos(CARTA, { menu: [31, 99, 12], galeria: [22] });
+	expect(menu.map((p) => p.id)).toEqual([31, 12]);
+	expect(menu[0].categoria).toBe("Postres");
+	expect(galeria.map((p) => p.id)).toEqual([22]);
+});
+
+test("una sección sin elegidos se llena sola sin repetir los elegidos de la otra", () => {
+	const soloGaleria = seleccionarPlatos(CARTA, { menu: [], galeria: [11] });
+	expect(soloGaleria.galeria.map((p) => p.id)).toEqual([11]);
+	expect(soloGaleria.menu.map((p) => p.id)).not.toContain(11);
+	expect(soloGaleria.menu).toHaveLength(4);
+	const soloMenu = seleccionarPlatos(CARTA, { menu: [22], galeria: [] });
+	expect(soloMenu.menu.map((p) => p.id)).toEqual([22]);
+	expect(soloMenu.galeria.map((p) => p.id)).not.toContain(22);
+	expect(soloMenu.galeria.length).toBeGreaterThan(0);
+});
+
 test("precio con espacio duro, sin decimales si es entero y nunca un cero inventado", () => {
 	expect(formatearPrecio(420)).toBe("$ 420");
 	expect(formatearPrecio(1250.5)).toBe("$ 1,250.5");

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Imagen } from "@/components/ui/Imagen";
 import { MolinoAnimado } from "@/components/marca/MolinoAnimado";
 import type { PlatoDestacado } from "@/lib/publico/seleccion-platos";
@@ -49,7 +50,7 @@ export function Nosotros({ galeria }: { galeria: PlatoDestacado[] }) {
 				<ul aria-label="De nuestra cocina" className="m-0 grid list-none grid-cols-1 gap-(--espacio-lg) p-0 sm:grid-cols-3" data-prueba="galeria-nosotros">
 					{galeria.map((p, i) => (
 						<li key={p.id}>
-							<figure className="zocalo-interactivo m-0 flex h-full flex-col gap-(--espacio-md) p-(--espacio-md)">
+							<figure className="zocalo-interactivo relative m-0 flex h-full flex-col gap-(--espacio-md) p-(--espacio-md)">
 								<div className="lamina-fotografia aspect-[4/3]">
 									<Imagen src={p.imagenUrl} alt={p.nombre} fill sizes="(min-width: 40rem) 30vw, 100vw" className="object-cover" />
 								</div>
@@ -58,7 +59,13 @@ export function Nosotros({ galeria }: { galeria: PlatoDestacado[] }) {
 									<span aria-hidden="true" className="cartela-metadato shrink-0">
 										Lámina {ROMANOS[i] ?? i + 1}
 									</span>
-									<span className="numero-lote text-end text-texto-secundario [text-wrap:balance] sm:max-lg:text-start">{p.nombre}</span>
+									{/* Enlace estirado a la ficha del plato (pedir a domicilio o en mesa). */}
+									<Link
+										href={`/menu/producto/${p.id}`}
+										className="numero-lote text-end text-texto-secundario [text-wrap:balance] after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-acento sm:max-lg:text-start"
+									>
+										{p.nombre}
+									</Link>
 								</figcaption>
 							</figure>
 						</li>
