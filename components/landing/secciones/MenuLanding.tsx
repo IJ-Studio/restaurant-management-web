@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Imagen } from "@/components/ui/Imagen";
@@ -11,7 +12,9 @@ import { EsqueletoTarjetas } from "./EsqueletoTarjetas";
 /**
  * «Menú» (`#menu`, PLAN 4.5, D-19): una selección de platos reales del API, cada uno con su foto
  * (o el respaldo) y su contraetiqueta, y un único botón «Ver la carta completa» hacia `/menu`.
- * Las tarjetas no enlazan a otra parte: la única salida de la sección es ese botón.
+ * Cada tarjeta lleva a la ficha del plato (`/menu/producto/:id`), donde se pide a domicilio o en
+ * mesa; el enlace cubre la tarjeta y se llama como el plato. Qué platos salen lo elige el admin
+ * (Sitio web); sin elección, se eligen solos.
  * Sin datos, el error cálido que recibe en `error`; con la carta vacía, una frase honesta.
  * Pulido: cada plato es una contraetiqueta de reserva («Partida 01…», numeración de los que se
  * muestran), con la sección real en la cabecera y el precio en la cartela.
@@ -37,9 +40,8 @@ export function MenuLanding({ platos, error, cargando = false }: { platos: Plato
 							const precio = formatearPrecio(p.precio);
 							return (
 								<li key={p.id}>
-									{/* Sin enlace (la salida es «Ver la carta completa»): mismo aspecto que el zócalo, sin respuesta al pasar. */}
 									<article
-										className="flex h-full flex-col gap-(--espacio-md) rounded-tarjeta border border-borde-sutil bg-superficie p-(--espacio-md)"
+										className="zocalo-interactivo relative flex h-full flex-col gap-(--espacio-md) rounded-tarjeta border border-borde-sutil bg-superficie p-(--espacio-md)"
 										aria-labelledby={`plato-${p.id}`}
 									>
 										<div className="flex items-baseline justify-between gap-(--espacio-sm) border-b border-borde-sutil pb-(--espacio-xs)">
@@ -55,7 +57,10 @@ export function MenuLanding({ platos, error, cargando = false }: { platos: Plato
 											<Imagen src={p.imagenUrl} alt={p.nombre} fill sizes="(min-width: 64rem) 22vw, (min-width: 40rem) 45vw, 100vw" className="object-cover" />
 										</div>
 										<h3 id={`plato-${p.id}`} className="m-0 font-titulos text-(length:--texto-titulo-3) font-normal leading-[1.2] [text-wrap:balance]">
-											{p.nombre}
+											{/* Enlace estirado: toda la tarjeta es cliqueable y el lector anuncia solo el nombre. */}
+											<Link href={`/menu/producto/${p.id}`} className="after:absolute after:inset-0 after:rounded-tarjeta focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-acento">
+												{p.nombre}
+											</Link>
 										</h3>
 										{p.descripcion && (
 											<p className="m-0 line-clamp-3 text-(length:--texto-pequeno) leading-[1.5] text-texto-secundario [text-wrap:pretty]">{p.descripcion}</p>

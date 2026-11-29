@@ -12,7 +12,12 @@ const SITIO = {
 	colorRespaldo: "#2B2119",
 	telefono: "+52 771 702 8172",
 	whatsapp: null,
+	landing: { menu: [21], galeria: [] },
 };
+const CARTA = [
+	{ id: 1, nombre: "TACOS", tipo: "comida", platillos: [{ id: 21, nombre: "TACOS DE PASTOR", precio: 25 }, { id: 22, nombre: "TACOS DE SUADERO", precio: 25 }] },
+	{ id: 2, nombre: "POSTRES", tipo: "comida", platillos: [{ id: 31, nombre: "FLAN", precio: 60 }] },
+];
 
 async function abrir(browser: Browser, respuestaPut?: { status: number; cuerpo: unknown }) {
 	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: 1440, height: 900 } });
@@ -30,6 +35,10 @@ async function abrir(browser: Browser, respuestaPut?: { status: number; cuerpo: 
 			return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SITIO) });
 		},
 	);
+	await page.route(
+		(url) => url.origin === "http://localhost:3100" && url.pathname === "/menu/categories/with-products",
+		(r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(CARTA) }),
+	);
 	await page.goto("/dashboard/admin/sitio", { waitUntil: "load" });
 	await expect(page.getByRole("heading", { level: 1, name: "Sitio web" })).toBeVisible();
 	return { contexto, page, envios };
@@ -46,7 +55,7 @@ test("edita portada, contacto y guarda con PUT /sitio", async ({ browser }) => {
 	await main.getByRole("button", { name: "Guardar cambios" }).click();
 	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("Sitio web guardado");
 	// La foto añadida sin imagen no se envía.
-	expect(envios).toEqual([{ portada: SITIO.portada, login: null, registro: null, colorRespaldo: "#2B2119", telefono: "+52 771 111 2233", whatsapp: "7711112233", textos: { titulo: "Sabor de Huejutla", subtitulo: null, nosotros: null } }]);
+	expect(envios).toEqual([{ portada: SITIO.portada, login: null, registro: null, colorRespaldo: "#2B2119", telefono: "+52 771 111 2233", whatsapp: "7711112233", textos: { titulo: "Sabor de Huejutla", subtitulo: null, nosotros: null }, landing: { menu: [21], galeria: [] } }]);
 	const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
 	expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 	await contexto.close();
@@ -62,5 +71,18 @@ test("los errores de validación del API se muestran sin la ruta del campo", asy
 	await expect(alerta).toContainText("Escribe un teléfono válido (10 dígitos o con lada).");
 	await expect(alerta).toContainText("La imagen debe estar en la nube del restaurante.");
 	await expect(alerta).not.toContainText("portada.0.");
+	await contexto.close();
+});
+
+test("elige los platillos de «Platos de la casa» y de la galería; «Automático» los deja a la página", async ({ browser }) => {
+	const { contexto, page, envios } = await abrir(browser);
+	const main = page.locator("main");
+	await expect(main.getByLabel("Platos de la casa: lugar 1")).toHaveValue("21");
+	await expect(main.getByLabel("Platos de la casa: lugar 2")).toHaveValue("0");
+	await main.getByLabel("Platos de la casa: lugar 2").selectOption({ label: "Postres · Flan" });
+	await main.getByLabel("Galería de «Nosotros»: lugar 1").selectOption("22");
+	await main.getByRole("button", { name: "Guardar cambios" }).click();
+	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("Sitio web guardado");
+	expect((envios[0] as { landing: unknown }).landing).toEqual({ menu: [21, 31], galeria: [22] });
 	await contexto.close();
 });

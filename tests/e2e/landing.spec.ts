@@ -263,13 +263,13 @@ test("con «Reducir movimiento» del panel no hay ajuste aunque el sistema lo pe
 	expect(await page.locator(".molino-animado__aspas").first().evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
 });
 
-test("el menú es de anclas y las secciones solo salen a la carta completa y a las páginas de pedir", async ({ page }) => {
+test("el menú es de anclas y las secciones solo salen a la carta, a las páginas de pedir y a la ficha de cada plato", async ({ page }) => {
 	await abrir(page);
 	const cabecera = page.getByRole("navigation").first();
 	for (const href of await cabecera.getByRole("link").evaluateAll((es) => es.map((e) => e.getAttribute("href") ?? "")))
 		expect(href === "/" || href.startsWith("/#") || href.startsWith("#") || href === "/login").toBe(true);
 	const fuera = await page.locator("main section a[href^='/']").evaluateAll((es) => es.map((e) => e.getAttribute("href")));
-	expect(fuera.filter((h) => !["/menu", "/menu/pedido?tab=domicilio"].includes(h ?? ""))).toEqual([]);
+	expect(fuera.filter((h) => !["/menu", "/menu/pedido?tab=domicilio"].includes(h ?? "") && !/^\/menu\/producto\/\d+$/.test(h ?? ""))).toEqual([]);
 });
 
 test("P1.5: las fotos y el contacto del administrador llegan sin retrasar la portada", async ({ page }) => {

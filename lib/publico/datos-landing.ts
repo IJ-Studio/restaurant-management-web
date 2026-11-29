@@ -12,6 +12,7 @@ import { promocionesVigentes } from "./promociones-vigentes";
 export type Resultado<T> = { estado: "ok"; datos: T } | { estado: "error" };
 
 export type { CategoriaCarta, PlatoCarta } from "./carta";
+import type { SeleccionLanding } from "./seleccion-platos";
 
 // Sin respaldo a localhost: el build exige la variable (PLAN 2.16).
 const API = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
@@ -47,4 +48,12 @@ export async function obtenerPromociones(ahora = new Date()): Promise<Resultado<
 	const r = await pedirJson("/promociones", "landing: promociones");
 	if (r.estado === "error" || !Array.isArray(r.datos)) return { estado: "error" };
 	return { estado: "ok", datos: promocionesVigentes((r.datos as PromotionRow[]).map(mapPromotionRow), ahora) };
+}
+
+/** Platillos que eligió el administrador para la landing; si falla o no hay, la selección automática. */
+export async function obtenerSeleccionLanding(): Promise<SeleccionLanding> {
+	const r = await pedirJson("/sitio", "landing: selección de platillos");
+	const landing = r.estado === "ok" ? (r.datos as { landing?: Partial<SeleccionLanding> })?.landing : undefined;
+	const ids = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is number => Number.isInteger(n) && n > 0) : []);
+	return { menu: ids(landing?.menu), galeria: ids(landing?.galeria) };
 }
