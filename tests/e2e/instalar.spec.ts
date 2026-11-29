@@ -31,7 +31,7 @@ test("aviso compacto, se oculta solo y «Instalar la app» sigue en el menú lat
 	await expect(aviso).toBeVisible();
 	await expect(aviso).toContainText("Instala la app para pedir más rápido.");
 	// Compacto: a 390 px cabe en una franja baja (antes, el texto se partía en 5 renglones).
-	expect((await aviso.boundingBox())!.height).toBeLessThan(80);
+	expect((await aviso.boundingBox())!.height).toBeLessThan(72);
 
 	await page.clock.fastForward(9_000);
 	await expect(aviso).toBeHidden();

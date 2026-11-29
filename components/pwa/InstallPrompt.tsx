@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Share, X } from "lucide-react";
+import { Share, X } from "lucide-react";
 import { Boton } from "@/components/ui/Boton";
 import { instalar } from "@/lib/pwa/instalacion";
 import { useInstalacion } from "@/lib/pwa/useInstalacion";
@@ -68,7 +68,7 @@ export default function InstallPrompt() {
 			className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-sm items-center gap-2 rounded-tarjeta border border-borde-sutil bg-superficie-elevada py-2 ps-3 pe-1 text-texto-principal shadow-flotante sm:inset-x-auto sm:right-6"
 		>
 			{/* eslint-disable-next-line @next/next/no-img-element */}
-			<img src="/icons/icon-192.png" alt="" width={32} height={32} className="hidden shrink-0 rounded-control min-[380px]:block" />
+			<img src="/icons/icon-192.png" alt="" width={32} height={32} className="hidden shrink-0 rounded-control sm:block" />
 			<p className="m-0 min-w-0 flex-1 text-(length:--texto-pequeno) leading-snug">
 				<span className="font-semibold">Instala la app</span>{" "}
 				{modo === "ios" ? (
@@ -82,7 +82,6 @@ export default function InstallPrompt() {
 			{modo === "nativo" && (
 				<Boton
 					tamano="compacto"
-					icono={<Download />}
 					onClick={async () => {
 						await instalar();
 						cerrar();
