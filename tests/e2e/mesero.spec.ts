@@ -189,6 +189,41 @@ test("si el API ya no reconoce la sesión (401), se limpia y vuelve a /login con
 	await contexto.close();
 });
 
+test("token de acceso vencido: se renueva con el de renovación y la sala sigue sin pedir la contraseña", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	const sesion = (await contexto.cookies()).find((c) => c.name === "session")?.value ?? "";
+	await page.evaluate(() => localStorage.setItem("refreshToken", "renovacion-1"));
+	const renovaciones: unknown[] = [];
+	await page.route("**/auth/refresh", async (r) => {
+		renovaciones.push(r.request().postDataJSON());
+		await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accessToken: sesion, refreshToken: "renovacion-2" }) });
+	});
+	let vencido = true;
+	await page.route("**/mesas", async (r) => {
+		if (vencido) {
+			vencido = false;
+			return r.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ statusCode: 401, message: "Token no encontrado o expirado" }) });
+		}
+		await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(MESAS) });
+	});
+	await page.reload();
+	await expect(page.locator("main").getByRole("button", { name: "Tomar pedido de Mesa 1" })).toBeVisible();
+	await expect(page).toHaveURL(/\/dashboard\/mesero$/);
+	expect(renovaciones).toEqual([{ refreshToken: "renovacion-1" }]);
+	expect(await page.evaluate(() => localStorage.getItem("refreshToken"))).toBe("renovacion-2");
+	await contexto.close();
+});
+
+test("al volver a /login con la sesión vencida, se renueva sola y regresa a la pantalla", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	const sesion = (await contexto.cookies()).find((c) => c.name === "session")?.value ?? "";
+	await page.evaluate(() => localStorage.setItem("refreshToken", "renovacion-1"));
+	await page.route("**/auth/refresh", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accessToken: sesion, refreshToken: "renovacion-2" }) }));
+	await page.goto("/login?callbackUrl=%2Fdashboard%2Fmesero");
+	await expect(page).toHaveURL(/\/dashboard\/mesero$/);
+	await contexto.close();
+});
+
 test("un plato listo se marca servido con el PATCH de estatus", async ({ browser }) => {
 	const { contexto, page, peticiones } = await abrir(browser);
 	const boton = page.locator("main").getByRole("button", { name: "Entregar en la mesa el pedido de Mesa 2" });

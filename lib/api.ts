@@ -1,4 +1,4 @@
-import { esSesionCaducada, sesionCaducada } from "@/lib/sesion/sesion-caducada";
+import { esSesionCaducada, trasSesionCaducada } from "@/lib/sesion/sesion-caducada";
 
 // Sin respaldo a localhost: el build exige la variable (PLAN 2.16).
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
@@ -25,7 +25,7 @@ export class APIError extends Error {
   }
 }
 
-export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}, reintento = true): Promise<T> {
   const { params, headers, ...restOptions } = options;
 
   let url = `${BASE_URL}${endpoint}`;
@@ -65,7 +65,9 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
   });
 
   if (!response.ok) {
-    if (esSesionCaducada(response.status, endpoint, "Authorization" in mergedHeaders)) sesionCaducada();
+    // El token de acceso dura una hora: se renueva y se repite una vez.
+    if (reintento && esSesionCaducada(response.status, endpoint, "Authorization" in mergedHeaders) && (await trasSesionCaducada()))
+      return apiFetch<T>(endpoint, options, false);
     let errorData: { message?: string; statusCode?: number; error?: string; details?: unknown } = {};
     try {
       errorData = await response.json();

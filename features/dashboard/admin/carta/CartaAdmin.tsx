@@ -51,7 +51,8 @@ export function CartaAdmin() {
 	const { confirmar, dialogo: confirmacion } = useConfirmacion();
 
 	const todos = carta.categorias.flatMap((c) => c.items);
-	const disponibles = todos.filter((i) => i.available).length;
+	const sePuedePedir = (i: MenuItem) => i.available && !i.sinExistencias;
+	const disponibles = todos.filter(sePuedePedir).length;
 
 	const filtrar = useMemo(() => {
 		const q = busqueda.trim().toLowerCase();
@@ -60,7 +61,7 @@ export function CartaAdmin() {
 				(i) =>
 					(!q || i.name.toLowerCase().includes(q) || i.description?.toLowerCase().includes(q)) &&
 					(disponibilidad === "todos" ||
-						(disponibilidad === "disponibles" ? i.available : disponibilidad === "sin-imagen" ? !i.imageUrl : !i.available)),
+						(disponibilidad === "disponibles" ? sePuedePedir(i) : disponibilidad === "sin-imagen" ? !i.imageUrl : !sePuedePedir(i))),
 			);
 	}, [busqueda, disponibilidad]);
 
@@ -133,7 +134,11 @@ export function CartaAdmin() {
 			clave: "estado",
 			titulo: "Estado",
 			celda: (p) =>
-				p.available ? (
+				p.sinExistencias ? (
+					<Insignia tono="aviso" className="whitespace-nowrap">
+						Sin existencias
+					</Insignia>
+				) : p.available ? (
 					<Insignia tono="exito" className="whitespace-nowrap">
 						Disponible
 					</Insignia>
@@ -163,9 +168,9 @@ export function CartaAdmin() {
 			<input ref={entrada} type="file" accept={ACEPTA_CARTA} hidden onChange={(e) => void alElegir(e.target.files?.[0])} />
 
 			<div className={REJILLA_INDICADORES}>
-				<Indicador rotulo="Platillos en la carta" calculo={conteo("platillos = todos los platillos de todas las categorías", todos, (i) => i.name, (i) => (i.available ? "disponible" : "agotado"))} valorCalculo={todos.length} valor={entero.format(todos.length)} detalle={contar(carta.categorias.length, "categoría")} className={INDICADOR_PROTAGONISTA} estado={carta.carga.estado} alReintentar={carta.recargar} />
-				<Indicador rotulo="Disponibles" calculo={conteo("disponibles = platillos marcados como disponibles", todos.filter((i) => i.available), (i) => i.name, () => "disponible")} valorCalculo={disponibles} valor={entero.format(disponibles)} estado={carta.carga.estado} alReintentar={carta.recargar} />
-				<Indicador rotulo="Agotados" calculo={conteo("agotados = platillos no disponibles", todos.filter((i) => !i.available), (i) => i.name, () => "agotado")} valorCalculo={todos.length - disponibles} valor={entero.format(todos.length - disponibles)} estado={carta.carga.estado} alReintentar={carta.recargar} />
+				<Indicador rotulo="Platillos en la carta" calculo={conteo("platillos = todos los platillos de todas las categorías", todos, (i) => i.name, (i) => (sePuedePedir(i) ? "disponible" : i.sinExistencias ? "sin existencias" : "agotado"))} valorCalculo={todos.length} valor={entero.format(todos.length)} detalle={contar(carta.categorias.length, "categoría")} className={INDICADOR_PROTAGONISTA} estado={carta.carga.estado} alReintentar={carta.recargar} />
+				<Indicador rotulo="Disponibles" calculo={conteo("disponibles = platillos marcados como disponibles y con existencias", todos.filter(sePuedePedir), (i) => i.name, () => "disponible")} valorCalculo={disponibles} valor={entero.format(disponibles)} estado={carta.carga.estado} alReintentar={carta.recargar} />
+				<Indicador rotulo="Agotados" calculo={conteo("agotados = platillos no disponibles o sin existencias", todos.filter((i) => !sePuedePedir(i)), (i) => i.name, (i) => (i.sinExistencias ? "sin existencias" : "agotado"))} valorCalculo={todos.length - disponibles} valor={entero.format(todos.length - disponibles)} estado={carta.carga.estado} alReintentar={carta.recargar} />
 				<Indicador rotulo="Populares" calculo={conteo("populares = platillos con la etiqueta «popular»", todos.filter((i) => i.tags?.includes("popular")), (i) => i.name, () => "popular")} valorCalculo={todos.filter((i) => i.tags?.includes("popular")).length} valor={entero.format(todos.filter((i) => i.tags?.includes("popular")).length)} estado={carta.carga.estado} alReintentar={carta.recargar} />
 			</div>
 
@@ -217,7 +222,7 @@ export function CartaAdmin() {
 					<div key={c.id} id={`categoria-${c.id}`} className="scroll-mt-[calc(var(--alto-cabecera)+4.5rem)]">
 					<BloquePanel
 						titulo={c.name}
-						descripcion={`Disponibles: ${entero.format(c.items.filter((i) => i.available).length)} de ${entero.format(c.items.length)}`}
+						descripcion={`Disponibles: ${entero.format(c.items.filter(sePuedePedir).length)} de ${entero.format(c.items.length)}`}
 						acciones={
 							<DialogoPlatillo
 								categoria={c.name}
