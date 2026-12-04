@@ -1,16 +1,21 @@
 import type { ReactNode } from "react";
+import { CalendarDays } from "lucide-react";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Imagen } from "@/components/ui/Imagen";
 import { Insignia } from "@/components/ui/Insignia";
 import { Contraetiqueta, type ParContraetiqueta } from "@/components/marca/Contraetiqueta";
-import type { Promotion } from "@/features/shared/data/promotions";
+import { agruparPromociones, tipoPaquete, type Promotion } from "@/features/shared/data/promotions";
 import { formatearDia } from "@/lib/formato/fecha";
 import { formatearPrecio } from "@/lib/formato/precio";
 import { SeccionLanding } from "./SeccionLanding";
 import { TextoSitio } from "./TextoSitio";
 import { EsqueletoTarjetas } from "./EsqueletoTarjetas";
 
-/** Una promoción: foto si la tiene, la insignia del admin, título, texto y contraetiqueta. */
-export function TarjetaPromocion({ promocion: p, nivelTitulo = 3 }: { promocion: Promotion; nivelTitulo?: 2 | 3 }) {
+/**
+ * Una promoción: foto si la tiene, la insignia del admin, título, texto y contraetiqueta. Los
+ * paquetes llevan además «Reservar con este paquete», que abre la reserva con él ya elegido.
+ */
+export function TarjetaPromocion({ promocion: p, nivelTitulo = 3 }: { promocion: Promotion; nivelTitulo?: 2 | 3 | 4 }) {
 	const Titulo = `h${nivelTitulo}` as const;
 	const antes = formatearPrecio(p.originalPrice);
 	const ahora = formatearPrecio(p.discountedPrice);
@@ -38,8 +43,39 @@ export function TarjetaPromocion({ promocion: p, nivelTitulo = 3 }: { promocion:
 			</Titulo>
 			{p.description && <p className="m-0 text-(length:--texto-pequeno) leading-[1.5] text-texto-secundario [text-wrap:pretty]">{p.description}</p>}
 			{pares.length > 0 && <Contraetiqueta pares={pares} sinFileteFinal className="mt-auto" />}
+			{tipoPaquete(p) && (
+				<BotonEnlace href={`/reservations?paquete=${p.id}`} variante="secundario" icono={<CalendarDays />} className={pares.length > 0 ? undefined : "mt-auto"} aria-describedby={`promo-${p.id}`} data-prueba="reservar-paquete">
+					Reservar con este paquete
+				</BotonEnlace>
+			)}
 			</div>
 		</article>
+	);
+}
+
+/** Promociones de temporada y cada tipo de paquete en su propio bloque, con su título y un filete. */
+export function ListaPromociones({ promociones, nivelTitulo = 3 }: { promociones: Promotion[]; nivelTitulo?: 2 | 3 }) {
+	const Titulo = `h${nivelTitulo}` as const;
+	const grupos = agruparPromociones(promociones);
+	return (
+		<div className="flex flex-col gap-(--espacio-2xl)" data-prueba="promociones-landing">
+			{grupos.map((g) => (
+				<section key={g.titulo} aria-labelledby={`grupo-${g.tipo ?? "temporada"}`} className="flex flex-col gap-(--espacio-lg)" data-prueba={`grupo-${g.tipo ?? "temporada"}`}>
+					{/* Con un solo grupo, el título de la sección ya basta. */}
+					<Titulo id={`grupo-${g.tipo ?? "temporada"}`} className={grupos.length > 1 ? "m-0 flex items-center gap-(--espacio-sm) border-b border-borde-sutil pb-(--espacio-sm) font-titulos text-(length:--texto-titulo-2) font-normal" : "solo-lectores"}>
+						<span aria-hidden="true" className="rombo-acento" />
+						{g.titulo}
+					</Titulo>
+					<ul aria-labelledby={`grupo-${g.tipo ?? "temporada"}`} className="m-0 grid list-none grid-cols-1 gap-(--espacio-xl) p-0 md:grid-cols-2 lg:grid-cols-3">
+						{g.promociones.map((p) => (
+							<li key={p.id}>
+								<TarjetaPromocion promocion={p} nivelTitulo={(nivelTitulo + 1) as 3 | 4} />
+							</li>
+						))}
+					</ul>
+				</section>
+			))}
+		</div>
 	);
 }
 
@@ -56,13 +92,7 @@ export function PromocionesLanding({ promociones, error, cargando = false }: { p
 			) : (
 				error ??
 				(promociones.length > 0 ? (
-					<ul className="m-0 grid list-none grid-cols-1 gap-(--espacio-xl) p-0 md:grid-cols-3" data-prueba="promociones-landing">
-						{promociones.map((p) => (
-							<li key={p.id}>
-								<TarjetaPromocion promocion={p} />
-							</li>
-						))}
-					</ul>
+					<ListaPromociones promociones={promociones} />
 				) : (
 					<p className="m-0 flex items-center gap-(--espacio-sm) text-texto-secundario" data-prueba="promociones-vacias">
 						<span aria-hidden="true" className="rombo-acento" />

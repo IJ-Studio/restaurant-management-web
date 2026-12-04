@@ -36,7 +36,14 @@ const horasDe = (fecha: string) => ({
 	],
 });
 
-async function abrir(page: Page, preferencias: Record<string, string> = {}) {
+const PAQUETES = [
+	{ id: 8, titulo: "CAJITA KIDS", badge: "PAQUETE", precio_descuento: 200, activa: true, orden: 1 },
+	{ id: 11, titulo: "MENÚ ROMÁNTICO PAQUETE 1", badge: "PARA DOS", precio_descuento: 975, activa: true, orden: 4 },
+	{ id: 14, titulo: "HAPPY BIRTHDAY", badge: "FESTEJO", activa: true, orden: 7 },
+	{ id: 20, titulo: "MENÚ DE MEDIODÍA", badge: "DE LA CASA", activa: true, orden: 9 },
+];
+
+async function abrir(page: Page, preferencias: Record<string, string> = {}, { ruta = "/reservations", promociones = {} as unknown } = {}) {
 	const reservas: unknown[] = [];
 	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1, ...preferencias })]);
 	page.on("dialog", () => {
@@ -60,15 +67,17 @@ async function abrir(page: Page, preferencias: Record<string, string> = {}) {
 						? REGLAS
 						: url.pathname === "/reservations/horas"
 							? horasDe(url.searchParams.get("fecha") ?? "")
-							: {};
+							: url.pathname === "/promociones"
+								? promociones
+								: {};
 			await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(cuerpo) });
 		},
 	);
-	await page.goto("/reservations", { waitUntil: "load" });
+	await page.goto(ruta, { waitUntil: "load" });
 	return reservas;
 }
 
-async function rellenarHastaMesa(page: Page) {
+async function rellenarHastaMesa(page: Page, enCuando?: () => Promise<void>) {
 	await page.getByLabel("Nombre completo", { exact: true }).fill("Ana López");
 	await page.getByLabel("Teléfono", { exact: true }).fill("771 123 4567");
 	await page.getByLabel("Correo", { exact: true }).fill("ana@correo.mx");
@@ -79,8 +88,45 @@ async function rellenarHastaMesa(page: Page) {
 	await page.getByLabel("Comensales").fill("2");
 	await page.getByRole("button", { name: new RegExp(`^${nombreDia(FECHA)}$`, "i") }).click();
 	await page.getByRole("button", { name: "14:30", exact: true }).click();
+	await enCuando?.();
 	await page.getByRole("button", { name: "Ver mesas libres" }).click();
 }
+
+test("paquetes: desde su tarjeta, la reserva llega con el menú romántico elegido y suma una cajita", async ({ page }) => {
+	const reservas = await abrir(page, {}, { ruta: "/promociones", promociones: PAQUETES });
+	// Cada tipo en su bloque; las promociones de temporada aparte y sin botón de reserva.
+	await expect(page.locator("main").getByRole("heading", { level: 2 })).toHaveText(["De temporada", "Nuestras cajitas", "Menús románticos", "Para festejar"]);
+	await expect(page.getByRole("list", { name: "De temporada" }).getByRole("link", { name: "Reservar con este paquete" })).toHaveCount(0);
+	await page.getByRole("list", { name: "Menús románticos" }).getByRole("link", { name: "Reservar con este paquete" }).click();
+	await expect(page).toHaveURL(/\/reservations\?paquete=11$/);
+	await expect(page.getByText("Reservas con «Menú romántico paquete 1»")).toBeVisible();
+	await rellenarHastaMesa(page, async () => {
+		const ocasion = page.getByLabel("Ocasión");
+		await expect(ocasion).toHaveValue("Menú romántico paquete 1");
+		// Solo los menús románticos y el festejo son ocasiones; las cajitas van aparte.
+		await expect(ocasion.locator("option")).toHaveText(["Sin ocasión especial", "Menú romántico paquete 1 · $ 975", "Happy birthday", "Otra ocasión…"]);
+		await page.getByLabel("Cajita").selectOption("Cajita kids");
+		await page.getByLabel("Peticiones especiales").fill("Sin cebolla");
+	});
+	await page.getByRole("button", { name: /Mesa 4/ }).click();
+	await page.getByRole("button", { name: "Continuar" }).click();
+	await expect(page.locator("dl")).toContainText("Cajita kids");
+	await page.waitForTimeout(1_100);
+	await page.getByRole("button", { name: "Confirmar reserva" }).click();
+	await expect(page.getByRole("heading", { name: "Mesa reservada" })).toBeVisible();
+	expect(reservas).toMatchObject([{ ocasion: "Menú romántico paquete 1", peticionesEspeciales: "Cajita: Cajita kids. Sin cebolla" }]);
+});
+
+test("paquetes: «Otra ocasión…» vuelve al texto libre", async ({ page }) => {
+	await abrir(page, {}, { promociones: PAQUETES });
+	await rellenarHastaMesa(page, async () => {
+		await page.getByLabel("Ocasión").selectOption("otra");
+		await page.getByLabel("¿Qué celebras?").fill("Aniversario");
+	});
+	await page.getByRole("button", { name: /Mesa 4/ }).click();
+	await page.getByRole("button", { name: "Continuar" }).click();
+	await expect(page.locator("dl")).toContainText("Aniversario");
+});
 
 test("los cuatro pasos, la mesa en el plano, el mismo payload y la confirmación visible", async ({ page }) => {
 	const reservas = await abrir(page);

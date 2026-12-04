@@ -26,7 +26,8 @@ const fila = (id: number, titulo: string, extra: Record<string, unknown> = {}) =
 });
 const FILAS = [fila(1, "Menú de cata"), fila(2, "Vermut de los domingos", { activa: false }), fila(3, "Navidad", { fecha_inicio: "2099-12-01", fecha_fin: "2099-12-31" })];
 
-async function abrir(browser: Browser, opciones: { ancho?: number; falla?: "cargar" | "eliminar"; preferencias?: Record<string, string> } = {}) {
+async function abrir(browser: Browser, opciones: { ancho?: number; falla?: "cargar" | "eliminar"; preferencias?: Record<string, string>; filas?: ReturnType<typeof fila>[] } = {}) {
+	const filas = opciones.filas ?? FILAS;
 	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: opciones.ancho ?? 1440, height: 900 } });
 	const page = await contexto.newPage();
 	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1, ...(opciones.preferencias ?? {}) })]);
@@ -44,9 +45,9 @@ async function abrir(browser: Browser, opciones: { ancho?: number; falla?: "carg
 			const cuerpo = p.postData() ? JSON.parse(p.postData()!) : null;
 			if (metodo !== "GET") pedidos.push({ metodo, ruta, cuerpo });
 			if ((opciones.falla === "cargar" && metodo === "GET") || (opciones.falla === "eliminar" && metodo === "DELETE")) return r.fulfill({ status: 500, body: "{}" });
-			if (metodo === "GET") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(FILAS) });
+			if (metodo === "GET") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(filas) });
 			if (metodo === "POST") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...fila(9, cuerpo.titulo), ...cuerpo, id: 9 }) });
-			if (metodo === "PATCH") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...FILAS.find((f) => `/promociones/${f.id}` === ruta), ...cuerpo }) });
+			if (metodo === "PATCH") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...filas.find((f) => `/promociones/${f.id}` === ruta), ...cuerpo }) });
 			return r.fulfill({ status: 200, contentType: "application/json", body: "{}" });
 		},
 	);
@@ -98,6 +99,28 @@ test("activar con el PATCH de siempre; eliminar con confirmación y error avisad
 	await page.getByRole("alertdialog", { name: "¿Eliminar «Menú de cata»?" }).getByRole("button", { name: "Eliminar promoción" }).click();
 	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("No se pudo eliminar la promoción");
 	await expect(main.getByRole("table", { name: "Promociones" })).toContainText("Menú de cata");
+	await contexto.close();
+});
+
+test("paquetes: el tipo fija la etiqueta, salen con su grupo y no se eliminan, solo se desactivan", async ({ browser }) => {
+	const { contexto, page, pedidos } = await abrir(browser, { filas: [...FILAS, fila(4, "MENÚ ROMÁNTICO PAQUETE 1", { badge: "PARA DOS" })] });
+	const main = page.locator("main");
+	const filaPaquete = main.getByRole("table", { name: "Promociones" }).locator("tbody tr").filter({ hasText: "Menú romántico paquete 1" });
+	await expect(filaPaquete).toContainText("Menús románticos");
+	await expect(main.getByRole("button", { name: "Eliminar Menú romántico paquete 1" })).toHaveCount(0);
+	await expect(main.getByRole("button", { name: "Eliminar Menú de cata" }).filter({ visible: true })).toBeVisible();
+	await main.getByRole("button", { name: "Desactivar Menú romántico paquete 1" }).filter({ visible: true }).click();
+	await expect.poll(() => pedidos[0]).toEqual({ metodo: "PATCH", ruta: "/promociones/4", cuerpo: { activa: false } });
+
+	await main.getByRole("button", { name: "Promoción nueva" }).click();
+	const dialogo = page.getByRole("dialog", { name: "Promoción nueva" });
+	await dialogo.getByLabel("Título").fill("Cajita mini");
+	await dialogo.getByLabel("Tipo").selectOption("cajita");
+	// La etiqueta la fija el tipo: el campo libre desaparece.
+	await expect(dialogo.getByLabel("Etiqueta")).toHaveCount(0);
+	await dialogo.getByRole("button", { name: "Crear promoción" }).click();
+	await expect(dialogo).toBeHidden();
+	expect(pedidos[1]).toMatchObject({ metodo: "POST", cuerpo: { titulo: "Cajita mini", badge: "Paquete", activa: true } });
 	await contexto.close();
 });
 
