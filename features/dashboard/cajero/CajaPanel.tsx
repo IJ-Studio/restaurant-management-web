@@ -71,6 +71,12 @@ type Caja =
 const importe = (n: unknown) => formatearImporte(Number(n) || 0) ?? "—";
 const entero = new Intl.NumberFormat("es-MX");
 const hora = new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const diaYHora = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** «Desde las 11:12» si la caja se abrió hoy; si no, con el día, para que se note que quedó abierta. */
+export function desdeApertura(fecha: string, hoy = new Date()): string {
+	const d = new Date(fecha);
+	return d.toDateString() === hoy.toDateString() ? `Desde las ${hora.format(d)}` : `Abierta desde el ${diaYHora.format(d)}`;
+}
 const folio = (id: string) => id.slice(0, 6).toUpperCase();
 const numeroCampo = (t: string) => (t.trim() === "" ? Number.NaN : Number(t));
 /** Igual que la móvil (`TIP_PERCENTAGES`, `tipFromPercent`): porcentajes sobre el total, en centavos. */
@@ -260,7 +266,10 @@ function DialogoCobro({ cuenta, metodos, alCobrado }: { cuenta: Cuenta; metodos:
 											metodoId === m.id ? "border-acento bg-superficie-cafe font-semibold" : "border-borde-control bg-superficie",
 										)}
 									>
-										<input type="radio" name={`metodo-${cuenta.id}`} value={m.id} checked={metodoId === m.id} onChange={() => setMetodoId(m.id)} className="solo-lectores" />
+										<input type="radio" name={`metodo-${cuenta.id}`} value={m.id} checked={metodoId === m.id} onChange={() => {
+											setMetodoId(m.id);
+											setError(null);
+										}} className="solo-lectores" />
 										<Icono aria-hidden="true" className="size-5 shrink-0 stroke-[1.5]" />
 										{m.nombre}
 									</label>
@@ -482,7 +491,7 @@ export function CajaPanel() {
 					valor={abierta ? importe(abierta.efectivoEsperado) : "—"}
 					calculo={abierta ? abierta.calculos?.efectivoEsperado : undefined}
 					valorCalculo={abierta ? Number(abierta.efectivoEsperado) : undefined}
-					detalle={abierta ? `Desde las ${hora.format(new Date(abierta.fechaApertura))}` : undefined}
+					detalle={abierta ? desdeApertura(abierta.fechaApertura) : undefined}
 				/>
 			</div>
 
