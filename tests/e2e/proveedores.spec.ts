@@ -19,7 +19,7 @@ const ORDENES = [
 	{ id: 7, folio: "OC-2026-101", supplierId: 1, supplierName: "Huerta Norte", items: [{ productName: "Jitomate", quantity: 10, unit: "kg", unitCost: 20 }], total: 200, status: "en_camino", createdAt: "2026-11-01" },
 ];
 
-async function abrir(browser: Browser, opciones: { ancho?: number; ruta?: string; preferencias?: Record<string, string> } = {}) {
+async function abrir(browser: Browser, opciones: { ancho?: number; ruta?: string; preferencias?: Record<string, string>; ordenes?: unknown[] } = {}) {
 	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: opciones.ancho ?? 1440, height: 900 } });
 	const page = await contexto.newPage();
 	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1, ...(opciones.preferencias ?? {}) })]);
@@ -33,7 +33,7 @@ async function abrir(browser: Browser, opciones: { ancho?: number; ruta?: string
 			const p = r.request();
 			const url = new URL(p.url());
 			if (p.method() !== "GET") pedidos.push({ metodo: p.method(), ruta: url.pathname + url.search, cuerpo: p.postData() ? JSON.parse(p.postData()!) : null });
-			const datos = url.pathname.endsWith("/productos") ? PRODUCTOS : url.pathname.endsWith("/proveedores") ? PROVEEDORES : url.pathname.endsWith("/ordenes") ? ORDENES : [];
+			const datos = url.pathname.endsWith("/productos") ? PRODUCTOS : url.pathname.endsWith("/proveedores") ? PROVEEDORES : url.pathname.endsWith("/ordenes") ? (opciones.ordenes ?? ORDENES) : [];
 			await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(p.method() === "GET" ? datos : { ok: true }) });
 		},
 	);
@@ -70,7 +70,8 @@ test("orden de compra desde la tarjeta: solo productos del proveedor; el total l
 	expect(pedidos[0]).toMatchObject({
 		metodo: "POST",
 		ruta: "/inventario/admin/ordenes",
-		cuerpo: { supplierId: 1, status: "borrador", items: [{ productName: "Cebolla", quantity: 4, unit: "kg", unitCost: 15 }] },
+		// Con el id del producto: al recibir la orden, eso es lo que suma al inventario.
+		cuerpo: { supplierId: 1, status: "borrador", items: [{ productId: 2, productName: "Cebolla", quantity: 4, unit: "kg", unitCost: 15 }] },
 	});
 	// Ni el total ni el nombre del proveedor viajan: los pone el API.
 	expect(Object.keys(pedidos[0].cuerpo as object)).not.toEqual(expect.arrayContaining(["total"]));
@@ -98,6 +99,21 @@ test("proveedor nuevo valida el correo; eliminar una orden pide confirmación", 
 	await main.getByRole("button", { name: "Eliminar la orden OC-2026-101" }).filter({ visible: true }).click();
 	await page.getByRole("alertdialog", { name: "¿Eliminar la orden OC-2026-101?" }).getByRole("button", { name: "Eliminar orden" }).click();
 	await expect.poll(() => pedidos.at(-1)).toEqual({ metodo: "DELETE", ruta: "/inventario/admin/ordenes/7", cuerpo: null });
+	await contexto.close();
+});
+
+test("recibir una orden avisa que suma al inventario; una orden recibida ya no se edita", async ({ browser }) => {
+	const recibida = { ...ORDENES[0], id: 8, folio: "OC-2026-102", status: "recibida", receivedAt: "2026-11-03" };
+	const { contexto, page, pedidos } = await abrir(browser, { ruta: "/dashboard/admin/inventory/suppliers?vista=ordenes", ordenes: [...ORDENES, recibida] });
+	const main = page.locator("main");
+	await expect(main.getByRole("button", { name: "Editar la orden OC-2026-102" })).toHaveCount(0);
+	await main.getByRole("button", { name: "Editar la orden OC-2026-101" }).filter({ visible: true }).click();
+	const dialogo = page.getByRole("dialog", { name: "Orden OC-2026-101" });
+	await dialogo.getByLabel("Estado").selectOption("recibida");
+	await expect(dialogo).toContainText("se suman a las existencias del inventario");
+	await dialogo.getByRole("button", { name: "Guardar cambios" }).click();
+	await expect(dialogo).toBeHidden();
+	expect(pedidos.at(-1)).toMatchObject({ metodo: "PATCH", ruta: "/inventario/admin/ordenes/7", cuerpo: { status: "recibida", items: [{ productName: "Jitomate", quantity: 10 }] } });
 	await contexto.close();
 });
 

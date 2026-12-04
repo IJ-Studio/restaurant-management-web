@@ -238,6 +238,8 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 				tituloAcciones="Acciones"
 				acciones={(o) => (
 					<>
+						{/* Recibida: ya sumó al inventario y el API no deja cambiarla. */}
+						{o.status !== "recibida" && (
 						<DialogoOrden
 							orden={o}
 							proveedores={proveedores}
@@ -249,6 +251,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 								</Boton>
 							}
 						/>
+						)}
 						<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminarOrden(o)}>
 							{`Eliminar la orden ${o.folio}`}
 						</Boton>
