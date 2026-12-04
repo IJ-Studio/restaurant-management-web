@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Plantilla de la tarjeta al compartir (1200 × 630). generar.mjs pone la foto y el logo. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+	@font-face { font-family: "Fraunces"; src: url("../../app/_fuentes/fraunces-normal-latin.woff2") format("woff2"); font-weight: 100 900; }
+	@font-face { font-family: "DM Sans"; src: url("../../app/_fuentes/dmsans-normal-latin.woff2") format("woff2"); font-weight: 100 1000; }
+	html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #14100c; }
+	.tarjeta { position: relative; width: 1200px; height: 630px; }
+	/* La foto se encuadra como en la portada del sitio (62 % en horizontal); así queda fuera la marca de agua. */
+	#foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% center; }
+	.velo { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(20, 16, 12, .35), rgba(20, 16, 12, .78)); }
+	/* Contenido solo en el 82 % superior (X pone el título encima del 18 % inferior) y a 60 px de los lados. */
+	.contenido { position: absolute; top: 0; left: 60px; right: 60px; height: 82%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #f4eee3; }
+	#logo { height: 150px; width: auto; fill: #f4eee3; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .45)); }
+	.filete { width: 90px; height: 2px; background: #c9a267; margin: 34px 0 26px; }
+	.lema { margin: 0; font-family: "Fraunces", Georgia, serif; font-weight: 380; font-variation-settings: "SOFT" 30; font-size: 72px; line-height: 1.05; letter-spacing: -0.01em; text-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
+	.ciudad { margin: 22px 0 0; font-family: "DM Sans", system-ui, sans-serif; font-weight: 600; font-size: 26px; letter-spacing: 5px; color: #c9a267; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+</style>
+</head>
+<body>
+<div class="tarjeta">
+	<img id="foto" alt="">
+	<div class="velo"></div>
+	<div class="contenido">
+		<svg id="logo" xmlns="http://www.w3.org/2000/svg"><path /></svg>
+		<div class="filete"></div>
+		<p class="lema">Cocina mexicana con alma</p>
+		<p class="ciudad">HUEJUTLA DE REYES · HIDALGO</p>
+	</div>
+</div>
+</body>
+</html>
