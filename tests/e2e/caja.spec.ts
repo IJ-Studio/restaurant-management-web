@@ -86,6 +86,8 @@ test("cobrar en efectivo: método del API, cambio en vivo, faltante avisado y el
 	const porCobrar = main.getByRole("list", { name: "Cuentas por cobrar" }).getByRole("listitem");
 	await expect(porCobrar).toHaveCount(2);
 	await expect(main.getByText("Datos de ejemplo")).toHaveCount(0);
+	// La caja de prueba se abrió otro día: se dice cuál, no solo la hora.
+	await expect(main).toContainText(/Abierta desde el 3 nov/);
 	// D-37: sin la ruta del QR en `config/app-operaciones.ts`, el bloque no aparece.
 	await expect(main.locator('[data-prueba="qr-app-operaciones"]')).toHaveCount(0);
 	const boton = main.getByRole("button", { name: /^Cobrar \$\s48\.50 de Mesa 4$/ });
@@ -96,6 +98,10 @@ test("cobrar en efectivo: método del API, cambio en vivo, faltante avisado y el
 	await expect(dialogo).toContainText("Faltan");
 	await dialogo.getByRole("button", { name: /^Cobrar/ }).click();
 	await expect(dialogo.getByText(/Faltan \$\s8\.50\./)).toBeVisible();
+	// El aviso del efectivo no se queda si se cambia a tarjeta (y de vuelta).
+	await dialogo.getByLabel("Tarjeta").check({ force: true });
+	await expect(dialogo.getByText(/Faltan \$\s8\.50\./)).toHaveCount(0);
+	await dialogo.getByLabel("Efectivo").check({ force: true });
 	await dialogo.getByLabel("Recibido").fill("50");
 	await expect(dialogo).toContainText(/Cambio\s*\$\s1\.50/);
 	await dialogo.getByRole("button", { name: /^Cobrar/ }).click();
