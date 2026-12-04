@@ -307,7 +307,7 @@ export function MeseroPanel() {
 		} catch (err) {
 			registrarError(err, "sala: cancelar pedido");
 			// El API explica el motivo (p. ej., ya pasaron los 2 minutos).
-			notificar({ tono: "error", titulo: "No se pudo cancelar", descripcion: err instanceof Error ? err.message : "Vuelve a intentarlo en un momento." });
+			notificar({ tono: "error", titulo: "No se pudo cancelar", descripcion: mensajeDeError(err, "Vuelve a intentarlo en un momento.") });
 			return false;
 		}
 	}
