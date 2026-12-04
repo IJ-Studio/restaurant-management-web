@@ -38,7 +38,8 @@ type Nivel = "correcto" | "bajo" | "critico" | "exceso";
 function nivel(p: Product): Nivel {
 	if (p.stock <= 0) return "critico";
 	if (p.stock < p.minStock) return p.stock < p.minStock * 0.5 ? "critico" : "bajo";
-	if (p.stock > p.maxStock) return "exceso";
+	// Máximo 0 = sin máximo definido: no hay exceso.
+	if (p.maxStock > 0 && p.stock > p.maxStock) return "exceso";
 	return "correcto";
 }
 const NIVELES: Record<Nivel, { texto: string; tono: TonoInsignia; relleno: string }> = {

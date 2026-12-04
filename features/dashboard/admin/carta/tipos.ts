@@ -14,6 +14,8 @@ export interface MenuItem {
 	/** ID de la imagen en Cloudinary (`public_id`), que se guarda en la BD. */
 	imagePublicId?: string;
 	available: boolean;
+	/** Marcado disponible, pero su producto del inventario está en 0: la carta lo muestra agotado. */
+	sinExistencias?: true;
 	tags?: string[];
 	prepTime?: number;
 	calories?: number;

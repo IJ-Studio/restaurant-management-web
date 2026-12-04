@@ -104,6 +104,21 @@ test("la carta de la BD, por categorías, con filtro y disponibilidad", async ({
 	await contexto.close();
 });
 
+test("lo marcado disponible pero sin existencias (la carta pública lo da agotado) cuenta como agotado", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	await page.route("**/menu/categories/with-products", (r) =>
+		r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: 2, nombre: "Categoría 2", platillos: [{ id: 21, nombre: "Paella valenciana", precio: "640.00", disponible: false }] }]) }),
+	);
+	await page.reload();
+	const main = page.locator("main");
+	const tabla = main.getByRole("table", { name: "Platillos de Categoría 2" });
+	await expect(tabla.locator("tbody tr").filter({ hasText: "Paella" })).toContainText("Sin existencias");
+	await expect(main).toContainText("Disponibles: 0 de 1");
+	await main.getByLabel("Mostrar").selectOption("agotados");
+	await expect(tabla.locator("tbody tr")).toHaveCount(1);
+	await contexto.close();
+});
+
 test("editar y añadir platillo: PATCH y POST con el contrato de siempre", async ({ browser }) => {
 	const { contexto, page, pedidos } = await abrir(browser);
 	const main = page.locator("main");
