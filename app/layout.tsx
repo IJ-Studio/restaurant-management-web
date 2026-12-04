@@ -27,7 +27,19 @@ export const metadata: Metadata = {
     "El Quijote",
     "Huejutla de Reyes",
   ],
-  // Iconos locales por convención de archivos: app/icon.svg y app/apple-icon.png.
+  // Iconos locales. Pestaña: PNG con esquinas transparentes que cambian con el tema del navegador
+  // (Chrome y Firefox respetan `media`; Safari usa el primero). iOS usa el apple-touch-icon a sangre
+  // (iOS le pone su propia máscara). Generados con tools/iconos/generar-iconos.py; `?v=` fuerza a los
+  // navegadores a soltar el favicon anterior, que cachean con mucha insistencia.
+  icons: {
+    icon: [
+      { url: "/icons/favicon-claro-32.png?v=2", sizes: "32x32", type: "image/png", media: "(prefers-color-scheme: light)" },
+      { url: "/icons/favicon-oscuro-32.png?v=2", sizes: "32x32", type: "image/png", media: "(prefers-color-scheme: dark)" },
+      { url: "/icons/favicon-claro-192.png?v=2", sizes: "192x192", type: "image/png", media: "(prefers-color-scheme: light)" },
+      { url: "/icons/favicon-oscuro-192.png?v=2", sizes: "192x192", type: "image/png", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     title: restaurantConfig.name,
