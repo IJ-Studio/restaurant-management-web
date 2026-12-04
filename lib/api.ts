@@ -1,3 +1,5 @@
+import { esSesionCaducada, sesionCaducada } from "@/lib/sesion/sesion-caducada";
+
 // Sin respaldo a localhost: el build exige la variable (PLAN 2.16).
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
@@ -63,6 +65,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestOptions = {}
   });
 
   if (!response.ok) {
+    if (esSesionCaducada(response.status, endpoint, "Authorization" in mergedHeaders)) sesionCaducada();
     let errorData: { message?: string; statusCode?: number; error?: string; details?: unknown } = {};
     try {
       errorData = await response.json();
