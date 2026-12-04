@@ -26,6 +26,7 @@ import { registrarError } from "@/lib/registro/registrar-error";
 import { cn } from "@/lib/utils";
 import { presentarCarta } from "@/lib/formato/caja";
 import { DialogoFactura } from "./DialogoFactura";
+import { DialogoDetalleVenta } from "./DialogoDetalleVenta";
 import { suma } from "@/lib/paneles/calculo";
 import type { Calculo } from "@/components/ui/VerCalculo";
 
@@ -82,6 +83,30 @@ export function desdeApertura(fecha: string, hoy = new Date()): string {
 	return d.toDateString() === hoy.toDateString() ? `Desde las ${hora.format(d)}` : `Abierta desde el ${diaYHora.format(d)}`;
 }
 const folio = (id: string) => id.slice(0, 6).toUpperCase();
+
+/** Un pago de `GET /caja/cobros`. */
+interface Cobro {
+	id: number;
+	ordenId: string;
+	folio: string | null;
+	mesa: string | null;
+	tipo: string;
+	monto: number;
+	propina: number;
+	metodo: string | null;
+	creadoEn: string;
+}
+/** Una venta por cuenta: una cuenta dividida junta sus pagos. Los cobros vienen del más reciente. */
+function ventasDe(cobros: Cobro[]) {
+	const ventas = new Map<string, { ordenId: string; cuenta: string; lugar: string; hora: string; metodos: Set<string>; total: number }>();
+	for (const c of cobros) {
+		const v = ventas.get(c.ordenId) ?? { ordenId: c.ordenId, cuenta: c.folio ?? folio(c.ordenId), lugar: c.mesa ? `Mesa ${c.mesa}` : c.tipo, hora: c.creadoEn, metodos: new Set<string>(), total: 0 };
+		v.metodos.add(c.metodo ?? "—");
+		v.total += c.monto + c.propina;
+		ventas.set(c.ordenId, v);
+	}
+	return [...ventas.values()];
+}
 const numeroCampo = (t: string) => (t.trim() === "" ? Number.NaN : Number(t));
 /** Igual que la móvil (`TIP_PERCENTAGES`, `tipFromPercent`): porcentajes sobre el total, en centavos. */
 const PORCENTAJES_PROPINA = [0, 10, 15, 20] as const;
@@ -428,6 +453,8 @@ export function CajaPanel() {
 	const [metodos] = useCarga(() => pedirPanel<Metodo[]>("/pedidos/metodos-pago"), "caja: formas de pago");
 	const [busqueda, setBusqueda] = useState("");
 	const [facturaDe, setFacturaDe] = useState<Cuenta | null>(null);
+	const [cobros, recargarCobros] = useCarga(() => pedirPanel<Cobro[]>("/caja/cobros"), "caja: cobros de la caja");
+	const [detalleDe, setDetalleDe] = useState<string | null>(null);
 
 	useEffect(() => {
 		const t = setInterval(() => void recargarCuentas({ silenciosa: true }), 20000);
@@ -454,6 +481,7 @@ export function CajaPanel() {
 	const alCobrado = (cuenta: Cuenta, cerrada: boolean) => {
 		void recargarCuentas({ silenciosa: true });
 		void recargarCaja({ silenciosa: true });
+		void recargarCobros({ silenciosa: true });
 		// Al cerrar la cuenta se ofrece la factura (la tarjeta de la cuenta ya desaparece de la lista).
 		if (cerrada) setFacturaDe(cuenta);
 	};
@@ -465,7 +493,10 @@ export function CajaPanel() {
 			acciones={
 				<>
 					<Buscador etiqueta="Buscar por cuenta, mesa o cliente" valor={busqueda} alCambiar={setBusqueda} marcador="Cuenta, mesa o cliente" />
-					{actual && <DialogoCaja abierta={!!abierta} esperado={abierta ? Number(abierta.efectivoEsperado) : undefined} alHecho={() => void recargarCaja()} />}
+					{actual && <DialogoCaja abierta={!!abierta} esperado={abierta ? Number(abierta.efectivoEsperado) : undefined} alHecho={() => {
+						void recargarCaja();
+						void recargarCobros();
+					}} />}
 				</>
 			}
 		>
@@ -522,7 +553,28 @@ export function CajaPanel() {
 					</ul>
 				</BloquePanel>
 			)}
+			{abierta && cobros.estado === "listo" && Array.isArray(cobros.datos) && cobros.datos.length > 0 && (
+				<BloquePanel titulo="Cobradas en tu caja" descripcion="Lo cobrado desde que abriste la caja. Abre una venta para ver su detalle.">
+					<ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Ventas cobradas">
+						{ventasDe(cobros.datos).map((v) => (
+							<li key={v.ordenId} className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-borde-sutil px-4 py-3">
+								<div className="flex min-w-0 flex-col">
+									<span className="font-semibold text-texto-principal">{`${v.lugar} · cuenta ${v.cuenta}`}</span>
+									<span className="text-(length:--texto-pequeno) text-texto-secundario">{`${hora.format(new Date(v.hora))} · ${[...v.metodos].join(", ")}`}</span>
+								</div>
+								<div className="flex items-center gap-3">
+									<span className="texto-cifra-destacada whitespace-nowrap">{importe(v.total)}</span>
+									<Boton variante="secundario" className="min-h-12" aria-label={`Ver el detalle de la venta de ${v.lugar}`} onClick={() => setDetalleDe(v.ordenId)}>
+										Ver detalle
+									</Boton>
+								</div>
+							</li>
+						))}
+					</ul>
+				</BloquePanel>
+			)}
 			<DialogoFactura cuenta={facturaDe} alCerrar={() => setFacturaDe(null)} />
+			<DialogoDetalleVenta ordenId={detalleDe} alCerrar={() => setDetalleDe(null)} />
 			<AppOperaciones />
 		</PlantillaPanel>
 	);
