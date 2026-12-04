@@ -177,6 +177,52 @@ test("cerrar caja: la diferencia del corte se ve en vivo, como en la móvil", as
 	await contexto.close();
 });
 
+test("detalle de venta: lo cobrado en la caja abre el consumo y cada pago con recibido, cambio, hora y quién cobró", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	const id = "a1b2c3d4-0000-4000-8000-000000000009";
+	await page.route("**/caja/cobros", (r) =>
+		r.fulfill({
+			status: 200,
+			contentType: "application/json",
+			body: JSON.stringify([
+				{ id: 2, ordenId: id, folio: null, mesa: "S02", tipo: "mesa", monto: 100, propina: 0, metodo: "Transferencia", creadoEn: "2026-12-04T23:22:00Z" },
+				{ id: 1, ordenId: id, folio: null, mesa: "S02", tipo: "mesa", monto: 100, propina: 20, metodo: "Efectivo", creadoEn: "2026-12-04T23:20:00Z" },
+			]),
+		}),
+	);
+	await page.route(`**/pedidos/${id}`, (r) =>
+		r.fulfill({
+			status: 200,
+			contentType: "application/json",
+			body: JSON.stringify({
+				id, folio: null, mesa: "S02", tipo: "mesa", mesero: "Mesero Prueba", numComensales: 2, tiempoApertura: "2026-12-04T21:42:00Z", total: "200.00", pagado: "200.00",
+				items: [{ id: 1, cantidad: 2, precioUnitario: "100.00", subtotal: "200.00", notas: null, platillo: { nombre: "Cajita kids" } }],
+				pagos: [
+					{ id: 1, metodo: "Efectivo", monto: "100.00", propina: "20.00", recibido: "200.00", cambio: "80.00", referencia: null, cajero: "Cajero Prueba", creadoEn: "2026-12-04T23:20:00Z" },
+					{ id: 2, metodo: "Transferencia", monto: "100.00", propina: "0.00", recibido: "100.00", cambio: "0.00", referencia: "SPEI-1", cajero: "Cajero Prueba", creadoEn: "2026-12-04T23:22:00Z" },
+				],
+			}),
+		}),
+	);
+	await page.reload();
+	const ventas = page.locator("main").getByRole("list", { name: "Ventas cobradas" }).getByRole("listitem");
+	// Una cuenta dividida es una sola venta, con sus dos formas de pago y el total con propina.
+	await expect(ventas).toHaveCount(1);
+	await expect(ventas).toContainText("Transferencia, Efectivo");
+	await expect(ventas).toContainText(/\$\s220\.00/);
+	await ventas.getByRole("button", { name: "Ver el detalle de la venta de Mesa S02" }).click();
+	const dialogo = page.getByRole("dialog", { name: "Detalle de venta" });
+	await expect(dialogo.getByRole("table")).toContainText("Cajita kids");
+	await expect(dialogo).toContainText("Mesero Prueba");
+	const pagos = dialogo.getByRole("region", { name: "Pagos" }).getByRole("listitem");
+	await expect(pagos.first()).toContainText(/Recibido\s*\$\s200\.00/);
+	await expect(pagos.first()).toContainText(/Cambio\s*\$\s80\.00/);
+	await expect(pagos.first()).toContainText("Cajero Prueba");
+	await expect(pagos.nth(1)).toContainText("SPEI-1");
+	await expect(dialogo).toContainText(/Total cobrado\s*\$\s220\.00/);
+	await contexto.close();
+});
+
 test("una cuenta cobrada a medias muestra y suma solo lo que falta", async ({ browser }) => {
 	const { contexto, page } = await abrir(browser);
 	await page.route("**/pedidos/admin/recent", (r) =>
