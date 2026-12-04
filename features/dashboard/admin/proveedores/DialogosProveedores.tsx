@@ -201,7 +201,7 @@ export function DialogoOrden({
 			supplierId: Number(f.proveedor),
 			supplierName: proveedor?.name ?? "",
 			status: f.estado,
-			items: f.articulos.map((i) => ({ productName: i.productName, quantity: num(i.cantidadTexto), unit: i.unit, unitCost: i.unitCost })),
+			items: f.articulos.map((i) => ({ productId: i.productId, productName: i.productName, quantity: num(i.cantidadTexto), unit: i.unit, unitCost: i.unitCost })),
 			total,
 			createdAt: orden?.createdAt ?? new Date(marca).toISOString().split("T")[0],
 			notes: f.notas,
@@ -213,7 +213,7 @@ export function DialogoOrden({
 	}
 	function elegirProducto(clave: number, nombre: string) {
 		const p = productos.find((x) => igual(x.name, nombre));
-		cambiarArticulo(clave, p ? { productName: p.name, unitCost: p.costPerUnit, unit: p.unit || "pza" } : { productName: nombre });
+		cambiarArticulo(clave, p ? { productId: p.id, productName: p.name, unitCost: p.costPerUnit, unit: p.unit || "pza" } : { productId: undefined, productName: nombre });
 	}
 
 	return (
@@ -255,7 +255,15 @@ export function DialogoOrden({
 						error={d.errores.proveedor}
 						ayuda={proveedor ? `Entrega en ${contar(proveedor.deliveryDays, "día")}; ${proveedor.paymentTerms.toLowerCase()}.` : undefined}
 					/>
-					{orden && <Selector etiqueta="Estado" opciones={estados.map((s) => ({ valor: s, texto: ESTADOS_ORDEN[s] }))} value={f.estado} onChange={(e) => setF({ ...f, estado: e.target.value as OrderStatus })} />}
+					{orden && (
+						<Selector
+							etiqueta="Estado"
+							opciones={estados.map((s) => ({ valor: s, texto: ESTADOS_ORDEN[s] }))}
+							value={f.estado}
+							onChange={(e) => setF({ ...f, estado: e.target.value as OrderStatus })}
+							ayuda={f.estado === "recibida" ? "Al guardar, las cantidades de esta orden se suman a las existencias del inventario y la orden ya no se podrá cambiar. Si llegó menos, corrige las cantidades antes." : undefined}
+						/>
+					)}
 				</div>
 
 				<fieldset className="m-0 flex min-w-0 flex-col gap-(--espacio-md) border-0 p-0">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, Layers, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
+import { Archive, History, Layers, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
@@ -24,7 +24,7 @@ import { formatearDia } from "@/lib/formato/fecha";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
-import { CATEGORIAS, DialogoAjuste, DialogoProducto, ETIQUETAS_MERMA } from "./DialogosInventario";
+import { CATEGORIAS, DialogoAjuste, DialogoMovimientos, DialogoProducto, ETIQUETAS_MERMA } from "./DialogosInventario";
 import { conteo, suma } from "@/lib/paneles/calculo";
 
 /**
@@ -174,10 +174,18 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 					<>
 						<DialogoAjuste
 							producto={p}
-							alGuardar={(id, existencias) => operar(() => adjustStock(id, existencias), "Existencias ajustadas", "No se pudo ajustar", "ajustar")}
+							alGuardar={(id, existencias, motivo) => operar(() => adjustStock(id, existencias, motivo), "Existencias ajustadas", "No se pudo ajustar", "ajustar")}
 							disparador={
 								<Boton variante="secundario" tamano="compacto" soloIcono icono={<Layers />}>
 									{`Ajustar las existencias de ${p.name}`}
+								</Boton>
+							}
+						/>
+						<DialogoMovimientos
+							producto={p}
+							disparador={
+								<Boton variante="secundario" tamano="compacto" soloIcono icono={<History />}>
+									{`Movimientos de ${p.name}`}
 								</Boton>
 							}
 						/>

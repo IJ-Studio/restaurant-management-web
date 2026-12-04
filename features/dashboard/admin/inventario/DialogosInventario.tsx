@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { Boton } from "@/components/ui/Boton";
 import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
@@ -8,6 +8,9 @@ import { Interruptor } from "@/components/ui/Casilla";
 import { Dialogo } from "@/components/ui/Dialogo";
 import type { Merma, Product } from "@/hooks/useInventory";
 import { formatearImporte } from "@/lib/formato/precio";
+import { api } from "@/lib/api";
+import { nombrePropio } from "@/lib/formato/caja";
+import { registrarError } from "@/lib/registro/registrar-error";
 
 /**
  * Diálogos del inventario (PLAN 5.7). Sustituyen a `ProductModal`, `MermaModal` y `AdjustModal`
@@ -262,12 +265,13 @@ export function DialogoMerma({
 	);
 }
 
-export function DialogoAjuste({ producto, disparador, alGuardar }: { producto: Product; disparador: ReactNode; alGuardar: (id: number, existencias: number) => Promise<boolean> }) {
+export function DialogoAjuste({ producto, disparador, alGuardar }: { producto: Product; disparador: ReactNode; alGuardar: (id: number, existencias: number, motivo?: string) => Promise<boolean> }) {
 	const [modo, setModo] = useState<"sumar" | "fijar">("sumar");
 	const [cantidad, setCantidad] = useState("");
+	const [motivo, setMotivo] = useState("");
 	const valor = num(cantidad);
 	const nuevo = Number.isFinite(valor) ? (modo === "sumar" ? producto.stock + valor : valor) : producto.stock;
-	const d = useDialogo(() => alGuardar(producto.id, nuevo));
+	const d = useDialogo(() => alGuardar(producto.id, nuevo, motivo));
 	const id = `ajuste-${producto.id}`;
 
 	return (
@@ -278,6 +282,7 @@ export function DialogoAjuste({ producto, disparador, alGuardar }: { producto: P
 				if (a) {
 					setModo("sumar");
 					setCantidad("");
+					setMotivo("");
 				} else d.setErrores({});
 			}}
 			cerrable={!d.guardando}
@@ -316,6 +321,7 @@ export function DialogoAjuste({ producto, disparador, alGuardar }: { producto: P
 					error={d.errores.cantidad}
 					ayuda={modo === "sumar" ? `En ${producto.unit}; con signo menos para restar.` : `En ${producto.unit}.`}
 				/>
+				<Campo etiqueta="Motivo" opcional value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} ayuda="Queda en el historial de movimientos (por ejemplo, «conteo del lunes»)." />
 				<div aria-live="polite">
 					<Contraetiqueta
 						pares={[
@@ -325,6 +331,99 @@ export function DialogoAjuste({ producto, disparador, alGuardar }: { producto: P
 					/>
 				</div>
 			</form>
+		</Dialogo>
+	);
+}
+
+/** Movimiento del historial de existencias (`GET /inventario/admin/movimientos`). */
+interface Movimiento {
+	id: number;
+	tipo: "entrada" | "merma" | "ajuste" | "venta" | "devolucion";
+	cantidad: string | number;
+	existencias: string | number;
+	referencia: string | null;
+	motivo: string | null;
+	usuario: string | null;
+	creadoEn: string;
+}
+export const TIPOS_MOVIMIENTO: Record<Movimiento["tipo"], string> = {
+	entrada: "Entrada por compra",
+	merma: "Merma",
+	ajuste: "Ajuste",
+	venta: "Venta",
+	devolucion: "Devolución",
+};
+const fechaHora = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
+/** El API da la hora en UTC sin zona («2026-12-04 19:00:00»): se lee como UTC y se muestra en la local. */
+const cuando = (valor: string) => {
+	const f = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(valor) ? valor : `${valor.replace(" ", "T")}Z`);
+	return Number.isNaN(f.getTime()) ? valor : fechaHora.format(f);
+};
+const conSigno = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("es-MX", { maximumFractionDigits: 3 })}`;
+
+/** Historial de existencias de un producto: qué entró y salió, cuándo, por qué y quién. */
+export function DialogoMovimientos({ producto, disparador }: { producto: Product; disparador: ReactNode }) {
+	const [abierto, setAbierto] = useState(false);
+	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
+	const [lista, setLista] = useState<Movimiento[]>([]);
+	useEffect(() => {
+		if (!abierto) return;
+		let vigente = true;
+		api
+			.get<Movimiento[]>(`/inventario/admin/movimientos?productoId=${producto.id}`)
+			.then((m) => {
+				if (!vigente) return;
+				setLista(Array.isArray(m) ? m : []);
+				setEstado("listo");
+			})
+			.catch((e: unknown) => {
+				registrarError(e, "inventario: movimientos");
+				if (vigente) setEstado("error");
+			});
+		return () => {
+			vigente = false;
+		};
+	}, [abierto, producto.id]);
+
+	return (
+		<Dialogo
+			ancho="amplio"
+			abierto={abierto}
+			alCambiarAbierto={(a) => {
+				setAbierto(a);
+				if (a) setEstado("cargando");
+			}}
+			disparador={disparador}
+			titulo={`Movimientos de ${producto.name}`}
+			descripcion={`Hay ${producto.stock} ${producto.unit}. Lo más reciente primero.`}
+		>
+			{estado === "cargando" && <p className="m-0 text-texto-secundario">Cargando…</p>}
+			{estado === "error" && <p className="m-0 text-texto-secundario">No pudimos traer el historial. Ciérralo y vuelve a abrirlo en un momento.</p>}
+			{estado === "listo" && lista.length === 0 && <p className="m-0 text-texto-secundario">Todavía no hay movimientos de este producto.</p>}
+			{estado === "listo" && lista.length > 0 && (
+				<ol className="m-0 flex list-none flex-col p-0" data-prueba="movimientos">
+					{lista.map((m) => {
+						const n = Number(m.cantidad);
+						return (
+							<li key={m.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-borde-sutil py-(--espacio-sm)">
+								<div className="flex min-w-0 flex-col">
+									<span className="font-semibold text-texto-principal">
+										{TIPOS_MOVIMIENTO[m.tipo] ?? m.tipo}
+										{m.referencia && <span className="font-normal text-texto-secundario">{` · ${m.referencia}`}</span>}
+									</span>
+									<span className="text-(length:--texto-pequeno) text-texto-secundario">
+										{[cuando(m.creadoEn), m.usuario && nombrePropio(m.usuario), m.motivo].filter(Boolean).join(" · ")}
+									</span>
+								</div>
+								<div className="flex flex-col items-end">
+									<span className={`numeros-tabulares font-semibold ${n < 0 ? "text-error" : "text-exito"}`}>{`${conSigno(n)} ${producto.unit}`}</span>
+									<span className="numeros-tabulares text-(length:--texto-pequeno) text-texto-secundario">{`Quedaron ${Number(m.existencias).toLocaleString("es-MX", { maximumFractionDigits: 3 })}`}</span>
+								</div>
+							</li>
+						);
+					})}
+				</ol>
+			)}
 		</Dialogo>
 	);
 }
