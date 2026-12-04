@@ -161,6 +161,10 @@ export const crearEsquemaReservaHorario = (comensalesMax = 50) => {
 /** Máximos de los textos de la reserva (DV-11); el servidor aplica los mismos. */
 export const LIMITES_RESERVA = { peticiones: 500, ocasion: 60 } as const;
 
+/** La cajita va al inicio de las peticiones especiales: el API no tiene un campo propio. */
+export const juntarPeticiones = (cajita: string, texto: string) =>
+	[cajita && `Cajita: ${cajita}`, texto.trim()].filter(Boolean).join(". ").slice(0, LIMITES_RESERVA.peticiones);
+
 export const esquemaReservaMesa = z.object({
 	mesaId: z
 		.number({ error: "Por favor, selecciona una mesa del mapa para continuar." })

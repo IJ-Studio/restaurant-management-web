@@ -19,11 +19,17 @@ import { mensajeDeError } from "@/lib/api";
 import { useEnvioFormulario } from "@/hooks/useEnvioFormulario";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { pedirSesion } from "@/lib/sesion/sesion-cliente";
-import { crearEsquemaReservaHorario, esquemaReservaContacto, esquemaReservaMesa, LIMITES_RESERVA } from "@/lib/validacion/formularios";
+import { crearEsquemaReservaHorario, esquemaReservaContacto, esquemaReservaMesa, juntarPeticiones, LIMITES_RESERVA } from "@/lib/validacion/formularios";
 import { cn } from "@/lib/utils";
 import TableMap from "./TableMap";
 import SelectorDiaHora, { instanteDelRestaurante, textoAnticipacion } from "./SelectorDiaHora";
 import { useReglas } from "@/hooks/useReglas";
+import { mapPromotionRow, tipoPaquete, type Promotion, type PromotionRow } from "@/features/shared/data/promotions";
+import { promocionesVigentes } from "@/lib/publico/promociones-vigentes";
+import { formatearPrecio } from "@/lib/formato/precio";
+
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+const opcionPaquete = (p: Promotion) => ({ valor: p.title.slice(0, LIMITES_RESERVA.ocasion), texto: [p.title, formatearPrecio(p.discountedPrice)].filter(Boolean).join(" · ") });
 
 /**
  * Formulario de reserva (PLAN 4.16): el mismo flujo de cuatro pasos (contacto, cuándo, mesa en el
@@ -69,6 +75,34 @@ export default function ReservationForm({ onSuccess }: Props) {
 	});
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [successMessage, setSuccessMessage] = useState<string | null>(null);
+	// Paquetes vigentes: los menús románticos y el festejo son ocasiones; las cajitas, peticiones.
+	const [paquetes, setPaquetes] = useState<Promotion[]>([]);
+	const [ocasionOtra, setOcasionOtra] = useState(false);
+	const [cajita, setCajita] = useState("");
+	const [preelegido, setPreelegido] = useState("");
+
+	useEffect(() => {
+		(async () => {
+			try {
+				const res = await fetch(`${API}/promociones`, { cache: "no-store" });
+				if (!res.ok) throw new Error(`promociones ${res.status}`);
+				const data: PromotionRow[] = await res.json();
+				const lista = promocionesVigentes((Array.isArray(data) ? data : []).map(mapPromotionRow)).filter((p) => tipoPaquete(p));
+				setPaquetes(lista);
+				// «Reservar con este paquete» de la landing llega como `?paquete=<id>`.
+				const elegido = lista.find((p) => p.id === Number(new URLSearchParams(window.location.search).get("paquete")));
+				if (!elegido) return;
+				if (tipoPaquete(elegido) === "cajita") setCajita(elegido.title);
+				else setFormData((f) => ({ ...f, ocasion: elegido.title.slice(0, LIMITES_RESERVA.ocasion) }));
+				setPreelegido(elegido.title);
+			} catch (err) {
+				// Sin paquetes, la ocasión sigue siendo texto libre.
+				registrarError(err, "reserva: paquetes");
+			}
+		})();
+	}, []);
+	const ocasiones = paquetes.filter((p) => tipoPaquete(p) !== "cajita");
+	const cajitas = paquetes.filter((p) => tipoPaquete(p) === "cajita");
 
 	// Con sesión, el contacto llega rellenado desde la cuenta.
 	useEffect(() => {
@@ -139,7 +173,7 @@ export default function ReservationForm({ onSuccess }: Props) {
 					fechaHora: instanteDelRestaurante(formData.fecha, formData.hora, reglas?.utcOffsetMin ?? -360),
 					numComensales: Number(formData.numComensales),
 					mesaId: selectedTableId,
-					peticionesEspeciales: formData.peticionesEspeciales,
+					peticionesEspeciales: juntarPeticiones(cajita, formData.peticionesEspeciales),
 					ocasion: formData.ocasion,
 				});
 				setSuccessMessage(res.mensaje || "Tu reserva quedó confirmada.");
@@ -204,6 +238,7 @@ export default function ReservationForm({ onSuccess }: Props) {
 			{step === 1 && (
 				<div className="flex flex-col gap-(--espacio-md)">
 					<TituloPaso texto={isLogged ? "Confirma tus datos" : "¿A nombre de quién?"} ayuda={isLogged ? "Los tomamos de tu cuenta; cámbialos si hace falta." : "O inicia sesión y los rellenamos por ti."} />
+					{preelegido && <Aviso tono="info">{`Reservas con «${preelegido}». Puedes cambiarlo en el paso «Cuándo».`}</Aviso>}
 					<Campo etiqueta="Nombre completo" autoComplete="name" maxLength={NOMBRE_COMPLETO_MAX_LENGTH} value={formData.clienteNombre} onChange={cambiar("clienteNombre")} error={errors.clienteNombre} />
 					<div className="grid gap-(--espacio-md) sm:grid-cols-[minmax(0,13rem)_1fr]">
 						<Selector etiqueta="Lada" autoComplete="tel-country-code" opciones={[...LADAS]} value={formData.lada} onChange={(e) => setFormData((f) => ({ ...f, lada: e.target.value }))} error={errors.lada} />
@@ -264,8 +299,28 @@ export default function ReservationForm({ onSuccess }: Props) {
 							errorHora={errors.hora}
 						/>
 					)}
-					<Campo etiqueta="Ocasión" opcional ayuda="Aniversario, cumpleaños, comida de trabajo…" maxLength={LIMITES_RESERVA.ocasion} value={formData.ocasion} onChange={cambiar("ocasion")} error={errors.ocasion} />
-					<AreaTexto etiqueta="Peticiones especiales" opcional ayuda="Silla para niños, alergias…" rows={3} maxLength={LIMITES_RESERVA.peticiones} contador value={formData.peticionesEspeciales} onChange={cambiar("peticionesEspeciales")} error={errors.peticionesEspeciales} />
+					{ocasiones.length > 0 && (
+						<Selector
+							etiqueta="Ocasión"
+							opcional
+							ayuda="Elige un menú romántico o el festejo, o cuéntanos la tuya."
+							opciones={[{ valor: "", texto: "Sin ocasión especial" }, ...ocasiones.map(opcionPaquete), { valor: "otra", texto: "Otra ocasión…" }]}
+							value={ocasionOtra ? "otra" : formData.ocasion}
+							onChange={(e) => {
+								const v = e.target.value;
+								setOcasionOtra(v === "otra");
+								setFormData((f) => ({ ...f, ocasion: v === "otra" ? "" : v }));
+							}}
+							error={ocasionOtra ? undefined : errors.ocasion}
+						/>
+					)}
+					{(ocasionOtra || ocasiones.length === 0) && (
+						<Campo etiqueta={ocasiones.length > 0 ? "¿Qué celebras?" : "Ocasión"} opcional ayuda="Aniversario, cumpleaños, comida de trabajo…" maxLength={LIMITES_RESERVA.ocasion} value={formData.ocasion} onChange={cambiar("ocasion")} error={errors.ocasion} />
+					)}
+					{cajitas.length > 0 && (
+						<Selector etiqueta="Cajita" opcional ayuda="Se añade a tus peticiones especiales." opciones={[{ valor: "", texto: "Sin cajita" }, ...cajitas.map(opcionPaquete)]} value={cajita} onChange={(e) => setCajita(e.target.value)} />
+					)}
+					<AreaTexto etiqueta="Peticiones especiales" opcional ayuda="Silla para niños, alergias…" rows={3} maxLength={LIMITES_RESERVA.peticiones - (cajita ? cajita.length + 10 : 0)} contador value={formData.peticionesEspeciales} onChange={cambiar("peticionesEspeciales")} error={errors.peticionesEspeciales} />
 					{botones(
 						<Boton variante="primario" onClick={nextStep}>
 							Ver mesas libres
@@ -298,6 +353,7 @@ export default function ReservationForm({ onSuccess }: Props) {
 							{ rotulo: "Comensales", valor: String(formData.numComensales) },
 							{ rotulo: "Mesa", valor: String(selectedTableId ?? "") },
 							...(formData.ocasion ? [{ rotulo: "Ocasión", valor: formData.ocasion, tipo: "texto" as const }] : []),
+							...(cajita ? [{ rotulo: "Cajita", valor: cajita, tipo: "texto" as const }] : []),
 							...(formData.peticionesEspeciales ? [{ rotulo: "Peticiones", valor: formData.peticionesEspeciales, tipo: "texto" as const }] : []),
 						]}
 					/>

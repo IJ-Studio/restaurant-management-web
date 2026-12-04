@@ -72,3 +72,30 @@ export function mapPromotionRow(r: PromotionRow): Promotion {
     endDate: r.fecha_fin ?? undefined,
   };
 }
+
+/**
+ * Paquetes de la casa (cajitas, menús románticos y festejos). Son promociones que se distinguen
+ * por la etiqueta que les pone el admin; el resto son promociones de temporada.
+ * shortcut: el tipo sale de la etiqueta, no de una columna; pasar a columna `tipo` en el API
+ * cuando la móvil también los agrupe.
+ */
+export const TIPOS_PAQUETE = [
+  { tipo: "cajita", etiqueta: "Paquete", grupo: "Nuestras cajitas", opcion: "Cajita" },
+  { tipo: "romantico", etiqueta: "Para dos", grupo: "Menús románticos", opcion: "Menú romántico" },
+  { tipo: "festejo", etiqueta: "Festejo", grupo: "Para festejar", opcion: "Festejo (Happy Birthday)" },
+] as const;
+
+export type TipoPaquete = (typeof TIPOS_PAQUETE)[number]["tipo"];
+
+export function tipoPaquete(p: Pick<Promotion, "badge">): TipoPaquete | undefined {
+  const etiqueta = p.badge?.trim().toLowerCase();
+  return TIPOS_PAQUETE.find((t) => t.etiqueta.toLowerCase() === etiqueta)?.tipo;
+}
+
+/** Promociones de temporada primero y después cada tipo de paquete; sin grupos vacíos. */
+export function agruparPromociones(promos: Promotion[]) {
+  return [
+    { tipo: undefined as TipoPaquete | undefined, titulo: "De temporada", promociones: promos.filter((p) => !tipoPaquete(p)) },
+    ...TIPOS_PAQUETE.map((t) => ({ tipo: t.tipo as TipoPaquete | undefined, titulo: t.grupo, promociones: promos.filter((p) => tipoPaquete(p) === t.tipo) })),
+  ].filter((g) => g.promociones.length > 0);
+}

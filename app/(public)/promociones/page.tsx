@@ -7,7 +7,7 @@ import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { EncabezadoPublico } from "@/components/marca/EncabezadoPublico";
 import { EsqueletoTarjetas } from "@/components/landing/secciones/EsqueletoTarjetas";
-import { TarjetaPromocion } from "@/components/landing/secciones/PromocionesLanding";
+import { ListaPromociones } from "@/components/landing/secciones/PromocionesLanding";
 import OnlineOnly from "@/components/pwa/OnlineOnly";
 import { type Promotion, type PromotionRow, mapPromotionRow } from "@/features/shared/data/promotions";
 import { promocionesVigentes } from "@/lib/publico/promociones-vigentes";
@@ -59,15 +59,7 @@ function Lista() {
 				}
 			/>
 		);
-	return (
-		<ul className="m-0 grid list-none grid-cols-1 gap-(--espacio-xl) p-0 md:grid-cols-2 lg:grid-cols-3" aria-label="Promociones vigentes">
-			{promos.map((p) => (
-				<li key={p.id}>
-					<TarjetaPromocion promocion={p} nivelTitulo={2} />
-				</li>
-			))}
-		</ul>
-	);
+	return <ListaPromociones promociones={promos} nivelTitulo={2} />;
 }
 
 export default function PaginaPromociones() {
