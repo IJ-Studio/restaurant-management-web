@@ -161,6 +161,25 @@ test("tomar un pedido: el mismo alta y confirmación de la móvil, y la mesa pas
 	await contexto.close();
 });
 
+test("lo agotado no se puede añadir, y si se agota mientras tanto se dice qué pasó (no «revisa la conexión»)", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	const conAgotado = [{ ...CARTA[0], platillos: [...CARTA[0].platillos, { id: 103, nombre: "Cajita kids", precio: "200.00", disponible: false }] }];
+	await page.route("**/menu/categories/with-products", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(conAgotado) }));
+	await page.route("**/pedidos/mesa", (r) =>
+		r.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ statusCode: 400, message: "Molcajete se agotó por ahora." }) }),
+	);
+	await page.reload({ waitUntil: "load" });
+	await page.locator("main").getByRole("button", { name: "Tomar pedido de Mesa 1" }).click();
+	const panel = page.getByRole("dialog", { name: "Pedido de Mesa 1" });
+	await expect(panel.getByRole("listitem").filter({ hasText: "Cajita kids" })).toContainText("Agotado");
+	await expect(panel.getByRole("button", { name: "Añadir un Cajita kids" })).toBeDisabled();
+	await panel.getByRole("button", { name: "Añadir un Molcajete" }).click();
+	await panel.getByRole("button", { name: /^Enviar a cocina/ }).click();
+	await expect(panel).toContainText("Molcajete se agotó por ahora.");
+	await expect(panel).not.toContainText("Revisa la conexión");
+	await contexto.close();
+});
+
 test("un plato listo se marca servido con el PATCH de estatus", async ({ browser }) => {
 	const { contexto, page, peticiones } = await abrir(browser);
 	const boton = page.locator("main").getByRole("button", { name: "Entregar en la mesa el pedido de Mesa 2" });

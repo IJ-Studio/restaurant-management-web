@@ -19,7 +19,7 @@ import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { useCarga } from "@/hooks/useCarga";
 import { useEventosPedidos } from "@/hooks/useEventosPedidos";
-import { api } from "@/lib/api";
+import { api, mensajeDeError } from "@/lib/api";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
 import { pedirPanel } from "@/lib/paneles/api-panel";
@@ -110,7 +110,7 @@ function PanelPedido({ mesa, carta, abierto, alCerrar, alEnviado }: { mesa: Mesa
 			alEnviado();
 		} catch (err) {
 			registrarError(err, "sala: enviar pedido");
-			setError("No se pudo enviar el pedido. Revisa la conexión y vuelve a intentarlo.");
+			setError(mensajeDeError(err, "No se pudo enviar el pedido. Vuelve a intentarlo."));
 		} finally {
 			setEnviando(false);
 		}
@@ -149,7 +149,10 @@ function PanelPedido({ mesa, carta, abierto, alCerrar, alEnviado }: { mesa: Mesa
 								<li key={p.id} className="flex items-center justify-between gap-3 border-b border-borde-sutil py-(--espacio-sm) last:border-b-0">
 									<span className="flex min-w-0 flex-col">
 										<span className="font-semibold text-texto-principal">{p.nombre}</span>
-										<span className="text-(length:--texto-pequeno) text-texto-secundario">{p.precio === null ? "Sin precio" : importe(p.precio)}</span>
+										<span className="text-(length:--texto-pequeno) text-texto-secundario">
+											{p.precio === null ? "Sin precio" : importe(p.precio)}
+											{p.disponible === false && " · Agotado"}
+										</span>
 									</span>
 									<span className="flex shrink-0 items-center gap-2">
 										{n > 0 && (
@@ -163,7 +166,7 @@ function PanelPedido({ mesa, carta, abierto, alCerrar, alEnviado }: { mesa: Mesa
 												</span>
 											</>
 										)}
-										<Boton variante="secundario" soloIcono icono={<Plus />} className="size-12" deshabilitado={p.precio === null} onClick={() => cambiar(p, 1)}>
+										<Boton variante="secundario" soloIcono icono={<Plus />} className="size-12" deshabilitado={p.precio === null || p.disponible === false} onClick={() => cambiar(p, 1)}>
 											{`Añadir un ${p.nombre}`}
 										</Boton>
 									</span>
