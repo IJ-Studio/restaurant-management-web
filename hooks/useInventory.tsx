@@ -56,6 +56,8 @@ export interface Supplier {
 }
 
 export interface OrderItem {
+  /** Producto del inventario al que entra al recibir la orden (las antiguas solo traen el nombre). */
+  productId?: number;
   productName: string;
   quantity: number;
   unit: string;
@@ -184,8 +186,8 @@ export function useInventory() {
     await fetchData();
   };
 
-  const adjustStock = async (id: number, stock: number) => {
-    await api.post(`/inventario/admin/productos/${id}/ajuste`, { stock });
+  const adjustStock = async (id: number, stock: number, motivo?: string) => {
+    await api.post(`/inventario/admin/productos/${id}/ajuste`, { stock, ...(motivo?.trim() ? { motivo: motivo.trim() } : {}) });
     await fetchData();
   };
 
@@ -208,7 +210,7 @@ export function useInventory() {
   const saveOrder = async (o: PurchaseOrder) => {
     const cuerpo = {
       supplierId: o.supplierId || null, status: o.status, expectedAt: o.expectedAt || null, notes: o.notes || null,
-      items: o.items.map((i) => ({ productName: i.productName, quantity: i.quantity, unit: i.unit, unitCost: i.unitCost })),
+      items: o.items.map((i) => ({ ...(i.productId ? { productId: i.productId } : {}), productName: i.productName, quantity: i.quantity, unit: i.unit, unitCost: i.unitCost })),
     };
     if (o.id) await api.patch(`/inventario/admin/ordenes/${o.id}`, cuerpo);
     else await api.post("/inventario/admin/ordenes", cuerpo);
