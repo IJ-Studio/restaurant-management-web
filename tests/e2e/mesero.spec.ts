@@ -180,6 +180,15 @@ test("lo agotado no se puede añadir, y si se agota mientras tanto se dice qué 
 	await contexto.close();
 });
 
+test("si el API ya no reconoce la sesión (401), se limpia y vuelve a /login con regreso a la sala", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	await page.route("**/mesas", (r) => r.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ statusCode: 401, message: "Token no encontrado o expirado" }) }));
+	await page.reload();
+	await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fdashboard%2Fmesero$/);
+	expect(await page.evaluate(() => localStorage.getItem("authToken"))).toBeNull();
+	await contexto.close();
+});
+
 test("un plato listo se marca servido con el PATCH de estatus", async ({ browser }) => {
 	const { contexto, page, peticiones } = await abrir(browser);
 	const boton = page.locator("main").getByRole("button", { name: "Entregar en la mesa el pedido de Mesa 2" });
