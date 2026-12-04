@@ -9,8 +9,6 @@ import { SeccionLanding } from "./SeccionLanding";
 import { TextoSitio } from "./TextoSitio";
 import { EsqueletoTarjetas } from "./EsqueletoTarjetas";
 
-const MAXIMO = 3;
-
 /** Una promoción: foto si la tiene, la insignia del admin, título, texto y contraetiqueta. */
 export function TarjetaPromocion({ promocion: p, nivelTitulo = 3 }: { promocion: Promotion; nivelTitulo?: 2 | 3 }) {
 	const Titulo = `h${nivelTitulo}` as const;
@@ -47,20 +45,19 @@ export function TarjetaPromocion({ promocion: p, nivelTitulo = 3 }: { promocion:
 
 /**
  * «Promociones» (`#promociones`, PLAN 4.6, D-19): las vigentes del API (activas y dentro de sus
- * fechas), como mucho tres, sin el emoji ni el degradado de color del diseño anterior. Enlace a
+ * fechas), todas, sin el emoji ni el degradado de color del diseño anterior. Enlace a
  * `/promociones` (D-08). Sin datos, el error cálido; sin vigentes, una frase honesta.
  */
 export function PromocionesLanding({ promociones, error, cargando = false }: { promociones: Promotion[]; error?: ReactNode; cargando?: boolean }) {
-	const visibles = promociones.slice(0, MAXIMO);
 	return (
 		<SeccionLanding id="promociones" lote={3} edicion="Temporada" rotulo="Promociones" titulo={<TextoSitio campo="promocionesTitulo" porDefecto="Para esta temporada" />} entradilla={<TextoSitio campo="promocionesEntradilla" porDefecto="Las propuestas vigentes de la casa." />}>
 			{cargando ? (
 				<EsqueletoTarjetas columnas="md:grid-cols-3" cuantas={3} />
 			) : (
 				error ??
-				(visibles.length > 0 ? (
+				(promociones.length > 0 ? (
 					<ul className="m-0 grid list-none grid-cols-1 gap-(--espacio-xl) p-0 md:grid-cols-3" data-prueba="promociones-landing">
-						{visibles.map((p) => (
+						{promociones.map((p) => (
 							<li key={p.id}>
 								<TarjetaPromocion promocion={p} />
 							</li>
