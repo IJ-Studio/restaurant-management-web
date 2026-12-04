@@ -69,7 +69,8 @@ const ACTIVOS = new Set(["por_confirmar", "abierta", "en_preparacion", "lista", 
 const VENTANA_CANCELAR_MS = 2 * 60 * 1000;
 const cancelable = (p: PedidoActivo, ahora: number) => {
 	const abierto = p.openedAt ? Date.parse(p.openedAt) : Number.NaN;
-	return p.status === "abierta" && ahora - abierto >= 0 && ahora - abierto <= VENTANA_CANCELAR_MS;
+	// Sin «>= 0»: con el reloj del equipo atrasado respecto al servidor, el pedido recién enviado parece del futuro.
+	return p.status === "abierta" && ahora - abierto <= VENTANA_CANCELAR_MS;
 };
 
 function PanelPedido({ mesa, carta, abierto, alCerrar, alEnviado }: { mesa: Mesa; carta: CategoriaCarta[]; abierto: boolean; alCerrar: () => void; alEnviado: () => void }) {
