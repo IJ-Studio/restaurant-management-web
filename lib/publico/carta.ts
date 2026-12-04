@@ -9,6 +9,8 @@ export interface PlatoCarta {
 	descripcion?: string;
 	precio: number | null;
 	imagenUrl?: string;
+	/** Solo `false`: agotado (sin existencias o deshabilitado). */
+	disponible?: false;
 }
 
 export interface CategoriaCarta {
@@ -39,7 +41,7 @@ export function normalizarCarta(crudos: unknown): CategoriaCarta[] {
 			const nombre = texto(plato.nombre);
 			const id = cifra(plato.id);
 			if (!nombre || id === null) return [];
-			return [{ id, nombre, descripcion: texto(plato.descripcion) || undefined, precio: cifra(plato.precio), imagenUrl: texto(plato.imagenUrl) || undefined }];
+			return [{ id, nombre, descripcion: texto(plato.descripcion) || undefined, precio: cifra(plato.precio), imagenUrl: texto(plato.imagenUrl) || undefined, ...(plato.disponible === false ? { disponible: false as const } : {}) }];
 		});
 		const id = cifra(categoria.id);
 		const nombre = texto(categoria.nombre);
