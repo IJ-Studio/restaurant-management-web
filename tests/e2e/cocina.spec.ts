@@ -129,6 +129,25 @@ test("tiempo real: un evento del API recarga las comandas sin esperar al sondeo 
 	await contexto.close();
 });
 
+test("tiempo real con el token vencido: renueva la sesión y reconecta con el token nuevo", async ({ browser }) => {
+	const { contexto, page, lecturas } = await abrir(browser);
+	await page.evaluate(() => localStorage.setItem("refreshToken", "renovacion-1"));
+	await page.route("**/auth/refresh", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accessToken: "acceso-nuevo", refreshToken: "renovacion-2" }) }));
+	const autorizaciones: string[] = [];
+	await page.route("**/pedidos/stream", (r) => {
+		const auth = r.request().headers()["authorization"] ?? "";
+		autorizaciones.push(auth);
+		if (auth !== "Bearer acceso-nuevo") return r.fulfill({ status: 401, body: "" });
+		return r.fulfill({ status: 200, contentType: "text/event-stream", body: 'event: order\ndata: {"change":"status"}\n\n' });
+	});
+	const antes = lecturas.comandas;
+	// La reconexión tras el primer corte es a los 2 s; el sondeo, a los 15 s.
+	await expect.poll(() => autorizaciones.includes("Bearer acceso-nuevo"), { timeout: 8000 }).toBe(true);
+	await expect.poll(() => lecturas.comandas, { timeout: 5000 }).toBeGreaterThan(antes);
+	expect(await page.evaluate(() => localStorage.getItem("refreshToken"))).toBe("renovacion-2");
+	await contexto.close();
+});
+
 test("folios y cantidades con cifras de consola: monoespaciadas y tabulares (P5.2)", async ({ browser }) => {
 	const { contexto, page } = await abrir(browser);
 	const cifra = page.locator("main .cifras-consola").first();
