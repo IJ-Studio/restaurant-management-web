@@ -35,6 +35,22 @@ export const metadata: Metadata = {
     statusBarStyle: "black",
   },
   formatDetection: { telephone: false },
+  // Tarjeta al compartir el enlace. La imagen va por convención de archivos (app/opengraph-image.jpg
+  // y app/twitter-image.jpg, generadas con tools/og); metadataBase vuelve absolutas sus URL.
+  metadataBase: new URL(restaurantConfig.siteUrl),
+  openGraph: {
+    type: "website",
+    locale: "es_MX",
+    siteName: restaurantConfig.name,
+    title: restaurantConfig.seo.title,
+    description: restaurantConfig.seo.description,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: restaurantConfig.seo.title,
+    description: restaurantConfig.seo.description,
+  },
 };
 
 // Sin maximum-scale ni user-scalable: el usuario siempre puede ampliar.

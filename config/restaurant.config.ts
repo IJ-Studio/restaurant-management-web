@@ -19,6 +19,15 @@ export const restaurantConfig = {
   description:
     "Restaurante El Quijote es un espacio gastronómico ubicado en el corazón de Huejutla de Reyes, Hidalgo.",
 
+  // ── Web pública: base de las URL absolutas de los metadatos (og:url, og:image) ──
+  siteUrl: "https://el-quijote.vercel.app",
+  /** Título y descripción de la portada; también los de la tarjeta al compartir el enlace. */
+  seo: {
+    title: "El Quijote · Comida mexicana en Huejutla de Reyes",
+    description:
+      "Comida mexicana en el centro de Huejutla de Reyes, Hidalgo. Consulta la carta, las promociones vigentes y reserva tu mesa.",
+  },
+
   // ── Contact & Location ────────────────────────────────────────────────────
   contact: {
     address: "Pzla. Hidalgo 5-1, Centro, Huejutla de Reyes, Hgo., C.P. 43000",
