@@ -21,7 +21,7 @@ const MESA = () => [
 ];
 const DOMICILIO = [{ id: "dom12345", estatus: "pendiente", creadoEn: "2026-11-03T18:00:00Z", items: [{ id: 701, nombre: "Tortilla de patatas", cantidad: 1, precio: "110.00" }] }];
 
-async function abrir(page: Page, ruta: string, preferencias: Record<string, string> = {}) {
+async function abrir(page: Page, ruta: string, preferencias: Record<string, string> = {}, mesa: () => unknown[] = MESA) {
 	const llamadas: string[] = [];
 	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1, ...preferencias })]);
 	await page.route(
@@ -38,7 +38,7 @@ async function abrir(page: Page, ruta: string, preferencias: Record<string, stri
 			let cuerpo: unknown = [];
 			if (url.pathname.endsWith("/auth/me")) cuerpo = { user: { id: "41", name: "Prueba", roleId: 5 } };
 			else if (url.pathname === "/pedidos/usuario" && url.searchParams.get("tipo") === "domicilio") cuerpo = DOMICILIO;
-			else if (url.pathname === "/pedidos/usuario" && url.searchParams.get("mesaId")) cuerpo = MESA();
+			else if (url.pathname === "/pedidos/usuario" && url.searchParams.get("mesaId")) cuerpo = mesa();
 			await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(cuerpo) });
 		},
 	);
@@ -83,10 +83,10 @@ test("quitar, enviar a cocina y cancelar piden confirmación en un diálogo, nun
 	await quitar.getByRole("button", { name: "Quitar", exact: true }).click();
 	await expect.poll(() => llamadas).toContain("DELETE /pedidos/item/501");
 
-	await page.getByRole("button", { name: "Enviar a cocina" }).click();
-	await page.getByRole("alertdialog", { name: "¿Enviar tu pedido a cocina?" }).getByRole("button", { name: "Enviar a cocina" }).click();
+	await page.getByRole("button", { name: "Enviar pedido" }).click();
+	await page.getByRole("alertdialog", { name: "¿Enviar tu pedido?" }).getByRole("button", { name: "Enviar pedido" }).click();
 	await expect.poll(() => llamadas).toContain("POST /pedidos/confirmar/carrito-1");
-	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("Tu pedido va a cocina");
+	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("El mesero pasará a tu mesa a confirmarlo");
 
 	await page.getByRole("button", { name: "Cancelar pedido" }).click();
 	// Prioridad 3.3: el API exige el motivo; sin él no se envía.
@@ -98,6 +98,33 @@ test("quitar, enviar a cocina y cancelar piden confirmación en un diálogo, nun
 	await cancelar.getByRole("button", { name: "Cancelar pedido" }).click();
 	await expect.poll(() => llamadas).toContain("PATCH /pedidos/cancelar/abcd1234-comanda");
 	expect(llamadas).toContain('cuerpo {"motivo":"Pedí otro platillo"}');
+	await contexto.close();
+});
+
+// El pedido del cliente espera al mesero; cuando el mesero lo confirma, el cliente confirma que se lo confirmaron.
+const CONFIRMACIONES = () => [
+	{ id: "eeee0001-espera", estatus: "por_confirmar", tiempoApertura: "2020-01-01T00:00:00Z", total: "120.00", confirmadoMeseroEn: null, confirmadoClienteEn: null, ordenItems: [{ id: 801, cantidad: 1, precioUnitario: "120.00", platillo: { nombre: "Croquetas de jamón" } }] },
+	{ id: "ffff0002-mesero", estatus: "abierta", tiempoApertura: "2020-01-01T00:00:00Z", total: "380.00", confirmadoMeseroEn: "2026-12-04T19:00:00Z", confirmadoClienteEn: null, ordenItems: [{ id: 802, cantidad: 1, precioUnitario: "380.00", platillo: { nombre: "Paella de mariscos" } }] },
+	{ id: "aaaa0003-ambos", estatus: "lista", tiempoApertura: "2020-01-01T00:00:00Z", total: "90.00", confirmadoMeseroEn: "2026-12-04T19:00:00Z", confirmadoClienteEn: "2026-12-04T19:01:00Z", ordenItems: [{ id: 803, cantidad: 1, precioUnitario: "90.00", platillo: { nombre: "Pimientos" } }] },
+];
+
+test("mesa: espera al mesero (cancelable sin límite), el cliente confirma tras el mesero y se ve confirmado por ambos", async ({ browser }) => {
+	const { contexto, page } = await conSesion(browser);
+	const llamadas = await abrir(page, "/menu/pedido?mesaQuery=5&tab=mesa", {}, CONFIRMACIONES);
+	const espera = page.getByRole("article", { name: "Pedido EEEE0001" });
+	await expect(espera).toContainText("Esperando al mesero");
+	await expect(espera).toContainText("El mesero pasará a tu mesa a confirmarlo");
+	// Aunque se envió hace mucho, cocina aún no lo ve: se puede cancelar.
+	await expect(espera.getByRole("button", { name: "Cancelar pedido" })).toBeVisible();
+	await expect(espera.getByRole("button", { name: "Sí, ya me lo confirmaron" })).toHaveCount(0);
+
+	const mesero = page.getByRole("article", { name: "Pedido FFFF0002" });
+	await mesero.getByRole("button", { name: "Sí, ya me lo confirmaron" }).click();
+	await expect.poll(() => llamadas).toContain("POST /pedidos/ffff0002-mesero/confirmar-cliente");
+
+	const ambos = page.getByRole("article", { name: "Pedido AAAA0003" });
+	await expect(ambos).toContainText("Confirmado por el mesero y por ti.");
+	await expect(ambos.getByRole("button", { name: "Sí, ya me lo confirmaron" })).toHaveCount(0);
 	await contexto.close();
 });
 

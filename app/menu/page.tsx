@@ -19,6 +19,9 @@ import { formatearPrecio } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { cn } from "@/lib/utils";
 import { presentarCarta } from "@/lib/formato/caja";
+import { Aviso } from "@/components/ui/Aviso";
+import { PanelLateral } from "@/components/ui/Dialogo";
+import { guardarMesa, mesaPorId } from "@/lib/mesa/mesa-actual";
 
 /**
  * La carta (`/menu`, PLAN 4.10). Cliente: pide las categorías a la ruta interna de siempre
@@ -73,6 +76,34 @@ function Llamar() {
 	);
 }
 
+/**
+ * QR de la mesa (`/menu?mesa=<id>`): fija esa mesa para los pedidos en mesa y lo dice. Si el id no
+ * es de una mesa activa, lo avisa para que la pidan en sala.
+ */
+function MesaDelQr() {
+	const [mesa, setMesa] = useState<{ numero: string } | null | "no-existe">(null);
+	useEffect(() => {
+		const id = new URLSearchParams(window.location.search).get("mesa");
+		if (!id) return;
+		void mesaPorId(Number(id)).then((m) => {
+			if (m) guardarMesa(m.numero);
+			setMesa(m ?? "no-existe");
+		});
+	}, []);
+	if (!mesa) return null;
+	if (mesa === "no-existe")
+		return (
+			<Aviso tono="aviso" titulo="No reconocimos el QR de tu mesa">
+				Elige tu mesa al pedir o pídela en sala.
+			</Aviso>
+		);
+	return (
+		<Aviso tono="info" titulo={`Estás en la mesa ${mesa.numero}`} data-prueba="mesa-del-qr">
+			Lo que pidas «en mesa» llegará a ella.
+		</Aviso>
+	);
+}
+
 function Carta() {
 	const [categorias, setCategorias] = useState<Categoria[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "error" | "lista">("cargando");
@@ -118,6 +149,7 @@ function Carta() {
 
 	return (
 		<div className="flex flex-col gap-(--espacio-2xl)">
+			<MesaDelQr />
 			<div className="flex items-end gap-2">
 				<Buscador
 					className="min-w-0 flex-1 md:max-w-[32rem]"
@@ -224,6 +256,58 @@ function useSeccionActiva(ids: string[], lista: React.RefObject<HTMLUListElement
 	return activa;
 }
 
+/** Índice de la carta en móvil: botón fijo con la sección actual que abre un panel a la izquierda. */
+function IndiceMovil({ categorias, activa }: { categorias: Categoria[]; activa: string | null | undefined }) {
+	const [abierto, setAbierto] = useState(false);
+	const actual = categorias.find((c) => `seccion-${c.id}` === activa)?.nombre;
+	const ir = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+		e.preventDefault();
+		setAbierto(false);
+		// Tras cerrar el panel (que bloquea el desplazamiento), se baja a la sección.
+		setTimeout(() => {
+			document.getElementById(id)?.scrollIntoView({ block: "start" });
+			history.replaceState(null, "", `#${id}`);
+		}, 50);
+	};
+	return (
+		<div className="sticky top-(--alto-cabecera) z-20 -mx-(--margen-pagina) flex items-center border-b border-borde-sutil bg-fondo px-(--margen-pagina) lg:hidden" data-prueba="indice-movil">
+			<PanelLateral
+				lado="inicio"
+				abierto={abierto}
+				alCambiarAbierto={setAbierto}
+				titulo="Categorías"
+				disparador={
+					<button
+						type="button"
+						className="inline-flex min-h-11 min-w-0 items-center gap-2 text-(length:--texto-pequeno) font-semibold uppercase tracking-[0.08em] text-texto-secundario al-pasar:text-texto-principal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco [&_svg]:size-4 [&_svg]:shrink-0"
+					>
+						<PanelLeftOpen aria-hidden="true" />
+						<span>Categorías</span>
+						{actual && <span className="truncate font-normal normal-case tracking-normal text-texto-principal">{`· ${actual}`}</span>}
+					</button>
+				}
+			>
+				<nav aria-label="Secciones de la carta">
+					<ul className="m-0 flex list-none flex-col gap-1 p-0">
+						{categorias.map((c) => (
+							<li key={c.id}>
+								<a
+									href={`#seccion-${c.id}`}
+									onClick={(e) => ir(e, `seccion-${c.id}`)}
+									aria-current={activa === `seccion-${c.id}` ? "true" : undefined}
+									className="enlace-subrayado flex min-h-11 items-center text-texto-secundario al-pasar:text-texto-principal aria-[current=true]:font-semibold aria-[current=true]:text-texto-principal aria-[current=true]:decoration-acento aria-[current=true]:decoration-2"
+								>
+									{c.nombre}
+								</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			</PanelLateral>
+		</div>
+	);
+}
+
 function Secciones({ categorias }: { categorias: Categoria[] }) {
 	const lista = useRef<HTMLUListElement>(null);
 	const activa = useSeccionActiva(categorias.map((c) => `seccion-${c.id}`), lista);
@@ -236,11 +320,12 @@ function Secciones({ categorias }: { categorias: Categoria[] }) {
 				indiceVisible ? "lg:grid-cols-[12rem_minmax(0,1fr)]" : "lg:grid-cols-[auto_minmax(0,1fr)]",
 			)}
 		>
-			{/* Fase 4.7: el índice sigue a la vista. En móvil, franja fija bajo la cabecera con desplazamiento
-			    horizontal; desde 1024 px, columna lateral fija con su propio desplazamiento. */}
+			{/* En móvil el índice va oculto: un botón fijo bajo la cabecera lo abre como panel lateral izquierdo,
+			    en vertical. Desde 1024 px, columna lateral fija con su propio desplazamiento (Fase 4.7). */}
+			<IndiceMovil categorias={categorias} activa={activa} />
 			<nav
 				aria-label="Secciones de la carta"
-				className="sticky top-(--alto-cabecera) z-20 -mx-(--margen-pagina) flex items-center gap-x-(--espacio-md) border-b border-borde-sutil bg-fondo px-(--margen-pagina) lg:top-[calc(var(--alto-cabecera)+var(--espacio-lg))] lg:mx-0 lg:max-h-[calc(100dvh-var(--alto-cabecera)-2*var(--espacio-lg))] lg:block lg:overflow-y-auto lg:border-b-0 lg:px-0"
+				className="sticky top-(--alto-cabecera) z-20 -mx-(--margen-pagina) flex items-center gap-x-(--espacio-md) border-b border-borde-sutil bg-fondo px-(--margen-pagina) max-lg:hidden lg:top-[calc(var(--alto-cabecera)+var(--espacio-lg))] lg:mx-0 lg:max-h-[calc(100dvh-var(--alto-cabecera)-2*var(--espacio-lg))] lg:block lg:overflow-y-auto lg:border-b-0 lg:px-0"
 			>
 				<button
 					type="button"

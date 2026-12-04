@@ -34,7 +34,7 @@ async function abrir(browser: Browser, opciones: { ancho?: number; preferencias?
 	const pedidos: { metodo: string; ruta: string; cuerpo: unknown }[] = [];
 	let filas = FILAS_BD.map((f) => ({ ...f }));
 	await page.route(
-		(url) => url.origin === "http://localhost:3100" && /^\/(platillos|import|imagenes|menu\/categories)/.test(url.pathname),
+		(url) => url.origin === "http://localhost:3100" && /^\/(platillos|import|imagenes|menu\/categories|inventario)/.test(url.pathname),
 		async (r) => {
 			const p = r.request();
 			const url = new URL(p.url());
@@ -43,6 +43,7 @@ async function abrir(browser: Browser, opciones: { ancho?: number; preferencias?
 			const json = (cuerpo: unknown) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(cuerpo) });
 			if (metodo !== "GET") pedidos.push({ metodo, ruta: url.pathname + url.search, cuerpo: tipo.includes("json") ? JSON.parse(p.postData() ?? "null") : "form-data" });
 			if (url.pathname.startsWith("/menu/categories")) return json([]);
+			if (url.pathname === "/inventario/admin/productos") return json([{ id: 4, name: "CAJITA KIDS", stock: "7.000", unit: "pza", active: true }, { id: 5, name: "VIEJO", stock: 0, unit: "pza", active: false }]);
 			if (url.pathname === "/imagenes/firma") return json({ cloudName: "dcb1tspbj", apiKey: "clave-publica-ficticia", timestamp: 1_800_000_000, signature: "firma-ficticia", folder: "ElQuijote/menu" });
 			if (metodo === "GET") return json(filas);
 			if (url.pathname === "/platillos/importar") return json({ ...PLAN, aplicado: url.searchParams.get("confirmar") === "true" });
@@ -122,6 +123,19 @@ test("editar y añadir platillo: PATCH y POST con el contrato de siempre", async
 	await nuevo.getByLabel("Popular").check();
 	await nuevo.getByRole("button", { name: "Añadir platillo" }).click();
 	await expect.poll(() => pedidos.find((p) => p.metodo === "POST")).toMatchObject({ ruta: "/platillos", cuerpo: { categoria_id: 2, nombre: "Fideuá", precio: 590, tags: ["popular"] } });
+	await contexto.close();
+});
+
+test("cajitas: el platillo se liga a un producto del inventario (y se puede desligar)", async ({ browser }) => {
+	const { contexto, page, pedidos } = await abrir(browser);
+	await page.locator("main").getByRole("button", { name: "Editar Paella valenciana" }).filter({ visible: true }).click();
+	const editar = page.getByRole("dialog", { name: "Editar Paella valenciana" });
+	const selector = editar.getByLabel(/^Descuenta del inventario/);
+	// Solo los productos activos, con sus existencias.
+	await expect(selector.locator("option")).toHaveText(["No controlar existencias", "Cajita kids · 7 pza"]);
+	await selector.selectOption("4");
+	await editar.getByRole("button", { name: "Guardar cambios" }).click();
+	await expect.poll(() => pedidos.find((p) => p.metodo === "PATCH")).toMatchObject({ ruta: "/platillos/21", cuerpo: { inventario_producto_id: 4 } });
 	await contexto.close();
 });
 

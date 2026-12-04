@@ -48,7 +48,7 @@ test("secciones con sus platos, precios, enlaces de siempre y migas", async ({ p
 	await expect(page.getByRole("navigation", { name: "Secciones de la carta" }).getByRole("link")).toHaveText(["Entrantes", "Arroces"]);
 });
 
-for (const ancho of [360, 1440]) {
+for (const ancho of [1440]) {
 	test(`el índice de secciones sigue a la vista al bajar (Fase 4.7): ${ancho} px`, async ({ page }) => {
 		await page.setViewportSize({ width: ancho, height: 700 });
 		await abrir(page, conDatos);
@@ -135,15 +135,45 @@ for (const tema of ["oscuro", "claro"] as const) {
 	}
 }
 
+// En móvil el índice va oculto: «Categorías» (fijo bajo la cabecera) lo abre como panel lateral
+// izquierdo, en vertical; elegir una sección cierra el panel y baja a ella.
+test("móvil: «Categorías» abre el índice a la izquierda, en vertical, y lleva a la sección", async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 700 });
+	await abrir(page, conDatos);
+	await expect(page.getByRole("navigation", { name: "Secciones de la carta" })).toBeHidden();
+	await page.locator("section#seccion-1").scrollIntoViewIfNeeded();
+	const boton = page.locator('[data-prueba="indice-movil"]').getByRole("button", { name: /Categorías/ });
+	await expect(boton).toBeInViewport();
+	await boton.click();
+	const panel = page.getByRole("dialog", { name: "Categorías" });
+	await expect(panel).toBeVisible();
+	const enlaces = panel.getByRole("link");
+	await expect(enlaces).toHaveText(["Entrantes", "Arroces"]);
+	// A la izquierda y uno debajo de otro.
+	// Tras la animación de entrada: pegado al borde izquierdo.
+	await expect.poll(async () => (await panel.boundingBox())!.x).toBeLessThanOrEqual(1);
+	// Uno debajo del otro, alineados a la izquierda (cuando termina la animación de entrada).
+	await expect
+		.poll(async () => {
+			const [a, b] = [(await enlaces.nth(0).boundingBox())!, (await enlaces.nth(1).boundingBox())!];
+			return b.y > a.y && Math.abs(b.x - a.x) < 2;
+		})
+		.toBe(true);
+	await panel.getByRole("link", { name: "Arroces" }).click();
+	await expect(panel).toBeHidden();
+	await expect(page.getByRole("heading", { level: 2, name: "Arroces" })).toBeInViewport();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 // Prioridad 4.2, con el pulido: en /menu el índice de secciones es lo que queda fijo bajo la
-// cabecera (las migas fijas lo tapaban) y «Volver arriba» aparece al bajar.
+// cabecera (las migas fijas lo tapaban) y «Volver arriba» aparece al bajar. En móvil, su botón.
 test("el índice de secciones queda fijo bajo la cabecera y «Volver arriba» aparece al bajar por la carta", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 700 });
 	await abrir(page, conDatos);
 	await expect(page.locator("section#seccion-1")).toBeVisible();
 	// Hasta la última sección de la carta (más abajo empieza el pie y el índice deja de acompañar).
 	await page.locator("main section[id^=\"seccion-\"]").last().scrollIntoViewIfNeeded();
-	const indice = page.getByRole("navigation", { name: "Secciones de la carta" });
+	const indice = page.locator('[data-prueba="indice-movil"]');
 	await expect(indice).toBeInViewport();
 	// Justo bajo la cabecera fija, no tapado por ella.
 	const caja = await indice.boundingBox();
@@ -173,7 +203,7 @@ test("con muchas secciones, el índice se recorre solo hasta la actual (sin desp
 	expect(await indice.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
 });
 
-for (const ancho of [360, 1440]) {
+for (const ancho of [1440]) {
 	test(`«Ocultar índice» lo esconde, el botón se queda fijo y «Mostrar índice» lo devuelve: ${ancho} px`, async ({ page }) => {
 		await page.setViewportSize({ width: ancho, height: 700 });
 		await abrir(page, conCartaLarga);
@@ -190,3 +220,30 @@ for (const ancho of [360, 1440]) {
 		await expect(indice.getByRole("link")).toHaveCount(24);
 	});
 }
+
+// QR de la mesa: trae solo el id; la carta lo traduce a la mesa, lo dice y lo recuerda para pedir.
+test("QR de la mesa: «/menu?mesa=<id>» fija esa mesa; un id que no existe se avisa", async ({ page }) => {
+	await simularApi(page);
+	await page.route("**/menu/categories/with-products", conDatos);
+	await page.route("**/mesas", (r) =>
+		r.request().resourceType() === "fetch" ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: 12, numero: "4", activa: true }, { id: 13, numero: "5", activa: false }]) }) : r.fallback(),
+	);
+	await page.goto("/menu?mesa=12", { waitUntil: "load" });
+	await expect(page.locator('[data-prueba="mesa-del-qr"]')).toContainText("Estás en la mesa 4");
+	expect(await page.evaluate(() => localStorage.getItem("num_mesa"))).toBe("4");
+	// Mesa desactivada: no se fija.
+	await page.goto("/menu?mesa=13", { waitUntil: "load" });
+	await expect(page.getByText("No reconocimos el QR de tu mesa")).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem("num_mesa"))).toBe("4");
+});
+
+// La dirección la cambia el admin (`/sitio`) y la parte pública la muestra en todos lados.
+test("la dirección guardada por el admin sale en el pie", async ({ page }) => {
+	await simularApi(page);
+	await page.route("**/menu/categories/with-products", conDatos);
+	await page.route("**/sitio", (r) =>
+		r.request().resourceType() === "fetch" ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ direccion: "Av. Juárez 10, Centro, Huejutla de Reyes, Hgo., C.P. 43000" }) }) : r.fallback(),
+	);
+	await page.goto("/menu", { waitUntil: "load" });
+	await expect(page.locator("footer address")).toContainText("Av. Juárez 10, Centro, Huejutla de Reyes");
+});

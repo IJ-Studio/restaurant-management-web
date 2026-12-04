@@ -19,6 +19,7 @@ import { api, APIError } from "@/lib/api";
 import { primeraMayuscula } from "@/lib/formato/caja";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { conteo, suma } from "@/lib/paneles/calculo";
+import { QrMesa } from "./QrMesa";
 
 /**
  * Mesas del salón en administración (Prioridad 1.3): `GET /mesas/admin`, `GET /mesas/admin/areas`,
@@ -252,6 +253,7 @@ export function MesasAdmin() {
 							<Boton variante="fantasma" tamano="compacto" aria-label={m.activa ? `Desactivar la mesa ${m.numero}` : `Activar la mesa ${m.numero}`} onClick={() => alternar(m)}>
 								{m.activa ? "Desactivar" : "Activar"}
 							</Boton>
+							<QrMesa id={m.id} numero={m.numero} />
 							<DialogoMesa
 								mesa={m}
 								areas={areas}

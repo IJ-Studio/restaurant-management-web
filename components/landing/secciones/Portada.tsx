@@ -3,7 +3,7 @@ import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Imagen } from "@/components/ui/Imagen";
 import { restaurantConfig } from "@/config/restaurant.config";
 import { CarruselPortada } from "./CarruselPortada";
-import { TelefonoSitio } from "./ContactoSitio";
+import { DireccionSitio, TelefonoSitio } from "./ContactoSitio";
 import { TextoSitio } from "./TextoSitio";
 
 /**
@@ -22,7 +22,6 @@ const FOTO = restaurantConfig.images.portada;
 const RECORTE = restaurantConfig.images.recortePortada;
 
 // Datos reales de la configuración: la dirección hasta la colonia, y la ciudad con su estado.
-const UBICACION = restaurantConfig.contact.address.split(", ").slice(0, 2).join(", ");
 const CIUDAD = "Huejutla de Reyes · Hidalgo";
 
 export function Portada() {
@@ -75,7 +74,7 @@ export function Portada() {
 				<dl className="pie-portada-tabular m-0 w-full" data-prueba="pie-portada">
 					<div>
 						<dt className="texto-rotulo text-acento">Ubicación</dt>
-						<dd className="m-0 mt-1 text-(length:--texto-pequeno) text-texto-principal">{UBICACION}</dd>
+						<dd className="m-0 mt-1 text-(length:--texto-pequeno) text-texto-principal"><DireccionSitio corta /></dd>
 					</div>
 					<div>
 						<dt className="texto-rotulo text-acento">Servicio</dt>

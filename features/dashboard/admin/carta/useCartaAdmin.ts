@@ -57,6 +57,8 @@ function deFilasBd(filas: Record<string, unknown>[], nombres: Map<string, string
 			calories: 0,
 			imageUrl: typeof r.imagen_url === "string" ? r.imagen_url : undefined,
 			imagePublicId: typeof r.imagen_public_id === "string" ? r.imagen_public_id : undefined,
+			// Ausente si el API aún no tiene la columna: entonces tampoco se envía.
+			inventoryProductId: r.inventario_producto_id === undefined ? undefined : r.inventario_producto_id === null ? null : Number(r.inventario_producto_id),
 		});
 	}
 	return [...porCategoria.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -71,6 +73,7 @@ const cuerpo = (d: Partial<MenuItem>) => ({
 	imagen_url: d.imageUrl || null,
 	imagen_public_id: d.imagePublicId || null,
 	tags: d.tags,
+	...(d.inventoryProductId !== undefined ? { inventario_producto_id: d.inventoryProductId } : {}),
 });
 
 function descargar(blob: Blob, nombre: string) {

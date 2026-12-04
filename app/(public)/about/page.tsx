@@ -6,6 +6,7 @@ import { EncabezadoPublico } from "@/components/marca/EncabezadoPublico";
 import { MolinoAnimado } from "@/components/marca/MolinoAnimado";
 import DistanceToRestaurant from "@/components/pwa/DistanceToRestaurant";
 import { restaurantConfig } from "@/config/restaurant.config";
+import { DireccionSitio } from "@/components/landing/secciones/ContactoSitio";
 
 export const metadata: Metadata = {
 	title: "Nosotros",
@@ -55,7 +56,7 @@ export default function PaginaNosotros() {
 					</h2>
 					<Contraetiqueta
 						pares={[
-							{ rotulo: "Dirección", valor: contact.address, tipo: "texto" },
+							{ rotulo: "Dirección", valor: <DireccionSitio />, tipo: "texto" },
 							{ rotulo: "Horario", valor: hours.display, tipo: "texto" },
 							{ rotulo: "Teléfono", valor: <a href={contact.phoneHref} className="enlace-subrayado">{contact.phone}</a> },
 						]}

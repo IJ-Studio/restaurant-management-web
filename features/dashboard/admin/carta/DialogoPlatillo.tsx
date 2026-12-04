@@ -1,13 +1,16 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Boton } from "@/components/ui/Boton";
-import { AreaTexto, Campo } from "@/components/ui/Campo";
+import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { Casilla, Interruptor } from "@/components/ui/Casilla";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { SubidaImagen } from "@/features/dashboard/admin/comun/SubidaImagen";
 import type { MenuItem } from "./tipos";
 import { esquemaPlatillo } from "@/lib/validacion/formularios";
+import { api } from "@/lib/api";
+import { primeraMayuscula } from "@/lib/formato/caja";
+import { registrarError } from "@/lib/registro/registrar-error";
 
 /**
  * Platillo nuevo o en edición (PLAN 5.9; PLAN-AMPLIACION D-31): el formulario parcial de
@@ -46,12 +49,22 @@ export function DialogoPlatillo({
 		tags: platillo?.tags ?? ([] as string[]),
 		imageUrl: platillo?.imageUrl ?? "",
 		imagePublicId: platillo?.imagePublicId ?? "",
+		inventoryProductId: platillo?.inventoryProductId == null ? "" : String(platillo.inventoryProductId),
 	});
 	const [abierto, setAbierto] = useState(false);
 	const [f, setF] = useState(inicial);
 	const [errores, setErrores] = useState<Record<string, string>>({});
 	const [guardando, setGuardando] = useState(false);
 	const id = platillo ? `platillo-${platillo.id}` : `platillo-nuevo-${categoria}`;
+	// Productos del inventario para ligar el platillo (cajitas): se piden al abrir.
+	const [productos, setProductos] = useState<{ id: number; name: string; stock: string | number; unit: string }[]>([]);
+	useEffect(() => {
+		if (!abierto) return;
+		api
+			.get<{ id: number; name: string; stock: string | number; unit: string; active: boolean }[]>("/inventario/admin/productos")
+			.then((p) => setProductos(Array.isArray(p) ? p.filter((x) => x.active !== false) : []))
+			.catch((e: unknown) => registrarError(e, "carta: productos de inventario"));
+	}, [abierto]);
 
 	async function guardar() {
 		const e: Record<string, string> = {};
@@ -76,6 +89,10 @@ export function DialogoPlatillo({
 			tags: f.tags,
 			imageUrl: f.imageUrl,
 			imagePublicId: f.imagePublicId,
+			// Solo si se tocó o ya venía del API: así un API sin la columna no recibe el campo.
+			...(platillo?.inventoryProductId !== undefined || f.inventoryProductId
+				? { inventoryProductId: f.inventoryProductId ? Number(f.inventoryProductId) : null }
+				: {}),
 		});
 		setGuardando(false);
 		if (ok) setAbierto(false);
@@ -121,6 +138,17 @@ export function DialogoPlatillo({
 					<Campo etiqueta="Calorías" type="number" inputMode="numeric" min={0} value={f.calories} onChange={(e) => setF({ ...f, calories: e.target.value })} error={errores.calories} />
 				</div>
 
+				<Selector
+					etiqueta="Descuenta del inventario"
+					opcional
+					opciones={[
+						{ valor: "", texto: "No controlar existencias" },
+						...productos.map((p) => ({ valor: String(p.id), texto: `${primeraMayuscula(p.name)} · ${Number(p.stock)} ${p.unit}` })),
+					]}
+					value={f.inventoryProductId}
+					onChange={(e) => setF({ ...f, inventoryProductId: e.target.value })}
+					ayuda="Para las cajitas: cada venta resta 1 de ese producto y, sin existencias, el platillo sale agotado."
+				/>
 				<SubidaImagen
 					destino="platillos"
 					valor={{ url: f.imageUrl, publicId: f.imagePublicId }}
