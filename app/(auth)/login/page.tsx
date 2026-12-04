@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,6 +19,7 @@ import { useEnvioFormulario } from "@/hooks/useEnvioFormulario";
 import { setUser } from "@/store/slices/authSlice";
 import { destinoTrasLogin, esRutaInternaSegura, rutaConParametros } from "@/lib/seguridad/urls";
 import { olvidarSesion } from "@/lib/sesion/sesion-cliente";
+import { CLAVE_RENOVACION, guardarSesion, renovarSesion } from "@/lib/sesion/sesion-caducada";
 import { esquemaAcceso } from "@/lib/validacion/formularios";
 import { nombrePropio } from "@/lib/formato/caja";
 import { LIMITES_CAMPO } from "@/lib/validacion/reglas";
@@ -57,6 +58,21 @@ export default function PaginaAcceso() {
 		cantidad: pendingCantidad,
 	});
 
+	// Vuelve de una sesión caducada (la página se recargó o se cambió de pantalla): si aún hay token
+	// de renovación, se renueva y se regresa sin pedir la contraseña.
+	useEffect(() => {
+		if (!esRutaInternaSegura(callbackUrl) || !localStorage.getItem(CLAVE_RENOVACION)) return;
+		// Un intento cada 30 s: si la página de destino aún no aceptara el token, no se entra en bucle.
+		if (Date.now() - Number(sessionStorage.getItem("renovacionLogin") ?? 0) < 30_000) return;
+		void renovarSesion()
+			.catch(() => null)
+			.then((token) => {
+				if (!token) return;
+				sessionStorage.setItem("renovacionLogin", String(Date.now()));
+				location.replace(callbackUrl);
+			});
+	}, [callbackUrl]);
+
 	const lockout = useLockout({
 		lockoutPatterns: ["Debes esperar", "Demasiados intentos"],
 		extractSeconds: (msg) => {
@@ -86,10 +102,7 @@ export default function PaginaAcceso() {
 			if (res.status === 429) throw new Error("Has hecho muchos intentos seguidos. Espera un minuto e inténtalo de nuevo.");
 			throw new Error(res.status === 400 || res.status === 401 || res.status === 404 ? NO_COINCIDEN : FALLO);
 		}
-		if (data.accessToken) {
-			document.cookie = `session=${data.accessToken}; path=/; max-age=86400; samesite=strict`;
-			localStorage.setItem("authToken", data.accessToken);
-		}
+		guardarSesion(data);
 		return data;
 	};
 

@@ -16,6 +16,13 @@ function caducarCookiesDeSesion(res: NextResponse) {
   return res;
 }
 
+/** Solo el token de renovación, si viene: el API lo invalida al cerrar sesión. */
+async function cuerpoCierre(req: NextRequest): Promise<{ refreshToken?: string }> {
+  const cuerpo: unknown = await req.json().catch(() => null);
+  const refreshToken = cuerpo && typeof cuerpo === "object" ? (cuerpo as { refreshToken?: unknown }).refreshToken : undefined;
+  return typeof refreshToken === "string" ? { refreshToken } : {};
+}
+
 export async function POST(req: NextRequest) {
   try {
     // 1. Extraer de forma limpia el token de los headers o de las cookies de la petición entrante
@@ -34,7 +41,7 @@ export async function POST(req: NextRequest) {
 
     // Sin token no hay sesión que invalidar en el backend (estado null): solo se limpian las cookies.
     const response = headersToSend["Authorization"]
-      ? await fetch(`${BACKEND_URL}/auth/sign-out`, { method: "POST", headers: headersToSend })
+      ? await fetch(`${BACKEND_URL}/auth/sign-out`, { method: "POST", headers: headersToSend, body: JSON.stringify(await cuerpoCierre(req)) })
       : null;
     const { status, cuerpo } = resultadoCierre(response?.status ?? null);
     return caducarCookiesDeSesion(NextResponse.json(cuerpo, { status }));

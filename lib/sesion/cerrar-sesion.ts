@@ -19,7 +19,7 @@ import { olvidarSesion } from "./sesion-cliente";
  */
 
 /** Claves de `localStorage` que pertenecen a la sesión. */
-export const CLAVES_SESION = ["authToken", "user", "num_mesa"] as const;
+export const CLAVES_SESION = ["authToken", "refreshToken", "user", "num_mesa"] as const;
 /** Cookies de sesión legibles desde el cliente; la ruta de cierre también las caduca. */
 const COOKIES_SESION = ["session", "access_token"] as const;
 
@@ -34,12 +34,20 @@ function leerToken(): string | null {
 /** Pasos 1, 2 y 4: todo lo que no depende de React. */
 export async function limpiarSesionDelNavegador(): Promise<void> {
 	const token = leerToken();
+	let refreshToken: string | null = null;
 	try {
+		refreshToken = localStorage.getItem("refreshToken");
+	} catch {
+		/* almacenamiento bloqueado */
+	}
+	try {
+		// El token de renovación va al API para que deje de servir.
 		await fetch("/api/auth/logout", {
 			method: "POST",
 			cache: "no-store",
 			credentials: "same-origin",
-			headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+			headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+			body: JSON.stringify(refreshToken ? { refreshToken } : {}),
 		});
 	} catch {
 		/* sin red: la limpieza local sigue */
