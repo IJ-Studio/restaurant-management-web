@@ -30,7 +30,7 @@ export function filasDe(datos: unknown): Record<string, unknown>[] {
 	return Array.isArray(filas) ? filas : [];
 }
 
-function deFilasBd(filas: Record<string, unknown>[], nombres: Map<string, string>): MenuCategory[] {
+function deFilasBd(filas: Record<string, unknown>[], nombres: Map<string, string>, sinExistencias: Set<number> = new Set()): MenuCategory[] {
 	const porCategoria = new Map<string, MenuCategory>();
 	for (const r of filas) {
 		const id = String(r.categoria_id ?? 0);
@@ -51,6 +51,7 @@ function deFilasBd(filas: Record<string, unknown>[], nombres: Map<string, string
 			description: String(r.descripcion_corta ?? r.descripcion ?? ""),
 			price: parseNumber(r.precio, 0),
 			available: parseBool(r.disponible, true),
+			...(parseBool(r.disponible, true) && sinExistencias.has(numero) ? { sinExistencias: true as const } : {}),
 			category: id,
 			tags,
 			prepTime: parseNumber(r.tiempo_preparacion, 10),
@@ -88,8 +89,11 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 export function useCartaAdmin() {
 	const [carga, recargar] = useCarga(async () => {
 		const [filas, carta] = await Promise.all([api.get<unknown>("/platillos/export.json").then(presentarCarta), api.get<unknown>("/menu/categories/with-products").catch(() => [])]);
-		const nombres = new Map(normalizarCarta(carta).map((c) => [String(c.id), c.nombre] as const));
-		return deFilasBd(filasDe(filas), nombres);
+		const publica = normalizarCarta(carta);
+		const nombres = new Map(publica.map((c) => [String(c.id), c.nombre] as const));
+		// La carta pública ya descuenta las existencias: lo que ahí sale agotado y aquí disponible, no tiene.
+		const sinExistencias = new Set(publica.flatMap((c) => c.platillos.filter((p) => p.disponible === false).map((p) => p.id)));
+		return deFilasBd(filasDe(filas), nombres, sinExistencias);
 	}, "carta: cargar");
 	const categorias = carga.estado === "listo" ? carga.datos : [];
 
