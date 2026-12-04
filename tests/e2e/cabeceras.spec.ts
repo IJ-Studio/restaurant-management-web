@@ -54,7 +54,7 @@ const CABECERAS = {
 	"origin-agent-cluster": "?1",
 };
 
-for (const ruta of ["/", "/menu", "/login", "/dashboard", "/icon.svg"]) {
+for (const ruta of ["/", "/menu", "/login", "/dashboard", "/icons/icon-192.png"]) {
 	test(`${ruta}: cabeceras de seguridad base y sin Cross-Origin-Embedder-Policy`, async ({ request }) => {
 		const r = await request.get(ruta, { maxRedirects: 0 });
 		const h = r.headers();

@@ -40,11 +40,12 @@ test.describe("logo y sello locales (D-07)", () => {
 		const iconos = await page.locator('head link[rel~="icon"], head link[rel="apple-touch-icon"]').evaluateAll((ls) =>
 			ls.map((l) => (l as HTMLLinkElement).getAttribute("href") ?? ""),
 		);
-		expect(iconos.some((h) => h.startsWith("/icon.svg"))).toBe(true);
-		expect(iconos.some((h) => h.startsWith("/apple-icon.png"))).toBe(true);
-		expect(iconos.some((h) => h.startsWith("/favicon.ico"))).toBe(true);
+		expect(iconos.filter((h) => h.startsWith("/icons/favicon-claro-")).length).toBeGreaterThan(0);
+		expect(iconos.filter((h) => h.startsWith("/icons/favicon-oscuro-")).length).toBeGreaterThan(0);
+		expect(iconos.some((h) => h.startsWith("/icons/apple-touch-icon.png"))).toBe(true);
+		expect(iconos.some((h) => h.includes("icon.svg"))).toBe(false);
 		expect(iconos.filter((h) => !h.startsWith("/"))).toEqual([]);
-		for (const ruta of ["/favicon.ico", "/icon.svg", "/apple-icon.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"]) {
+		for (const ruta of ["/favicon.ico", "/icons/favicon-claro-32.png", "/icons/favicon-oscuro-32.png", "/icons/apple-touch-icon.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"]) {
 			expect((await request.get(ruta)).status(), ruta).toBe(200);
 		}
 	});
