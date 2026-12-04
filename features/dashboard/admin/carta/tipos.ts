@@ -17,6 +17,8 @@ export interface MenuItem {
 	tags?: string[];
 	prepTime?: number;
 	calories?: number;
+	/** Producto de inventario que descuenta cada venta (cajitas); `null` = sin control de existencias. */
+	inventoryProductId?: number | null;
 }
 
 export interface MenuCategory {

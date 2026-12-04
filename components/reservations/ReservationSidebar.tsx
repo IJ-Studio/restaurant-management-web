@@ -7,6 +7,7 @@ import { ArrowLeft, Check } from "lucide-react";
 import { AnuncioFormulario } from "@/components/ui/AnuncioFormulario";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import Link from "next/link";
 import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { aE164, EMAIL_MAX_LENGTH, LADA_MEXICO, LADAS, NOMBRE_COMPLETO_MAX_LENGTH, separarTelefono } from "@/lib/validacion/campos";
@@ -75,6 +76,8 @@ export default function ReservationForm({ onSuccess }: Props) {
 	});
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [successMessage, setSuccessMessage] = useState<string | null>(null);
+	// Mesa reservada: el aviso de la reserva lleva a la carta con ella elegida (mismo enlace que su QR).
+	const [mesaReservada, setMesaReservada] = useState<number | undefined>(undefined);
 	// Paquetes vigentes: los menús románticos y el festejo son ocasiones; las cajitas, peticiones.
 	const [paquetes, setPaquetes] = useState<Promotion[]>([]);
 	const [ocasionOtra, setOcasionOtra] = useState(false);
@@ -177,6 +180,7 @@ export default function ReservationForm({ onSuccess }: Props) {
 					ocasion: formData.ocasion,
 				});
 				setSuccessMessage(res.mensaje || "Tu reserva quedó confirmada.");
+				setMesaReservada(selectedTableId);
 				onSuccess?.();
 				setSelectedTableId(undefined);
 				setStep(1);
@@ -196,6 +200,11 @@ export default function ReservationForm({ onSuccess }: Props) {
 				<span aria-hidden="true" className="filete-doble" />
 				<h2 className="m-0 font-titulos text-(length:--texto-titulo-2) font-normal">Mesa reservada</h2>
 				<p className="m-0 max-w-[40ch] text-texto-secundario [text-wrap:pretty]">{successMessage}</p>
+				{mesaReservada && (
+					<BotonEnlace href={`/menu?mesa=${mesaReservada}`} variante="primario" data-prueba="pedir-desde-mesa">
+						Ver la carta de tu mesa
+					</BotonEnlace>
+				)}
 				<Boton variante="secundario" onClick={() => setSuccessMessage(null)}>
 					Hacer otra reserva
 				</Boton>

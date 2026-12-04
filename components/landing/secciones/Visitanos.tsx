@@ -1,8 +1,7 @@
-import { Facebook, Instagram, MapPin } from "lucide-react";
-import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { Facebook, Instagram } from "lucide-react";
 import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { restaurantConfig } from "@/config/restaurant.config";
-import { TelefonoSitio, WhatsAppSitio } from "./ContactoSitio";
+import { BotonComoLlegar, DireccionSitio, TelefonoSitio, WhatsAppSitio } from "./ContactoSitio";
 import { SeccionLanding } from "./SeccionLanding";
 import { TextoSitio } from "./TextoSitio";
 
@@ -38,7 +37,7 @@ export function Visitanos() {
 					</p>
 					<Contraetiqueta
 						pares={[
-							{ rotulo: "Dirección", valor: contact.address, tipo: "texto" },
+							{ rotulo: "Dirección", valor: <DireccionSitio />, tipo: "texto" },
 							{ rotulo: "Horario", valor: hours.display, tipo: "texto" },
 							{
 								rotulo: "Teléfono",
@@ -49,10 +48,7 @@ export function Visitanos() {
 						]}
 					/>
 					<div className="[&>*]:max-w-full [&>*]:whitespace-normal">
-						<BotonEnlace href={contact.googleMaps} variante="secundario" icono={<MapPin />} target="_blank" rel="noopener noreferrer">
-							Cómo llegar
-							<span className="solo-lectores"> (abre el mapa en otra pestaña)</span>
-						</BotonEnlace>
+						<BotonComoLlegar />
 					</div>
 					</div>
 				</div>

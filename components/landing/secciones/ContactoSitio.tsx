@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MapPin } from "lucide-react";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { restaurantConfig } from "@/config/restaurant.config";
 import { enlaceWhatsApp } from "@/lib/contacto/whatsapp";
 import { pedirSitio } from "@/lib/publico/sitio-cliente";
 
@@ -14,6 +17,34 @@ export function TelefonoSitio({ porDefecto }: { porDefecto: string }) {
 		<a href={`tel:${tel.replace(/[^\d+]/g, "")}`} className="enlace-subrayado">
 			{tel}
 		</a>
+	);
+}
+
+/** Dirección que guarda el administrador (`/sitio`); mientras llega o si falla, la de la configuración. */
+export function useDireccionSitio(porDefecto: string = restaurantConfig.contact.address) {
+	const [direccion, setDireccion] = useState(porDefecto);
+	useEffect(() => {
+		void pedirSitio().then((s) => s?.direccion && setDireccion(s.direccion));
+	}, []);
+	return direccion;
+}
+
+/** La dirección en texto. `corta`: solo las dos primeras partes («Calle y número, Colonia»). */
+export function DireccionSitio({ corta = false }: { corta?: boolean }) {
+	const direccion = useDireccionSitio();
+	return <>{corta ? direccion.split(", ").slice(0, 2).join(", ") : direccion}</>;
+}
+
+/** «Cómo llegar»: el enlace del mapa fijo mientras la dirección sea la de siempre; si cambia, la busca. */
+export function BotonComoLlegar() {
+	const { address, googleMaps } = restaurantConfig.contact;
+	const direccion = useDireccionSitio();
+	const href = direccion === address ? googleMaps : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`;
+	return (
+		<BotonEnlace href={href} variante="secundario" icono={<MapPin />} target="_blank" rel="noopener noreferrer">
+			Cómo llegar
+			<span className="solo-lectores"> (abre el mapa en otra pestaña)</span>
+		</BotonEnlace>
 	);
 }
 

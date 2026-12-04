@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RotateCw, Send, UtensilsCrossed, X } from "lucide-react";
+import { Check, RotateCw, Send, UtensilsCrossed, X } from "lucide-react";
 import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
@@ -36,7 +36,11 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 
 const ESTADOS: Record<string, { texto: string; tono: TonoInsignia }> = {
 	pendiente: { texto: "Por confirmar", tono: "aviso" },
+	por_confirmar: { texto: "Esperando al mesero", tono: "aviso" },
 	abierta: { texto: "En cocina", tono: "info" },
+	en_preparacion: { texto: "En preparación", tono: "info" },
+	lista: { texto: "Listo", tono: "info" },
+	entregada: { texto: "Entregado", tono: "exito" },
 	preparando: { texto: "En preparación", tono: "info" },
 	en_camino: { texto: "En camino", tono: "info" },
 	entregado: { texto: "Entregado", tono: "exito" },
@@ -110,6 +114,15 @@ function Pedido() {
 		}
 	};
 
+	// Mientras un pedido espera al mesero, se vuelve a pedir cada 15 s para ver su confirmación.
+	const esperandoMesero = dbOrders.some((o: any) => o.estatus === "por_confirmar");
+	useEffect(() => {
+		if (!esperandoMesero || !mesaId || !usuarioId) return;
+		const t = setInterval(() => fetchOrdersFromDB(mesaId, usuarioId), 15_000);
+		return () => clearInterval(t);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- fetchOrdersFromDB se redefine en cada render
+	}, [esperandoMesero, mesaId, usuarioId]);
+
 	// Mesa e identidad: la URL manda sobre la mesa guardada; con la sesión resuelta se piden ambos.
 	useEffect(() => {
 		const urlMesa = searchParams?.get("mesaQuery");
@@ -181,23 +194,36 @@ function Pedido() {
 		}
 	};
 
-	// Enviar a cocina el carrito de mesa 'pendiente'.
+	// Enviar el carrito de mesa 'pendiente': queda esperando a que el mesero lo confirme en la mesa.
 	const handleConfirmarMesa = async (ordenId: string) => {
 		const ok = await confirmar({
-			titulo: "¿Enviar tu pedido a cocina?",
-			descripcion: "Después ya no podrás quitar platos.",
-			textoConfirmar: "Enviar a cocina",
+			titulo: "¿Enviar tu pedido?",
+			descripcion: "El mesero pasará a tu mesa a confirmarlo y entonces irá a cocina. Después ya no podrás quitar platos.",
+			textoConfirmar: "Enviar pedido",
 			textoCancelar: "Seguir eligiendo",
 		});
 		if (!ok) return;
 		try {
 			const res = await fetch(`${API}/pedidos/confirmar/${ordenId}`, { cache: "no-store", method: "POST", headers: conSesion() });
 			if (!res.ok) throw new Error(`confirmar ${res.status}`);
-			notificar({ tono: "exito", titulo: "Tu pedido va a cocina", descripcion: "Te lo llevamos a la mesa en cuanto esté." });
+			notificar({ tono: "exito", titulo: "Pedido enviado", descripcion: "El mesero pasará a tu mesa a confirmarlo." });
 			if (mesaId && usuarioId) fetchOrdersFromDB(mesaId, usuarioId);
 		} catch (error) {
 			registrarError(error, "pedido: enviar a cocina");
 			notificar({ tono: "error", titulo: "No pudimos enviarlo a cocina", descripcion: "Inténtalo de nuevo o avisa en sala." });
+		}
+	};
+
+	// El cliente confirma que el mesero ya le confirmó el pedido.
+	const handleConfirmarCliente = async (ordenId: string) => {
+		try {
+			const res = await fetch(`${API}/pedidos/${ordenId}/confirmar-cliente`, { cache: "no-store", method: "POST", headers: conSesion() });
+			if (!res.ok) throw new Error(`confirmar-cliente ${res.status}`);
+			notificar({ tono: "exito", titulo: "¡Gracias!", descripcion: "Tu pedido quedó confirmado." });
+			if (mesaId && usuarioId) fetchOrdersFromDB(mesaId, usuarioId);
+		} catch (error) {
+			registrarError(error, "pedido: confirmar cliente");
+			notificar({ tono: "error", titulo: "No pudimos registrarlo", descripcion: "Inténtalo de nuevo en un momento." });
 		}
 	};
 
@@ -244,14 +270,32 @@ function Pedido() {
 					{carritoMesa && (
 						<TarjetaPedido titulo="Lo que llevas" estatus="pendiente" items={carritoMesa.ordenItems} alQuitar={(item) => handleDescartarItem(item.id, item.platillo?.nombre ?? "este plato", "mesa")}>
 							<Boton variante="primario" icono={<Send />} onClick={() => handleConfirmarMesa(carritoMesa.id)}>
-								Enviar a cocina
+								Enviar pedido
 							</Boton>
 						</TarjetaPedido>
 					)}
 					{comandasEnviadas.map((orden: any) => {
-						const cancelable = esCancelable(orden.tiempoApertura) && orden.estatus === "abierta";
+						// Mientras el mesero no lo confirma, cocina no lo ha visto: se puede cancelar.
+						const porConfirmar = orden.estatus === "por_confirmar";
+						const cancelable = porConfirmar || (esCancelable(orden.tiempoApertura) && orden.estatus === "abierta");
+						const falta = orden.estatus !== "cancelada" && orden.confirmadoMeseroEn && !orden.confirmadoClienteEn;
 						return (
 							<TarjetaPedido key={orden.id} referencia={String(orden.id)} estatus={orden.estatus} items={orden.ordenItems} total={orden.total}>
+								{porConfirmar && <p className="m-0 text-(length:--texto-pequeno) text-texto-secundario">El mesero pasará a tu mesa a confirmarlo; después irá a cocina.</p>}
+								{falta && (
+									<div className="flex flex-col gap-2" data-prueba="confirmar-cliente">
+										<p className="m-0 text-(length:--texto-pequeno) text-texto-principal">El mesero confirmó tu pedido. ¿Te lo confirmó en la mesa?</p>
+										<Boton variante="primario" icono={<Check />} onClick={() => handleConfirmarCliente(orden.id)}>
+											Sí, ya me lo confirmaron
+										</Boton>
+									</div>
+								)}
+								{orden.confirmadoClienteEn && (
+									<p className="m-0 flex items-center gap-1 text-(length:--texto-pequeno) text-texto-secundario">
+										<Check aria-hidden="true" className="size-4 stroke-[1.5]" />
+										Confirmado por el mesero y por ti.
+									</p>
+								)}
 								{orden.estatus !== "cancelada" &&
 									(cancelable ? (
 										<Boton variante="peligro" icono={<X />} onClick={() => handleCancelarOrden(orden.id)}>

@@ -63,6 +63,16 @@ test("lista las mesas con su área, capacidad, reservas por venir y estado", asy
 	await contexto.close();
 });
 
+test("QR de cada mesa: lleva solo su id a la carta y se puede descargar", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	await page.locator("main").getByRole("button", { name: "QR de la mesa T01" }).filter({ visible: true }).click();
+	const dialogo = page.getByRole("dialog", { name: "QR de la mesa T01" });
+	await expect(dialogo.getByRole("img", { name: "Código QR de la mesa T01" }).locator("svg")).toBeVisible();
+	await expect(dialogo).toContainText("http://localhost:3100/menu?mesa=2");
+	await expect(dialogo.getByRole("link", { name: "Descargar QR" })).toHaveAttribute("download", "qr-mesa-T01.svg");
+	await contexto.close();
+});
+
 test("mesa nueva: valida, envía el cuerpo del API y muestra el 409 del número repetido", async ({ browser }) => {
 	const { contexto, page, pedidos } = await abrir(browser);
 	await page.locator("main").getByRole("button", { name: "Mesa nueva" }).click();

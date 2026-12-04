@@ -65,6 +65,16 @@ test("edita portada, contacto y guarda con PUT /sitio", async ({ browser }) => {
 	await contexto.close();
 });
 
+test("la dirección del restaurante se edita y se envía en una línea", async ({ browser }) => {
+	const { contexto, page, envios } = await abrir(browser);
+	const main = page.locator("main");
+	await main.getByLabel("Dirección").fill("  Av. Juárez 10, Centro, Huejutla de Reyes, Hgo., C.P. 43000 ");
+	await main.getByRole("button", { name: "Guardar cambios" }).click();
+	await expect.poll(() => envios.length).toBe(1);
+	expect(envios[0]).toMatchObject({ direccion: "Av. Juárez 10, Centro, Huejutla de Reyes, Hgo., C.P. 43000" });
+	await contexto.close();
+});
+
 test("los errores de validación del API se muestran sin la ruta del campo", async ({ browser }) => {
 	const { contexto, page } = await abrir(browser, {
 		status: 400,

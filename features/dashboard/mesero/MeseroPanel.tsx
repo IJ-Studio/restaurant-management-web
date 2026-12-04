@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { HandPlatter, Minus, Plus, Send } from "lucide-react";
+import { Check, HandPlatter, Minus, Plus, Send } from "lucide-react";
+import { primeraMayuscula } from "@/lib/formato/caja";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { AppOperaciones } from "@/components/paneles/AppOperaciones";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
@@ -50,18 +51,20 @@ interface PedidoActivo {
 	status: string | null;
 	total: number;
 	openedAt?: string | null;
+	items?: { nombre: string; cantidad: number; notas: string | null }[];
 }
-type EstadoMesa = "libre" | "ocupada" | "lista";
+type EstadoMesa = "libre" | "ocupada" | "confirmar" | "lista";
 
 const ESTADOS: Record<EstadoMesa, { texto: string; tono: TonoInsignia }> = {
 	libre: { texto: "Libre", tono: "exito" },
 	ocupada: { texto: "Ocupada", tono: "info" },
+	confirmar: { texto: "Por confirmar", tono: "aviso" },
 	lista: { texto: "Plato listo", tono: "aviso" },
 };
 const importe = (n: unknown) => formatearImporte(Number(n) || 0) ?? "—";
 const entero = new Intl.NumberFormat("es-MX");
 const nombreMesa = (m: Mesa) => m.nombre?.trim() || `Mesa ${m.numero}`;
-const ACTIVOS = new Set(["abierta", "en_preparacion", "lista", "entregada"]);
+const ACTIVOS = new Set(["por_confirmar", "abierta", "en_preparacion", "lista", "entregada"]);
 /** Igual que el API y la móvil: un pedido recién enviado se puede cancelar 2 minutos. */
 const VENTANA_CANCELAR_MS = 2 * 60 * 1000;
 const cancelable = (p: PedidoActivo, ahora: number) => {
@@ -223,11 +226,12 @@ function PanelPedido({ mesa, carta, abierto, alCerrar, alEnviado }: { mesa: Mesa
 
 export function MeseroPanel() {
 	const [mesas, recargarMesas] = useCarga(() => pedirPanel<Mesa[]>("/mesas"), "sala: mesas");
-	const [pedidos, recargarPedidos] = useCarga(() => pedirPanel<PedidoActivo[]>("/pedidos/admin/recent"), "sala: pedidos");
+	const [pedidos, recargarPedidos] = useCarga(() => pedirPanel<PedidoActivo[]>("/pedidos/admin/recent?incluirPorConfirmar=1"), "sala: pedidos");
 	const [carta] = useCarga(async () => normalizarCarta(await api.get<unknown>("/menu/categories/with-products")), "sala: carta");
 	const [filtro, setFiltro] = useState("todas");
 	const [abierta, setAbierta] = useState<Mesa | null>(null);
 	const [sirviendo, setSirviendo] = useState<string | null>(null);
+	const [confirmando, setConfirmando] = useState<string | null>(null);
 	const [cancelando, setCancelando] = useState<{ pedido: PedidoActivo; mesa: Mesa } | null>(null);
 	// Reloj de 10 s: el botón «Cancelar pedido» se va al vencer la ventana aunque no llegue un refresco.
 	const [ahora, setAhora] = useState(() => Date.now());
@@ -249,7 +253,7 @@ export function MeseroPanel() {
 	const estadoDe = (m: Mesa): EstadoMesa => {
 		const suyos = pedidosDe(m);
 		if (suyos.length === 0) return "libre";
-		return suyos.some((p) => p.status === "lista") ? "lista" : "ocupada";
+		return suyos.some((p) => p.status === "lista") ? "lista" : suyos.some((p) => p.status === "por_confirmar") ? "confirmar" : "ocupada";
 	};
 	const visibles = filtro === "todas" ? listaMesas : listaMesas.filter((m) => estadoDe(m) === filtro);
 	const cuantas = (e: EstadoMesa) => listaMesas.filter((m) => estadoDe(m) === e).length;
@@ -274,6 +278,21 @@ export function MeseroPanel() {
 		}
 	}
 
+	// El cliente envió su pedido: el mesero lo repasa con él en la mesa y lo confirma; entonces va a cocina.
+	async function confirmarPedido(pedido: PedidoActivo, mesa: Mesa) {
+		setConfirmando(pedido.id);
+		try {
+			await api.post(`/pedidos/${encodeURIComponent(pedido.id)}/confirmar-mesero`, {});
+			notificar({ tono: "exito", titulo: `${nombreMesa(mesa)}: pedido confirmado`, descripcion: "Ya va a cocina." });
+			await recargarPedidos({ silenciosa: true });
+		} catch (err) {
+			registrarError(err, "sala: confirmar pedido");
+			notificar({ tono: "error", titulo: "No se pudo confirmar el pedido", descripcion: "Vuelve a intentarlo en un momento." });
+		} finally {
+			setConfirmando(null);
+		}
+	}
+
 	async function cancelar(motivo: string): Promise<boolean> {
 		if (!cancelando) return false;
 		const { pedido, mesa } = cancelando;
@@ -294,7 +313,7 @@ export function MeseroPanel() {
 		<PlantillaPanel titulo="Mesas" descripcion="Toma pedidos y entrega lo que está listo.">
 			<div className={REJILLA_TRES_INDICADORES}>
 				<Indicador estado={estadoIndicadores} alReintentar={() => Promise.all([recargarMesas(), recargarPedidos()])} rotulo="Libres" {...desglose("libres = mesas activas sin pedidos abiertos", ["libre"])} valor={entero.format(cuantas("libre"))} detalle={`De ${entero.format(listaMesas.length)} mesas`} className={PROTAGONISTA_DE_TRES} />
-				<Indicador estado={estadoIndicadores} rotulo="Ocupadas" {...desglose("ocupadas = mesas activas con algún pedido abierto", ["ocupada", "lista"])} valor={entero.format(cuantas("ocupada") + cuantas("lista"))} />
+				<Indicador estado={estadoIndicadores} rotulo="Ocupadas" {...desglose("ocupadas = mesas activas con algún pedido abierto", ["ocupada", "confirmar", "lista"])} valor={entero.format(cuantas("ocupada") + cuantas("confirmar") + cuantas("lista"))} />
 				<Indicador estado={estadoIndicadores} rotulo="Con plato listo" {...desglose("con plato listo = mesas con un pedido en estado «lista»", ["lista"])} valor={entero.format(cuantas("lista"))} />
 			</div>
 
@@ -307,6 +326,7 @@ export function MeseroPanel() {
 							{ valor: "todas", texto: "Todas" },
 							{ valor: "libre", texto: "Libres" },
 							{ valor: "ocupada", texto: "Ocupadas" },
+							{ valor: "confirmar", texto: "Por confirmar" },
 							{ valor: "lista", texto: "Con plato listo" },
 						]}
 						value={filtro}
@@ -323,6 +343,7 @@ export function MeseroPanel() {
 						{visibles.map((m) => {
 							const estado = estadoDe(m);
 							const listo = pedidosDe(m).find((p) => p.status === "lista");
+							const porConfirmar = pedidosDe(m).filter((p) => p.status === "por_confirmar");
 							const revocable = pedidosDe(m).find((p) => cancelable(p, ahora));
 							return (
 								<li key={m.id} className="flex flex-col gap-(--espacio-md) rounded-tarjeta border border-borde-sutil bg-superficie p-(--espacio-md)">
@@ -336,6 +357,19 @@ export function MeseroPanel() {
 										</Insignia>
 									</div>
 									<div className="flex flex-col gap-2">
+										{porConfirmar.map((p) => (
+											<div key={p.id} className="flex flex-col gap-2 rounded-tarjeta border border-borde-sutil p-(--espacio-sm)" data-prueba="pedido-por-confirmar">
+												<p className="m-0 text-(length:--texto-etiqueta) font-semibold uppercase tracking-[0.12em] text-texto-secundario">Pedido del cliente</p>
+												<ul className="m-0 list-none p-0 text-(length:--texto-pequeno) text-texto-principal">
+													{(p.items ?? []).map((i, n) => (
+														<li key={n}>{`${i.cantidad} × ${primeraMayuscula(i.nombre)}${i.notas ? ` (${primeraMayuscula(i.notas)})` : ""}`}</li>
+													))}
+												</ul>
+												<Boton className="min-h-12 w-full" icono={<Check />} cargando={confirmando === p.id} aria-label={`Confirmar el pedido de ${nombreMesa(m)}`} onClick={() => void confirmarPedido(p, m)}>
+													Confirmar pedido
+												</Boton>
+											</div>
+										))}
 										{listo && (
 											<Boton className="min-h-12 w-full" icono={<HandPlatter />} cargando={sirviendo === listo.id} aria-label={`Entregar en la mesa el pedido de ${nombreMesa(m)}`} onClick={() => void servir(listo, m)}>
 												Entregar en la mesa

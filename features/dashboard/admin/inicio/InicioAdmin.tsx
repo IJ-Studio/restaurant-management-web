@@ -19,6 +19,7 @@ import { Indicador } from "@/components/ui/Indicador";
 import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
 import { Pestanas } from "@/components/ui/Pestanas";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
+import { nombrePropio } from "@/lib/formato/caja";
 import { PanelCaja } from "@/features/dashboard/admin/caja/PanelCaja";
 import { Nomina } from "@/features/dashboard/admin/nomina/Nomina";
 import { PanelReportes } from "@/features/dashboard/admin/reportes/Reportes";
@@ -69,6 +70,10 @@ interface Pedido {
 	table: string;
 	status: string;
 	total: number;
+	tipo?: string;
+	confirmadoPor?: string | null;
+	confirmadoMeseroEn?: string | null;
+	confirmadoClienteEn?: string | null;
 }
 
 const entero = new Intl.NumberFormat("es-MX");
@@ -76,6 +81,7 @@ const entero = new Intl.NumberFormat("es-MX");
 /** Siguiente paso de un pedido para el admin (paridad con la móvil: mismos textos y mismas rutas). */
 const SIGUIENTE: Record<string, { texto: string; estatus?: string }> = {
 	pendiente: { texto: "Confirmar y enviar a cocina" },
+	por_confirmar: { texto: "Confirmar en la mesa" },
 	abierta: { texto: "Empezar a preparar", estatus: "en_preparacion" },
 	en_preparacion: { texto: "Marcar como lista", estatus: "lista" },
 	lista: { texto: "Entregar en la mesa", estatus: "entregada" },
@@ -90,6 +96,7 @@ function hoyLocal(): string {
 
 const ESTADOS_PEDIDO: Record<string, { texto: string; tono: TonoInsignia }> = {
 	pendiente: { texto: "Pendiente", tono: "aviso" },
+	por_confirmar: { texto: "Esperando al mesero", tono: "aviso" },
 	abierta: { texto: "En preparación", tono: "info" },
 	entregada: { texto: "Entregado", tono: "exito" },
 	cancelada: { texto: "Cancelado", tono: "error" },
@@ -98,6 +105,7 @@ const ESTADOS_PEDIDO: Record<string, { texto: string; tono: TonoInsignia }> = {
 const OPCIONES_FILTRO = [
 	{ valor: "todas", texto: "Todos" },
 	{ valor: "pendiente", texto: "Pendientes" },
+	{ valor: "por_confirmar", texto: "Esperando al mesero" },
 	{ valor: "abierta", texto: "En preparación" },
 	{ valor: "entregada", texto: "Entregados" },
 	{ valor: "cancelada", texto: "Cancelados" },
@@ -204,7 +212,7 @@ function Indicadores() {
 }
 
 function PedidosRecientes() {
-	const [pedidos, recargar] = useCarga(() => pedirPanel<Pedido[]>("/pedidos/admin/recent"), "inicio admin: pedidos");
+	const [pedidos, recargar] = useCarga(() => pedirPanel<Pedido[]>("/pedidos/admin/recent?incluirPorConfirmar=1"), "inicio admin: pedidos");
 	useEventosPedidos(() => void recargar({ silenciosa: true }));
 	const [filtro, setFiltro] = useState("todas");
 	const [visibles, setVisibles] = useState(POR_PAGINA);
@@ -218,6 +226,7 @@ function PedidosRecientes() {
 		try {
 			const id = encodeURIComponent(p.id);
 			if (paso.estatus) await api.patch(`/pedidos/${id}/estatus`, { estatus: paso.estatus });
+			else if (p.status === "por_confirmar") await api.post(`/pedidos/${id}/confirmar-mesero`, {});
 			else await api.post(`/pedidos/confirmar/${id}`, {});
 			notificar({ tono: "exito", titulo: `${p.table || "Pedido"}: ${paso.texto.toLowerCase()}` });
 			await recargar({ silenciosa: true });
@@ -245,6 +254,24 @@ function PedidosRecientes() {
 				const e = ESTADOS_PEDIDO[p.status] ?? { texto: p.status || "Sin estado", tono: "neutro" as const };
 				return <Insignia tono={e.tono}>{e.texto}</Insignia>;
 			},
+		},
+		{
+			// Pedidos de mesa: el mesero lo confirma en la mesa y después el cliente confirma que se lo confirmaron.
+			clave: "confirmado",
+			titulo: "Confirmado",
+			celda: (p) =>
+				p.tipo !== "mesa" ? (
+					"—"
+				) : (
+					<span className="flex flex-col gap-1" data-prueba="confirmaciones">
+						<Insignia tono={p.confirmadoMeseroEn ? "exito" : "aviso"} className="whitespace-nowrap">
+							{p.confirmadoMeseroEn ? `Mesero${p.confirmadoPor ? `: ${nombrePropio(p.confirmadoPor)}` : ""}` : "Falta el mesero"}
+						</Insignia>
+						<Insignia tono={p.confirmadoClienteEn ? "exito" : "neutro"} className="whitespace-nowrap">
+							{p.confirmadoClienteEn ? "Cliente" : "Falta el cliente"}
+						</Insignia>
+					</span>
+				),
 		},
 		{ clave: "total", titulo: "Total", numerica: true, celda: (p) => formatearImporte(num(p.total)) ?? "—" },
 	];
