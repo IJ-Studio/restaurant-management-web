@@ -47,7 +47,7 @@ async function abrir(browser: Browser, ancho = 390, preferencias: Record<string,
 			}
 			if (camino.endsWith("/pedidos/mesa")) return json({ success: true, ordenId: "nuevo-1", total: "300.00" });
 			if (camino.includes("/pedidos/confirmar/")) {
-				pedidos = [...pedidos, { id: "nuevo-1", table: "Mesa 1", status: "abierta", total: 300, openedAt: new Date().toISOString() }];
+				pedidos = [...pedidos, { id: "nuevo-1", table: "Mesa 1", status: "abierta", total: 300, openedAt: new Date(Date.now() + 30_000).toISOString() }]; // reloj del servidor 30 s adelantado
 				return json({ success: true, ordenId: "nuevo-1" });
 			}
 			if (camino.endsWith("/reservations")) {
