@@ -18,7 +18,7 @@ import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { SubidaImagen } from "@/features/dashboard/admin/comun/SubidaImagen";
 import { authHeaders } from "@/features/dashboard/admin/utils/menuUtils";
-import { GRADIENT_PRESETS, mapPromotionRow, type Promotion, type PromotionRow } from "@/features/shared/data/promotions";
+import { GRADIENT_PRESETS, mapPromotionRow, TIPOS_PAQUETE, tipoPaquete, type Promotion, type PromotionRow } from "@/features/shared/data/promotions";
 import { formatearDia } from "@/lib/formato/fecha";
 import { formatearImporte } from "@/lib/formato/precio";
 import { promocionesVigentes } from "@/lib/publico/promociones-vigentes";
@@ -33,6 +33,8 @@ import { conteo } from "@/lib/paneles/calculo";
  *   fecha de inicio no posterior a la de fin, que pide 5.10;
  * - la imagen, con la subida firmada de `SubidaImagen` (D-31): tipo, tamaño y firma de bytes antes de subir;
  * - eliminar pide confirmación del sistema; los errores, notificaciones (antes `alert()`).
+ * - el «Tipo» separa los paquetes (cajitas, menús románticos y festejo) de las promociones: fija
+ *   su etiqueta, que es lo que los agrupa en la web. Los paquetes no se eliminan, se desactivan.
  *
  * El color sigue en el cuerpo porque es un dato del API; la web pública no lo pinta desde la
  * fase 4, y aquí se elige por nombre, sin muestras. Sin emojis (D-25): el formulario ya no tiene ese
@@ -128,7 +130,14 @@ function DialogoPromocion({ promo, disparador, alGuardar }: { promo?: Promotion;
 			>
 				<Campo etiqueta="Título" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} error={errores.title} maxLength={120} autoComplete="off" />
 				<AreaTexto etiqueta="Descripción" opcional rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} error={errores.description} maxLength={300} contador />
-				<Campo etiqueta="Etiqueta" opcional value={f.badge} onChange={(e) => setF({ ...f, badge: e.target.value })} error={errores.badge} maxLength={30} ayuda="Palabra corta sobre la tarjeta: «Fin de semana»." />
+				<Selector
+					etiqueta="Tipo"
+					opciones={[{ valor: "", texto: "Promoción de temporada" }, ...TIPOS_PAQUETE.map((t) => ({ valor: t.tipo, texto: t.opcion }))]}
+					value={tipoPaquete(f) ?? ""}
+					onChange={(e) => setF({ ...f, badge: TIPOS_PAQUETE.find((t) => t.tipo === e.target.value)?.etiqueta ?? "" })}
+					ayuda="Los paquetes salen en su propio bloque de la web y se pueden elegir al reservar."
+				/>
+				{!tipoPaquete(f) && <Campo etiqueta="Etiqueta" opcional value={f.badge} onChange={(e) => setF({ ...f, badge: e.target.value })} error={errores.badge} maxLength={30} ayuda="Palabra corta sobre la tarjeta: «Fin de semana»." />}
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
 					<Campo etiqueta="Precio normal" opcional type="number" inputMode="decimal" min={0} step="0.01" value={f.originalPrice} onChange={(e) => setF({ ...f, originalPrice: e.target.value })} error={errores.originalPrice} />
 					<Campo etiqueta="Precio de la promoción" opcional type="number" inputMode="decimal" min={0} step="0.01" value={f.discountedPrice} onChange={(e) => setF({ ...f, discountedPrice: e.target.value })} error={errores.discountedPrice} />
@@ -253,7 +262,7 @@ export function PromocionesAdmin() {
 			celda: (p) => (
 				<span className="flex flex-col gap-0.5">
 					<span>{p.title}</span>
-					{p.badge && <span className="text-(length:--texto-pequeno) font-normal text-texto-secundario">{p.badge}</span>}
+					{p.badge && <span className="text-(length:--texto-pequeno) font-normal text-texto-secundario">{TIPOS_PAQUETE.find((t) => t.tipo === tipoPaquete(p))?.grupo ?? p.badge}</span>}
 				</span>
 			),
 		},
@@ -309,7 +318,7 @@ export function PromocionesAdmin() {
 	return (
 		<PlantillaPanel
 				titulo="Promociones"
-				descripcion="Las propuestas que se ven en la web, con su precio y sus fechas."
+				descripcion="Las promociones y los paquetes que se ven en la web, con su precio y sus fechas."
 				acciones={<DialogoPromocion alGuardar={guardar} disparador={<Boton icono={<Plus />}>Promoción nueva</Boton>} />}
 		>
 
@@ -361,9 +370,11 @@ export function PromocionesAdmin() {
 									</Boton>
 								}
 							/>
-							<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminar(p)}>
-								{`Eliminar ${p.title}`}
-							</Boton>
+							{!tipoPaquete(p) && (
+								<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminar(p)}>
+									{`Eliminar ${p.title}`}
+								</Boton>
+							)}
 						</>
 					)}
 					vacio={<EstadoVacio icono={<Tag />} titulo={busqueda || filtro !== "todas" ? "No hay promociones con esos datos" : "Todavía no hay promociones"} descripcion={busqueda || filtro !== "todas" ? "Prueba con otra búsqueda o con otro filtro." : "Crea la primera para que aparezca en la web."} />}

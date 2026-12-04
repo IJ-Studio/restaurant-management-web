@@ -40,8 +40,8 @@ test("/promociones: las vigentes del API con su tarjeta; si falla, «Reintentar�
 	await page.goto("/promociones", { waitUntil: "load" });
 	await expect(page.locator("main").getByRole("alert")).toContainText("No pudimos traer las promociones");
 	await page.getByRole("button", { name: "Reintentar" }).click();
-	const lista = page.getByRole("list", { name: "Promociones vigentes" });
-	await expect(lista.getByRole("heading", { level: 2 })).toHaveText(["Menú de mediodía"]);
+	const lista = page.getByRole("list", { name: "De temporada" });
+	await expect(lista.getByRole("heading", { level: 3 })).toHaveText(["Menú de mediodía"]);
 	await expect(page.getByRole("navigation", { name: "Migas de pan" }).locator('[aria-current="page"]')).toHaveText("Promociones");
 });
 
