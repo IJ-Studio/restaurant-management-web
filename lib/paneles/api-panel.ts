@@ -7,6 +7,8 @@
  * A diferencia de antes, una respuesta que no es 2xx **lanza**: la pantalla muestra un error con
  * «Reintentar» en lugar de un cero en silencio (NP-17).
  */
+import { esSesionCaducada, sesionCaducada } from "@/lib/sesion/sesion-caducada";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 export function tokenSesion(): string | null {
@@ -24,7 +26,9 @@ export function cabecerasPanel(): Record<string, string> {
 }
 
 export async function pedirPanel<T>(ruta: string): Promise<T> {
-	const res = await fetch(`${API}${ruta}`, { cache: "no-store", headers: cabecerasPanel() });
+	const cabeceras = cabecerasPanel();
+	const res = await fetch(`${API}${ruta}`, { cache: "no-store", headers: cabeceras });
+	if (esSesionCaducada(res.status, ruta, "Authorization" in cabeceras)) sesionCaducada();
 	if (!res.ok) throw new Error(`${ruta} respondió ${res.status}`);
 	return (await res.json()) as T;
 }
