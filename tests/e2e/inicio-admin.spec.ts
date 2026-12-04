@@ -127,6 +127,29 @@ test("el admin atiende pedidos desde el Inicio con los pasos de la móvil", asyn
 	await contexto.close();
 });
 
+test("pedidos en mesa: el admin ve si los confirmó el mesero y el cliente, y puede confirmarlo en la mesa", async ({ browser }) => {
+	const base = { customer: "Cliente", time: "21:10", item: "Paella", total: 100, tipo: "mesa" };
+	const { contexto, page, peticiones } = await abrir(browser, 1440, {
+		pedidos: {
+			status: 200,
+			cuerpo: [
+				{ ...base, id: "4", table: "Mesa 4", status: "por_confirmar", confirmadoMeseroEn: null, confirmadoClienteEn: null },
+				{ ...base, id: "5", table: "Mesa 5", status: "abierta", confirmadoPor: "ANA LÓPEZ", confirmadoMeseroEn: "2026-12-04T19:00:00Z", confirmadoClienteEn: "2026-12-04T19:01:00Z" },
+			],
+		},
+	});
+	const tabla = page.locator("main").getByRole("table", { name: "Pedidos recientes" });
+	const fila = (mesa: string) => tabla.locator("tbody tr").filter({ hasText: mesa });
+	await expect(fila("Mesa 4")).toContainText("Esperando al mesero");
+	await expect(fila("Mesa 4")).toContainText("Falta el mesero");
+	await expect(fila("Mesa 4")).toContainText("Falta el cliente");
+	await expect(fila("Mesa 5")).toContainText("Mesero: Ana López");
+	await expect(fila("Mesa 5").locator('[data-prueba="confirmaciones"]')).toContainText("Cliente");
+	await tabla.getByRole("button", { name: "Confirmar en la mesa: Mesa 4" }).click();
+	await expect.poll(() => peticiones).toContainEqual({ metodo: "POST", ruta: "/pedidos/4/confirmar-mesero", cuerpo: {} });
+	await contexto.close();
+});
+
 test("si el API falla, cada bloque lo dice con «Reintentar» y nunca muestra un cero", async ({ browser }) => {
 	const { contexto, page } = await abrir(browser, 1440, {
 		stats: { status: 500, cuerpo: {} },

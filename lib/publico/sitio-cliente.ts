@@ -30,6 +30,8 @@ export interface SitioPublico {
 	colorRespaldo: string | null;
 	telefono: string | null;
 	whatsapp: string | null;
+	/** Dirección del restaurante en una línea; la cambia el admin en Sitio web. */
+	direccion: string | null;
 	textos: TextosSitio;
 }
 
@@ -50,6 +52,7 @@ export function pedirSitio(): Promise<SitioPublico | null> {
 				colorRespaldo: texto(d.colorRespaldo),
 				telefono: texto(d.telefono),
 				whatsapp: texto(d.whatsapp),
+				direccion: texto(d.direccion),
 				textos: Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, texto(d.textos?.[c])])) as TextosSitio,
 			};
 		} catch {

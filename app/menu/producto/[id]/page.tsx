@@ -29,6 +29,7 @@ import { cantidadSegura } from "@/lib/seguridad/urls";
 import { pedirSesion } from "@/lib/sesion/sesion-cliente";
 import { cn } from "@/lib/utils";
 import { presentarCarta } from "@/lib/formato/caja";
+import { mesaGuardada } from "@/lib/mesa/mesa-actual";
 
 /**
  * Detalle de un plato (`/menu/producto/[id]`, PLAN 4.12). La lógica no cambia: los mismos
@@ -72,6 +73,11 @@ function DetallePlato() {
 	// La mesa sale del parámetro de la URL (?mesaQuery=...), no de localStorage.
 	const urlMesa = searchParams?.get("mesaQuery");
 	const [selectedMesa, setSelectedMesa] = useState<string>(urlMesa || "");
+	// Sin mesa en la URL, la que quedó guardada (QR de la mesa o pedido anterior).
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- la mesa guardada solo existe en el navegador
+		if (!urlMesa) setSelectedMesa((m) => m || mesaGuardada() || "");
+	}, [urlMesa]);
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- recomendación del API sin contrato tipado
 	const [combo, setCombo] = useState<any>(null);
@@ -316,7 +322,7 @@ function DetallePlato() {
 				abierto={isModalOpen}
 				alCambiarAbierto={setIsModalOpen}
 				titulo="¿En qué mesa estás?"
-				descripcion="Elige tu mesa para que el pedido llegue a ella."
+				descripcion="Elige tu mesa para que el pedido llegue a ella. ¿No sabes cuál es? Escanea con la cámara el QR que está en tu mesa."
 				cerrable={!isSubmitting}
 				pie={
 					<>

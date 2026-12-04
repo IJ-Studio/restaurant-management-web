@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Clock, Facebook, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { restaurantConfig } from "@/config/restaurant.config";
+import { DireccionSitio } from "@/components/landing/secciones/ContactoSitio";
 import { PanelAccesibilidad } from "@/components/accesibilidad/PanelAccesibilidad";
 import { Logo } from "@/components/marca/Logo";
 import { cn } from "@/lib/utils";
@@ -81,7 +82,9 @@ export function PieSitio({ anio = new Date().getFullYear() }: { anio?: number })
 					<address className="flex flex-col gap-2 not-italic text-texto-secundario [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]">
 						<p className="m-0 flex gap-2">
 							<MapPin aria-hidden="true" />
-							<span>{contact.address}</span>
+							<span>
+								<DireccionSitio />
+							</span>
 						</p>
 						<p className="m-0 flex gap-2">
 							<Clock aria-hidden="true" />

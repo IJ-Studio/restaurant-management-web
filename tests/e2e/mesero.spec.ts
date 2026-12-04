@@ -19,12 +19,14 @@ const CARTA = [
 ];
 const PEDIDO_LISTO = { id: "b0b0b0b0-0000-4000-8000-000000000002", table: "Mesa 2", status: "lista", total: 150 };
 
-async function abrir(browser: Browser, ancho = 390, preferencias: Record<string, string> = {}) {
+type PedidoSimulado = { id: string; table: string; status: string; total: number; openedAt?: string; items?: { nombre: string; cantidad: number; notas: string | null }[] };
+async function abrir(browser: Browser, ancho = 390, preferencias: Record<string, string> = {}, inicial: PedidoSimulado[] = [PEDIDO_LISTO]) {
 	const contexto = await browser.newContext({ storageState: archivoSesion("mesero"), viewport: { width: ancho, height: 900 } });
 	const page = await contexto.newPage();
 	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1, ...preferencias })]);
 	const peticiones: { metodo: string; ruta: string; cuerpo: unknown }[] = [];
-	let pedidos: { id: string; table: string; status: string; total: number; openedAt?: string }[] = [PEDIDO_LISTO];
+	let pedidos: PedidoSimulado[] = inicial;
+	const consultas: string[] = [];
 	await page.route(
 		(url) => url.origin === "http://localhost:3100" && !url.pathname.startsWith("/_next"),
 		async (r) => {
@@ -35,7 +37,14 @@ async function abrir(browser: Browser, ancho = 390, preferencias: Record<string,
 			if (p.method() !== "GET") peticiones.push({ metodo: p.method(), ruta: camino, cuerpo: p.postDataJSON() });
 			if (camino.endsWith("/mesas")) return json(MESAS);
 			if (camino.endsWith("/menu/categories/with-products")) return json(CARTA);
-			if (camino.endsWith("/pedidos/admin/recent")) return json(pedidos);
+			if (camino.endsWith("/pedidos/admin/recent")) {
+				consultas.push(new URL(p.url()).search);
+				return json(pedidos);
+			}
+			if (camino.endsWith("/confirmar-mesero")) {
+				pedidos = pedidos.map((x) => (camino.includes(x.id) ? { ...x, status: "abierta" } : x));
+				return json({ success: true });
+			}
 			if (camino.endsWith("/pedidos/mesa")) return json({ success: true, ordenId: "nuevo-1", total: "300.00" });
 			if (camino.includes("/pedidos/confirmar/")) {
 				pedidos = [...pedidos, { id: "nuevo-1", table: "Mesa 1", status: "abierta", total: 300, openedAt: new Date().toISOString() }];
@@ -61,8 +70,24 @@ async function abrir(browser: Browser, ancho = 390, preferencias: Record<string,
 		},
 	);
 	await page.goto("/dashboard/mesero", { waitUntil: "load" });
-	return { contexto, page, peticiones };
+	return { contexto, page, peticiones, consultas };
 }
+
+test("pedido del cliente «por confirmar»: el mesero lo repasa en la mesa y lo confirma; entonces va a cocina", async ({ browser }) => {
+	const porConfirmar = { id: "c0c0c0c0-0000-4000-8000-000000000003", table: "Mesa 1", status: "por_confirmar", total: 300, items: [{ nombre: "ENCHILADAS SUIZAS", cantidad: 2, notas: "SIN CEBOLLA" }] };
+	const { contexto, page, peticiones, consultas } = await abrir(browser, 390, {}, [porConfirmar]);
+	const main = page.locator("main");
+	// La sala pide también los que esperan al mesero (cocina y la app móvil no los reciben).
+	await expect.poll(() => consultas[0]).toBe("?incluirPorConfirmar=1");
+	const mesa1 = main.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Mesa 1" }) });
+	await expect(mesa1).toContainText("Por confirmar");
+	await expect(mesa1.locator('[data-prueba="pedido-por-confirmar"]')).toContainText("2 × Enchiladas suizas (Sin cebolla)");
+	await mesa1.getByRole("button", { name: "Confirmar el pedido de Mesa 1" }).click();
+	await expect.poll(() => peticiones.map((x) => `${x.metodo} ${x.ruta}`)).toContain(`POST /pedidos/${porConfirmar.id}/confirmar-mesero`);
+	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("Mesa 1: pedido confirmado");
+	await expect(mesa1.getByRole("button", { name: "Confirmar el pedido de Mesa 1" })).toHaveCount(0);
+	await contexto.close();
+});
 
 test("cancelar un pedido recién enviado con motivo, dentro de los 2 minutos (paridad con la móvil)", async ({ browser }) => {
 	const { contexto, page, peticiones } = await abrir(browser);

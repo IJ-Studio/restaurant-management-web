@@ -36,6 +36,7 @@ interface Sitio {
 	colorRespaldo: string;
 	telefono: string | null;
 	whatsapp: string | null;
+	direccion?: string | null;
 	textos?: Partial<TextosSitio>;
 	landing?: { menu: number[]; galeria: number[] };
 }
@@ -174,6 +175,8 @@ export function SitioAdmin() {
 			colorRespaldo: f.colorRespaldo,
 			telefono: (f.telefono ?? "").trim(),
 			whatsapp: (f.whatsapp ?? "").trim() || null,
+			// Vacía no se envía: el API conserva la guardada.
+			...((f.direccion ?? "").trim() ? { direccion: (f.direccion ?? "").trim() } : {}),
 			// Igual al de siempre (o vacío) = sin texto propio: si el de siempre cambia, la página lo sigue.
 			textos: Object.fromEntries(
 				CAMPOS_TEXTO.map((c) => {
@@ -314,6 +317,15 @@ export function SitioAdmin() {
 					<Campo etiqueta="Color mientras carga la foto" type="color" value={f.colorRespaldo} onChange={(e) => setF({ ...f, colorRespaldo: e.target.value })} ayuda="Se ve si la foto tarda o no carga." />
 					<Campo etiqueta="Teléfono" type="tel" value={f.telefono ?? ""} onChange={(e) => setF({ ...f, telefono: e.target.value })} maxLength={20} ayuda="Con lada, p. ej. +52 771 702 8172." />
 					<Campo etiqueta="WhatsApp" opcional type="tel" value={f.whatsapp ?? ""} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} maxLength={20} ayuda="El número que atiende WhatsApp." />
+					<Campo
+						etiqueta="Dirección"
+						className="sm:col-span-3"
+						value={f.direccion ?? ""}
+						onChange={(e) => setF({ ...f, direccion: e.target.value })}
+						maxLength={200}
+						autoComplete="off"
+						ayuda="En una línea, como se verá en la web: calle y número, colonia, ciudad, estado y C.P."
+					/>
 				</div>
 			</BloquePanel>
 		</PlantillaPanel>
