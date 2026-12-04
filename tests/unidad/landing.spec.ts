@@ -79,5 +79,7 @@ test("la vigencia se lee como el día escrito, sin desplazarse por la zona horar
 	expect(formatearDia("2026-11-30")).toBe("30 de noviembre");
 	expect(formatearDia("2026-12-01")).toBe("1 de diciembre");
 	expect(formatearDia("no es fecha")).toBeNull();
+	// Un momento con hora se lee en el día local (en México, a las 23:30 ya es otro día en UTC).
+	expect(formatearDia(new Date(2026, 11, 4, 23, 30).toISOString())).toBe("4 de diciembre");
 	expect(formatearDia(undefined)).toBeNull();
 });
