@@ -177,6 +177,18 @@ test("cerrar caja: la diferencia del corte se ve en vivo, como en la móvil", as
 	await contexto.close();
 });
 
+test("una cuenta cobrada a medias muestra y suma solo lo que falta", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	await page.route("**/pedidos/admin/recent", (r) =>
+		r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(CUENTAS.map((c) => (c.table === "Mesa 7" ? { ...c, pagado: 120 } : c))) }),
+	);
+	await page.reload();
+	const main = page.locator("main");
+	await expect(main.getByRole("button", { name: /^Cobrar \$\s200\.00 de Mesa 7$/ })).toBeVisible();
+	await expect(main.getByRole("article", { name: "Por cobrar" })).toContainText(/\$\s248\.50/);
+	await contexto.close();
+});
+
 test("con tarjeta no pide lo recibido y envía la propina; la búsqueda filtra", async ({ browser }) => {
 	const { contexto, page, cobros } = await abrir(browser);
 	const main = page.locator("main");
