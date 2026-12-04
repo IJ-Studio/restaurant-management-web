@@ -46,8 +46,12 @@ interface Cuenta {
 	time: string;
 	status: string | null;
 	total: number;
+	/** Lo ya cobrado de una cuenta dividida (el API lo manda desde 2026-12-04). */
+	pagado?: number;
 	items: { nombre: string; cantidad: number }[];
 }
+/** Lo que falta por cobrar de la cuenta. */
+const falta = (c: Cuenta) => Math.max(0, (Number(c.total) || 0) - (Number(c.pagado) || 0));
 interface Metodo {
 	id: number;
 	nombre: string;
@@ -103,7 +107,7 @@ function DialogoCobro({ cuenta, metodos, alCobrado }: { cuenta: Cuenta; metodos:
 	const [propina, setPropina] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [enviando, setEnviando] = useState(false);
-	const [restante, setRestante] = useState(cuenta.total);
+	const [restante, setRestante] = useState(falta(cuenta));
 	const [personas, setPersonas] = useState("1");
 	const [referencia, setReferencia] = useState("");
 	const [lineas, setLineas] = useState<LineaCuenta[]>([]);
@@ -161,7 +165,7 @@ function DialogoCobro({ cuenta, metodos, alCobrado }: { cuenta: Cuenta; metodos:
 					setPersonas("1");
 					setReferencia("");
 					setError(null);
-					setRestante(cuenta.total);
+					setRestante(falta(cuenta));
 					setLineas([]);
 					setElegidos({});
 					// Lo que falta, por si ya se cobró una parte, y los platillos con su precio para cobrar por
@@ -184,8 +188,8 @@ function DialogoCobro({ cuenta, metodos, alCobrado }: { cuenta: Cuenta; metodos:
 				}
 			}}
 			disparador={
-				<Boton className="min-h-12 w-full" aria-label={`Cobrar ${importe(cuenta.total)} de ${cuenta.table}`}>
-					{`Cobrar ${importe(cuenta.total)}`}
+				<Boton className="min-h-12 w-full" aria-label={`Cobrar ${importe(falta(cuenta))} de ${cuenta.table}`}>
+					{`Cobrar ${importe(falta(cuenta))}`}
 				</Boton>
 			}
 			titulo={`Cobrar ${cuenta.table}`}
@@ -407,7 +411,7 @@ function TarjetaCuenta({ cuenta: c, metodos, alCobrado, conEstado = false }: { c
 					<h3 className="m-0 font-titulos text-(length:--texto-titulo-3) font-normal leading-[1.15] text-texto-principal">{c.table}</h3>
 					<p className="m-0 text-texto-secundario">{`${c.customer} · cuenta ${folio(c.id)}`}</p>
 				</div>
-				<p className="m-0 texto-cifra-destacada whitespace-nowrap">{importe(c.total)}</p>
+				<p className="m-0 texto-cifra-destacada whitespace-nowrap">{importe(falta(c))}</p>
 			</div>
 			<p className="m-0 flex flex-wrap items-center gap-2 text-(length:--texto-pequeno) text-texto-secundario">
 				{conEstado && c.status && <Insignia tono="info">{ESTADO_CUENTA[c.status] ?? c.status}</Insignia>}
@@ -476,9 +480,9 @@ export function CajaPanel() {
 					estado={cuentas.estado}
 					alReintentar={recargarCuentas}
 					rotulo="Por cobrar"
-					valor={importe(porCobrar.reduce((a, c) => a + (Number(c.total) || 0), 0))}
-					calculo={suma("por cobrar = suma del total de cada cuenta entregada sin cobrar", porCobrar, (c) => `Cuenta ${folio(c.id)} · ${c.table}`, (c) => Number(c.total) || 0, { filtros: { estatus: "entregada" } })}
-					valorCalculo={porCobrar.reduce((a, c) => a + (Number(c.total) || 0), 0)}
+					valor={importe(porCobrar.reduce((a, c) => a + falta(c), 0))}
+					calculo={suma("por cobrar = suma de lo que falta por cobrar de cada cuenta entregada", porCobrar, (c) => `Cuenta ${folio(c.id)} · ${c.table}`, falta, { filtros: { estatus: "entregada" } })}
+					valorCalculo={porCobrar.reduce((a, c) => a + falta(c), 0)}
 					detalle={contar(porCobrar.length, "cuenta entregada", "cuentas entregadas")}
 					className={INDICADOR_PROTAGONISTA}
 				/>
