@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Boton } from "@/components/ui/Boton";
 import { cn } from "@/lib/utils";
 
+const MINIMO_PARA_FLECHAS = 5;
+
 /**
- * Lista horizontal de tarjetas (platillos de la landing). Si caben todas, se ve como una rejilla y
- * no hay flechas; si no caben, aparecen las flechas para recorrerla (y se puede deslizar con el
- * dedo). Cada `<li>` trae su ancho (`basis-…`) según cuántos caben por pantalla.
+ * Lista horizontal de tarjetas (platillos de la landing). Las flechas solo aparecen con 5 tarjetas o
+ * más (`MINIMO_PARA_FLECHAS`) y si no caben todas en pantalla; con 4 o menos nunca se muestran,
+ * aunque en móvil se sigue pudiendo deslizar con el dedo. Cada `<li>` trae su ancho (`basis-…`)
+ * según cuántos caben por pantalla.
  */
 export function Carrusel({ etiqueta, children, dataPrueba }: { etiqueta: string; children: ReactNode; dataPrueba?: string }) {
 	const lista = useRef<HTMLUListElement>(null);
+	const hayFlechas = Children.toArray(children).length >= MINIMO_PARA_FLECHAS;
 	const [estado, setEstado] = useState({ desborda: false, alInicio: true, alFinal: true });
 
 	useEffect(() => {
@@ -51,7 +55,7 @@ export function Carrusel({ etiqueta, children, dataPrueba }: { etiqueta: string;
 			>
 				{children}
 			</ul>
-			{estado.desborda && (
+			{hayFlechas && estado.desborda && (
 				<>
 					<Boton variante="secundario" soloIcono icono={<ChevronLeft />} deshabilitado={estado.alInicio} onClick={() => mover(-1)} className={cn(flecha, "left-2")}>
 						{`Anteriores de ${etiqueta}`}

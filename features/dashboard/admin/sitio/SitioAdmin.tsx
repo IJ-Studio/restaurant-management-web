@@ -312,14 +312,13 @@ export function SitioAdmin() {
 					))
 				)}
 			</BloquePanel>
-			<BloquePanel titulo="Color y contacto">
-				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-3">
-					<Campo etiqueta="Color mientras carga la foto" type="color" value={f.colorRespaldo} onChange={(e) => setF({ ...f, colorRespaldo: e.target.value })} ayuda="Se ve si la foto tarda o no carga." />
+			<BloquePanel titulo="Contacto">
+				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
 					<Campo etiqueta="Teléfono" type="tel" value={f.telefono ?? ""} onChange={(e) => setF({ ...f, telefono: e.target.value })} maxLength={20} ayuda="Con lada, p. ej. +52 771 702 8172." />
 					<Campo etiqueta="WhatsApp" opcional type="tel" value={f.whatsapp ?? ""} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} maxLength={20} ayuda="El número que atiende WhatsApp." />
 					<Campo
 						etiqueta="Dirección"
-						className="sm:col-span-3"
+						className="sm:col-span-2"
 						value={f.direccion ?? ""}
 						onChange={(e) => setF({ ...f, direccion: e.target.value })}
 						maxLength={200}
