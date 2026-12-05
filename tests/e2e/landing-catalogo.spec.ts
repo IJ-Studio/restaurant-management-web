@@ -81,6 +81,29 @@ test.describe("secciones de la landing en el catálogo", () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
 	});
 
+	test("Menú: en pantallas chicas las flechas funcionan con un clic real y siempre tienen fondo opaco", async ({ page }) => {
+		// Regresión: al pulsar, el botón aplicaba translate-y-px y la flecha (centrada con translate) saltaba bajo el cursor: el clic se perdía.
+		for (const ancho of [768, 390]) {
+			await page.setViewportSize({ width: ancho, height: 900 });
+			await abrir(page);
+			const demo = prueba(page, "demo-menu-carrusel");
+			await demo.scrollIntoViewIfNeeded();
+			const lista = demo.locator('[data-prueba="platos-menu"]');
+			const siguiente = demo.getByRole("button", { name: "Siguientes de Platos de la casa" });
+			const anterior = demo.getByRole("button", { name: "Anteriores de Platos de la casa" });
+			await expect(siguiente).toBeVisible();
+			for (const flecha of [siguiente, anterior]) {
+				await expect(flecha).toHaveCSS("opacity", "1");
+				expect(await flecha.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)$|transparent/);
+			}
+			const caja = (await siguiente.boundingBox())!;
+			await page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height / 2);
+			await expect.poll(() => lista.evaluate((e) => e.scrollLeft)).toBeGreaterThan(50);
+			await expect(anterior).not.toHaveAttribute("aria-disabled", "true");
+			expect(page.url()).not.toContain("/menu/producto");
+		}
+	});
+
 	test("Promociones: vigentes con insignia, precio y vigencia; sin emoji; enlace a /promociones", async ({ page }) => {
 		await abrir(page);
 		const demo = prueba(page, "demo-promociones");
