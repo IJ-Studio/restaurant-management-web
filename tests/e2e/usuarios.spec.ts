@@ -129,3 +129,28 @@ test("solo el personal: pide soloPersonal, no muestra clientes ni los ofrece com
 	await expect(dialogo.getByLabel("Rol").locator("option", { hasText: "Cliente" })).toHaveCount(0);
 	await contexto.close();
 });
+
+test("la nómina vive en una pestaña de Usuarios; las rutas antiguas llevan a ella", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	const main = page.locator("main");
+	await main.getByRole("tab", { name: "Nómina" }).click();
+	await expect(page).toHaveURL(/\/dashboard\/admin\/users\?vista=nomina$/);
+	await expect(main.getByText("Laura Méndez")).toHaveCount(0);
+	for (const ruta of ["/dashboard/admin/payroll", "/dashboard/admin?panel=nomina"]) {
+		await page.goto(ruta);
+		await expect(page, ruta).toHaveURL(/\/dashboard\/admin\/users\?vista=nomina$/);
+		await expect(main.getByRole("tab", { name: "Nómina" })).toHaveAttribute("aria-selected", "true");
+	}
+	await page.goto("/dashboard/admin");
+	await expect(main.getByRole("tab", { name: "Nómina" })).toHaveCount(0);
+	await contexto.close();
+});
+
+test("QR de la app de Android: lleva a su ficha de Google Play", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	await page.locator("main").getByRole("button", { name: "App de Android" }).filter({ visible: true }).first().click();
+	const dialogo = page.getByRole("dialog", { name: "App de Android" });
+	await expect(dialogo.getByRole("img", { name: "Código QR para descargar la app de Android" })).toBeVisible();
+	await expect(dialogo.getByRole("link", { name: "Abrir en Google Play" })).toHaveAttribute("href", "https://play.google.com/store/apps/details?id=quijote.mobile");
+	await contexto.close();
+});

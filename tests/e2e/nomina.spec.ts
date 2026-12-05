@@ -61,7 +61,7 @@ async function abrir(browser: Browser, opciones: { ancho?: number; falla?: "get"
 			return json({});
 		},
 	);
-	await page.goto("/dashboard/admin?panel=nomina", { waitUntil: "load" });
+	await page.goto("/dashboard/admin/users?vista=nomina", { waitUntil: "load" });
 	return { contexto, page, pedidos };
 }
 

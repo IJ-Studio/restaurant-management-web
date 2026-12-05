@@ -2,7 +2,7 @@
  * Navegación del administrador (PLAN-AMPLIACION D-27, D-29 y D-30).
  *
  * - D-30: sin «Sistema» (predicción, base de datos, configuración y «acerca de»).
- * - D-27: Reportes, Nómina y Caja y propinas son paneles del Inicio, no entradas propias.
+ * - D-27: Reportes y Caja y propinas son paneles del Inicio; la Nómina, una pestaña de «Personal».
  * - D-29: las entradas con hijos no se pliegan; sus hijos se ven siempre.
  *
  * Solo datos: la barra lateral y la navegación móvil los pintan con `NavegacionPanel`.
@@ -36,7 +36,7 @@ export const ADMIN_NAV_SECTIONS: SidebarSection[] = [
 					{ key: "proveedores", label: "Proveedores", icon: icono(Truck), href: "/dashboard/admin/inventory/suppliers" },
 				],
 			},
-			{ key: "personal", label: "Personal", icon: icono(Users), href: "/dashboard/admin/users" },
+			{ key: "personal", label: "Personal y nómina", icon: icono(Users), href: "/dashboard/admin/users" },
 			{ key: "facturas", label: "Facturas", icon: icono(FileText), href: "/dashboard/admin/finance/invoices" },
 			{ key: "sitio", label: "Sitio web", icon: icono(Globe), href: "/dashboard/admin/sitio" },
 		],

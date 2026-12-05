@@ -17,7 +17,7 @@ test("admin: inicio, caja, nómina, carta, inventario, proveedores, mesas, reser
 	const rutas = [
 		"/dashboard/admin",
 		"/dashboard/admin?panel=caja",
-		"/dashboard/admin?panel=nomina",
+		"/dashboard/admin/users?vista=nomina",
 		"/dashboard/admin/menu",
 		"/dashboard/admin/inventory",
 		"/dashboard/admin/inventory/suppliers",

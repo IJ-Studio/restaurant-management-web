@@ -17,6 +17,9 @@ import { Insignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { CREATABLE_ROLES, ROLE_LABELS, ROLES } from "@/config/roles.config";
+import { Pestanas } from "@/components/ui/Pestanas";
+import { Nomina } from "@/features/dashboard/admin/nomina/Nomina";
+import { QrApp } from "./QrApp";
 import { api } from "@/lib/api";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { esquemaUsuarioEdicion, esquemaUsuarioNuevo } from "@/lib/validacion/formularios";
@@ -138,7 +141,11 @@ function DialogoUsuario({ usuario, disparador, alGuardar }: { usuario?: Usuario;
 	);
 }
 
-export function UsuariosAdmin() {
+const VISTAS = ["personal", "nomina"] as const;
+
+export function UsuariosAdmin({ vista: vistaPedida }: { vista?: string } = {}) {
+	const vistaInicial = VISTAS.find((v) => v === vistaPedida) ?? "personal";
+	const [vista, setVista] = useState<string>(vistaInicial);
 	const [usuarios, setUsuarios] = useState<Usuario[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
 	const [busqueda, setBusqueda] = useState("");
@@ -234,62 +241,85 @@ export function UsuariosAdmin() {
 	return (
 		<PlantillaPanel
 				titulo="Usuarios"
-				descripcion="Quién entra al sistema y con qué rol."
-				acciones={<DialogoUsuario alGuardar={guardar} disparador={<Boton icono={<UserPlus />}>Usuario nuevo</Boton>} />}
+				descripcion="Quién entra al sistema, con qué rol, y su nómina."
+				acciones={
+					<>
+						<QrApp />
+						<DialogoUsuario alGuardar={guardar} disparador={<Boton icono={<UserPlus />}>Usuario nuevo</Boton>} />
+					</>
+				}
 		>
 
-			<div className={REJILLA_INDICADORES}>
-				<Indicador {...indicador} rotulo="Personal activo" calculo={conteo("personal activo = cuentas del personal activas", usuarios.filter((u) => u.isActive), (u) => `${u.name} ${u.lastname}`, (u) => `rol ${u.roleId}`)} valorCalculo={usuarios.filter((u) => u.isActive).length} valor={entero.format(usuarios.filter((u) => u.isActive).length)} detalle="Administración, caja, sala y cocina" className={INDICADOR_PROTAGONISTA} />
-				<Indicador {...indicador} rotulo="Usuarios" calculo={conteo("usuarios = cuentas del personal", usuarios, (u) => `${u.name} ${u.lastname}`, (u) => (u.isActive ? "activo" : "inactivo"))} valorCalculo={usuarios.length} valor={entero.format(usuarios.length)} />
-				<Indicador {...indicador} rotulo="Inactivos" calculo={conteo("inactivos = cuentas desactivadas", usuarios.filter((u) => !u.isActive), (u) => `${u.name} ${u.lastname}`, () => "inactivo")} valorCalculo={usuarios.filter((u) => !u.isActive).length} valor={entero.format(usuarios.filter((u) => !u.isActive).length)} />
-			</div>
+			<Pestanas
+				etiqueta="Usuarios y nómina"
+				parametroUrl="vista"
+				valorInicial={vistaInicial}
+				alCambiar={setVista}
+				pestanas={[
+					{
+						valor: "personal",
+						titulo: "Personal",
+						contenido: vista === "personal" && (
+								<>
+								<div className={REJILLA_INDICADORES}>
+									<Indicador {...indicador} rotulo="Personal activo" calculo={conteo("personal activo = cuentas del personal activas", usuarios.filter((u) => u.isActive), (u) => `${u.name} ${u.lastname}`, (u) => `rol ${u.roleId}`)} valorCalculo={usuarios.filter((u) => u.isActive).length} valor={entero.format(usuarios.filter((u) => u.isActive).length)} detalle="Administración, caja, sala y cocina" className={INDICADOR_PROTAGONISTA} />
+									<Indicador {...indicador} rotulo="Usuarios" calculo={conteo("usuarios = cuentas del personal", usuarios, (u) => `${u.name} ${u.lastname}`, (u) => (u.isActive ? "activo" : "inactivo"))} valorCalculo={usuarios.length} valor={entero.format(usuarios.length)} />
+									<Indicador {...indicador} rotulo="Inactivos" calculo={conteo("inactivos = cuentas desactivadas", usuarios.filter((u) => !u.isActive), (u) => `${u.name} ${u.lastname}`, () => "inactivo")} valorCalculo={usuarios.filter((u) => !u.isActive).length} valor={entero.format(usuarios.filter((u) => !u.isActive).length)} />
+								</div>
 
-			<BloquePanel
-				titulo="Todos los usuarios"
-				acciones={
-					<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
-						<Buscador etiqueta="Buscar por nombre o correo" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o correo" />
-						<Selector etiqueta="Rol" opciones={[{ valor: "todos", texto: "Todos" }, ...Object.entries(ROLE_LABELS).filter(([valor]) => Number(valor) !== ROLES.CLIENTE).map(([valor, texto]) => ({ valor, texto }))]} value={rol} onChange={(e) => setRol(e.target.value)} />
-						<Selector
-							etiqueta="Estado"
-							opciones={[
-								{ valor: "todos", texto: "Todos" },
-								{ valor: "activos", texto: "Activos" },
-								{ valor: "inactivos", texto: "Inactivos" },
-							]}
-							value={activo}
-							onChange={(e) => setActivo(e.target.value)}
-						/>
-					</div>
-				}
-			>
-				<Tabla
-					leyenda="Usuarios"
-					columnas={columnas}
-					filas={filtrados}
-					claveFila={(u) => u.id}
-					estado={estado === "cargando" ? "cargando" : "listo"}
-					error={estado === "error" ? <EstadoError titulo="No pudimos traer los usuarios" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
-					tituloAcciones="Acciones"
-					acciones={(u) => (
-						<>
-							<Boton variante="fantasma" tamano="compacto" aria-label={u.isActive ? `Desactivar a ${nombreDe(u)}` : `Activar a ${nombreDe(u)}`} onClick={() => alternar(u)}>
-								{u.isActive ? "Desactivar" : "Activar"}
-							</Boton>
-							<DialogoUsuario
-								usuario={u}
-								alGuardar={guardar}
-								disparador={
-									<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
-										{`Editar a ${nombreDe(u)}`}
-									</Boton>
-								}
-							/>
-						</>
-					)}
-					vacio={<EstadoVacio icono={<Users />} titulo="Nadie coincide" descripcion="Prueba con otra búsqueda o quita los filtros." />}
-				/>
-			</BloquePanel>
+								<BloquePanel
+									titulo="Todos los usuarios"
+									acciones={
+										<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+											<Buscador etiqueta="Buscar por nombre o correo" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o correo" />
+											<Selector etiqueta="Rol" opciones={[{ valor: "todos", texto: "Todos" }, ...Object.entries(ROLE_LABELS).filter(([valor]) => Number(valor) !== ROLES.CLIENTE).map(([valor, texto]) => ({ valor, texto }))]} value={rol} onChange={(e) => setRol(e.target.value)} />
+											<Selector
+												etiqueta="Estado"
+												opciones={[
+													{ valor: "todos", texto: "Todos" },
+													{ valor: "activos", texto: "Activos" },
+													{ valor: "inactivos", texto: "Inactivos" },
+												]}
+												value={activo}
+												onChange={(e) => setActivo(e.target.value)}
+											/>
+										</div>
+									}
+								>
+									<Tabla
+										leyenda="Usuarios"
+										columnas={columnas}
+										filas={filtrados}
+										claveFila={(u) => u.id}
+										estado={estado === "cargando" ? "cargando" : "listo"}
+										error={estado === "error" ? <EstadoError titulo="No pudimos traer los usuarios" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
+										tituloAcciones="Acciones"
+										acciones={(u) => (
+											<>
+												<Boton variante="fantasma" tamano="compacto" aria-label={u.isActive ? `Desactivar a ${nombreDe(u)}` : `Activar a ${nombreDe(u)}`} onClick={() => alternar(u)}>
+													{u.isActive ? "Desactivar" : "Activar"}
+												</Boton>
+												<DialogoUsuario
+													usuario={u}
+													alGuardar={guardar}
+													disparador={
+														<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
+															{`Editar a ${nombreDe(u)}`}
+														</Boton>
+													}
+												/>
+											</>
+										)}
+										vacio={<EstadoVacio icono={<Users />} titulo="Nadie coincide" descripcion="Prueba con otra búsqueda o quita los filtros." />}
+									/>
+								</BloquePanel>
+								</>
+						),
+					},
+					// Solo pide la nómina cuando se abre su pestaña.
+					{ valor: "nomina", titulo: "Nómina", contenido: vista === "nomina" ? <Nomina /> : null },
+				]}
+			/>
 			{dialogo}
 		</PlantillaPanel>
 	);

@@ -5,7 +5,7 @@ import { entrar } from "./sesion";
 test("el admin registra una resta con justificación, la ve en el historial y la corrige", async ({ page }) => {
 	const marca = `Prueba ${Date.now()}`;
 	await entrar(page, "admin");
-	await page.goto("/dashboard/admin?panel=nomina", { waitUntil: "networkidle" });
+	await page.goto("/dashboard/admin/users?vista=nomina", { waitUntil: "networkidle" });
 	const main = page.locator("main");
 	const boton = main.getByRole("button", { name: /^Sumar o restar a / }).filter({ visible: true }).first();
 	await boton.click();
