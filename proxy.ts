@@ -77,6 +77,14 @@ function denegar(estado: 401 | 403): NextResponse {
   );
 }
 
+/** Entrar y registrarse: con una sesión válida se redirige a su inicio. */
+const PAGINAS_DE_ACCESO = ["/login", "/register"];
+
+/** Inicio de cada rol: el personal, su panel; el comensal, el sitio. */
+function inicioDe(roleId: number): string {
+  return roleId === ROLES.CLIENTE ? "/" : (ROLE_ROUTES[roleId]?.[0] ?? "/");
+}
+
 /** Páginas del comensal que exigen sesión (PLAN 2.10). */
 const PAGINAS_CON_SESION = ["/profile", "/menu/pedido"];
 
@@ -103,9 +111,26 @@ async function decidir(request: NextRequest, continuar: () => NextResponse): Pro
     return continuar();
   }
 
+  // ── Con sesión, entrar o registrarse no tiene sentido: cada quien a su sitio ──
+  if (PAGINAS_DE_ACCESO.some((ruta) => pathname === ruta || pathname.startsWith(ruta + "/"))) {
+    const sesion = await getSessionFromRequest(request);
+    if (sesion) {
+      const inicio = inicioDe(sesion.roleId);
+      // Un enlace directo a su propio panel se respeta; cualquier otro destino, a su inicio.
+      const pedido = request.nextUrl.searchParams.get("callbackUrl") ?? "";
+      const destino = inicio !== "/" && (pedido === inicio || pedido.startsWith(inicio + "/")) ? pedido : inicio;
+      return NextResponse.redirect(new URL(destino, request.url));
+    }
+    return continuar();
+  }
+
   // ── Páginas del comensal con datos propios: exigen sesión (PLAN 2.10) ────────
   if (PAGINAS_CON_SESION.some((ruta) => pathname === ruta || pathname.startsWith(ruta + "/"))) {
-    return (await getSessionFromRequest(request)) ? continuar() : aLogin(request);
+    const sesion = await getSessionFromRequest(request);
+    if (!sesion) return aLogin(request);
+    // «Tu cuenta» es del comensal: el personal tiene su panel.
+    if (pathname.startsWith("/profile") && sesion.roleId !== ROLES.CLIENTE) return NextResponse.redirect(new URL(inicioDe(sesion.roleId), request.url));
+    return continuar();
   }
 
   // Permitir rutas públicas directamente
