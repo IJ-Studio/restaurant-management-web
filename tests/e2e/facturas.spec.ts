@@ -196,3 +196,33 @@ test("descargar el PDF y el XML de una factura, con la sesión del administrador
 	expect(descargas).toEqual(["/facturas/f-1/archivo?tipo=pdf con sesión", "/facturas/f-1/archivo?tipo=xml con sesión"]);
 	await contexto.close();
 });
+
+test("cancelar con motivo 02 devuelve la solicitud a la bandeja sin recargar la página", async ({ browser }) => {
+	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: 1440, height: 900 } });
+	const page = await contexto.newPage();
+	let cancelada = false;
+	await page.route(
+		(u) => u.origin === "http://localhost:3100" && (u.pathname.startsWith("/facturas") || u.pathname.startsWith("/solicitudes-factura")),
+		async (r) => {
+			const url = new URL(r.request().url());
+			const json = (cuerpo: unknown, status = 200) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(cuerpo) });
+			if (url.pathname.startsWith("/solicitudes-factura")) return json(cancelada ? [solicitud(1)] : []);
+			if (r.request().method() === "POST") {
+				cancelada = true;
+				return json({ id: "f-1", estatus: "cancelada", cancelacion: "accepted", solicitudReabierta: true }, 201);
+			}
+			return json({ facturas: [factura(1, cancelada ? { estatus: "cancelada" } : {})], pagina: 1, haySiguiente: false });
+		},
+	);
+	await page.goto("/dashboard/admin/finance/invoices", { waitUntil: "load" });
+	const main = page.locator("main");
+	await expect(main.getByText("Sin solicitudes pendientes")).toBeVisible();
+	await main.getByRole("button", { name: "Cancelar la factura A-1" }).click();
+	const dialogo = page.getByRole("dialog", { name: "Cancelar la factura A-1" });
+	await dialogo.getByLabel("Motivo").selectOption("02");
+	await dialogo.getByRole("button", { name: "Cancelar factura" }).click();
+	await expect(dialogo).toBeHidden();
+	await expect(main.getByText("Sin solicitudes pendientes")).toHaveCount(0);
+	await expect(main.getByRole("button", { name: /^Emitir la factura de / }).first()).toBeVisible();
+	await contexto.close();
+});

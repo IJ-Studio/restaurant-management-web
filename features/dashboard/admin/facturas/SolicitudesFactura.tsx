@@ -100,7 +100,8 @@ function DialogoRechazo({ solicitud, alRechazar }: { solicitud: Solicitud; alRec
 }
 
 /** Bandeja del administrador: solicitudes de factura pendientes, las más antiguas primero. */
-export function SolicitudesFactura({ alEmitir }: { alEmitir: () => void }) {
+/** `version` cambia cuando algo de fuera devuelve una solicitud a la cola (cancelar con motivo 02). */
+export function SolicitudesFactura({ alEmitir, version = 0 }: { alEmitir: () => void; version?: number }) {
 	const { notificar } = useNotificaciones();
 	const [filas, setFilas] = useState<Solicitud[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "listo" | "error">("cargando");
@@ -118,9 +119,9 @@ export function SolicitudesFactura({ alEmitir }: { alEmitir: () => void }) {
 	}, []);
 
 	useEffect(() => {
-		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial y al volver una solicitud a la cola
 		void cargar();
-	}, [cargar]);
+	}, [cargar, version]);
 
 	async function emitir(s: Solicitud) {
 		setEmitiendo(s.id);
