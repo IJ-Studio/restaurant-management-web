@@ -51,12 +51,12 @@ const MOTIVOS_CANCELACION = [
 	{ valor: "03", texto: "03 · La operación no se llevó a cabo (reembolso)" },
 ];
 
-/** PDF y XML timbrados, directo de Facturapi (`GET /facturas/:id/descargar`). */
+/** PDF y XML timbrados, directo de Facturapi (`GET /facturas/:id/archivo`). */
 function Descargas({ factura }: { factura: Factura }) {
 	const { notificar } = useNotificaciones();
 	const nombre = [factura.serie, factura.folio].filter(Boolean).join("-") || factura.id.slice(0, 8);
 	const bajar = (tipo: "pdf" | "xml") =>
-		descargarPanel(`/facturas/${factura.id}/descargar?tipo=${tipo}`, `factura-${nombre}.${tipo}`).catch((e: unknown) => {
+		descargarPanel(`/facturas/${factura.id}/archivo?tipo=${tipo}`, `factura-${nombre}.${tipo}`).catch((e: unknown) => {
 			registrarError(e, "facturas: descargar");
 			notificar({ tono: "error", titulo: `No se pudo descargar el ${tipo.toUpperCase()}`, descripcion: "Vuelve a intentarlo en un momento." });
 		});

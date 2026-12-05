@@ -179,7 +179,7 @@ test("descargar el PDF y el XML de una factura, con la sesión del administrador
 		async (r) => {
 			const url = new URL(r.request().url());
 			if (url.pathname.startsWith("/solicitudes-factura")) return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
-			if (url.pathname.endsWith("/descargar")) {
+			if (url.pathname.endsWith("/archivo")) {
 				descargas.push(`${url.pathname}${url.search} ${r.request().headers()["authorization"] ? "con sesión" : "sin sesión"}`);
 				const pdf = url.searchParams.get("tipo") === "pdf";
 				return r.fulfill({ status: 200, contentType: pdf ? "application/pdf" : "application/xml", body: pdf ? "%PDF-1.4" : "<cfdi/>" });
@@ -193,6 +193,6 @@ test("descargar el PDF y el XML de una factura, con la sesión del administrador
 	expect(pdf.suggestedFilename()).toBe("factura-A-1.pdf");
 	const [xml] = await Promise.all([page.waitForEvent("download"), main.getByRole("button", { name: "Descargar el XML de la factura A-1" }).click()]);
 	expect(xml.suggestedFilename()).toBe("factura-A-1.xml");
-	expect(descargas).toEqual(["/facturas/f-1/descargar?tipo=pdf con sesión", "/facturas/f-1/descargar?tipo=xml con sesión"]);
+	expect(descargas).toEqual(["/facturas/f-1/archivo?tipo=pdf con sesión", "/facturas/f-1/archivo?tipo=xml con sesión"]);
 	await contexto.close();
 });
