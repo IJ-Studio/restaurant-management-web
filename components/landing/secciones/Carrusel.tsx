@@ -26,8 +26,11 @@ export function Carrusel({ etiqueta, children, dataPrueba }: { etiqueta: string;
 				alFinal: ul.scrollLeft + ul.clientWidth >= ul.scrollWidth - 1,
 			});
 		medir();
+		// Se mide al cambiar el tamaño del contenedor y también el de cada tarjeta (fuentes o fotos que
+		// cargan después), para que las flechas no se queden con una medida vieja.
 		const ro = new ResizeObserver(medir);
 		ro.observe(ul);
+		for (const hijo of Array.from(ul.children)) ro.observe(hijo);
 		ul.addEventListener("scroll", medir, { passive: true });
 		return () => {
 			ro.disconnect();
@@ -42,10 +45,12 @@ export function Carrusel({ etiqueta, children, dataPrueba }: { etiqueta: string;
 		ul.scrollBy({ left: sentido * ul.clientWidth, behavior: reducido ? "auto" : "smooth" });
 	};
 
-	// Fondo opaco siempre: el botón deshabilitado atenúa con `opacity`, lo que dejaba el círculo transparente;
-	// aquí se anula y el estado deshabilitado se marca solo con el color del borde y del icono.
+	// Van a la altura de la foto (no tapan el título). Se centran con margen negativo (la mitad de min-h-11) y no
+	// con `translate`: el botón al pulsar aplica `translate-y-px` y lo pisaba, la flecha saltaba ~23 px bajo el
+	// cursor y el clic se perdía. Fondo opaco siempre: deshabilitado atenúa con `opacity` (círculo transparente);
+	// aquí se anula y ese estado se marca solo con el color del borde y del icono.
 	const flecha =
-		"absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-superficie-elevada! shadow-flotante aria-disabled:opacity-100 aria-disabled:border-borde-sutil aria-disabled:text-texto-tenue";
+		"absolute top-[33%] z-10 -mt-[1.375rem] rounded-full bg-superficie-elevada! shadow-[0_2px_6px_rgb(0_0_0/0.3)] aria-disabled:opacity-100 aria-disabled:border-borde-sutil aria-disabled:text-texto-tenue";
 	return (
 		<div className="relative">
 			<ul
