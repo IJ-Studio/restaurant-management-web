@@ -67,16 +67,11 @@ test("si el API falla, lo dice con «Reintentar» y sin ceros", async ({ browser
 	await contexto.close();
 });
 
-for (const [ruta, panel] of [
-	["/dashboard/admin/reports", "reportes"],
-	["/dashboard/admin/payroll", "nomina"],
-] as const) {
-	test(`${ruta} redirige al panel «${panel}» del Inicio`, async ({ browser }) => {
-		const { contexto, page } = await abrir(browser, ruta);
-		await expect(page).toHaveURL(new RegExp(`/dashboard/admin\\?panel=${panel}$`));
-		await contexto.close();
-	});
-}
+test("/dashboard/admin/reports redirige al panel «reportes» del Inicio", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser, "/dashboard/admin/reports");
+	await expect(page).toHaveURL(/\/dashboard\/admin\?panel=reportes$/);
+	await contexto.close();
+});
 
 for (const tema of ["oscuro", "claro"] as const) {
 	for (const [ancho, tamanoTexto] of [

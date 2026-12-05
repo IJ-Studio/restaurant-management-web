@@ -10,4 +10,6 @@
 export const APP_OPERACIONES = {
 	/** Ruta pública de la imagen del QR, bajo `public/`. Vacía: el bloque no aparece. */
 	rutaImagenQr: "",
+	/** Ficha de la app de Android en Google Play (paquete `quijote.mobile`): el QR de Usuarios la genera. */
+	enlaceAndroid: "https://play.google.com/store/apps/details?id=quijote.mobile",
 } as const;

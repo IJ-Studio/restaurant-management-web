@@ -17,6 +17,7 @@ import type { RootState } from "@/store/index";
 import { ENLACES_CABECERA } from "./enlaces";
 import { instalar } from "@/lib/pwa/instalacion";
 import { useInstalacion } from "@/lib/pwa/useInstalacion";
+import { AVISO_SIN_CONEXION } from "@/components/pwa/InstallPrompt";
 
 /**
  * Islas de cliente de `CabeceraSitio` (D-09): la sombra al desplazar, la sección activa, la
@@ -206,7 +207,7 @@ export function MenuCuentaConSesion({ usuario }: { usuario?: UsuarioCabecera | n
 	return <MenuCuenta usuario={useUsuarioCabecera(usuario)} alCerrarSesion={cerrarSesion} />;
 }
 
-/** «Instalar la app» del menú lateral: sigue aquí cuando el aviso flotante ya se ocultó. */
+/** «Instalar el sitio como app» del menú lateral: sigue aquí cuando el aviso flotante ya se ocultó. */
 function OpcionInstalar() {
 	const modo = useInstalacion();
 	if (modo === "ios")
@@ -214,7 +215,7 @@ function OpcionInstalar() {
 			<p className="m-0 flex min-h-11 items-center gap-3 text-(length:--texto-pequeno) text-texto-secundario [&_svg]:size-5 [&_svg]:stroke-[1.5]">
 				<Download aria-hidden="true" />
 				<span>
-					Para instalar la app: <Share className="inline size-4 align-text-bottom" aria-label="Compartir" /> y «Agregar a inicio».
+					Para instalar el sitio como app: <Share className="inline size-4 align-text-bottom" aria-label="Compartir" /> y «Agregar a inicio». {AVISO_SIN_CONEXION}
 				</span>
 			</p>
 		);
@@ -226,7 +227,10 @@ function OpcionInstalar() {
 			className="flex min-h-11 items-center gap-3 text-start text-texto-principal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco [&_svg]:size-5 [&_svg]:stroke-[1.5]"
 		>
 			<Download aria-hidden="true" />
-			Instalar la app
+			<span className="flex flex-col">
+				Instalar el sitio como app
+				<span className="text-(length:--texto-pequeno) text-texto-secundario">{AVISO_SIN_CONEXION}</span>
+			</span>
 		</button>
 	);
 }
