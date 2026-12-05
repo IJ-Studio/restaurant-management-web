@@ -208,6 +208,7 @@ for (const ancho of [360, 1440]) {
 		const seccion = page.locator("section#reservas");
 		await expect(seccion.locator("svg").first()).toBeVisible(); // el sello
 		await expect(seccion.getByText(/Lunes a Domingo/)).toBeVisible();
+		await expect(seccion.getByRole("link", { name: "Ver mis reservas" })).toHaveAttribute("href", "/reservations/mias");
 		const abrirReserva = seccion.getByRole("button", { name: "Reservar mesa" });
 		await abrirReserva.click();
 		const panel = page.getByRole("dialog", { name: "Reservar mesa" });

@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
-import { CircleUserRound, Download, LogIn, LogOut, Menu, Share, UserRound } from "lucide-react";
+import { Bike, CalendarCheck, CircleUserRound, Download, LogIn, LogOut, Menu, Share, UserRound, UtensilsCrossed } from "lucide-react";
 import { rutaPublica } from "@/config/navegacion-publica";
 import { cn } from "@/lib/utils";
 import { Boton } from "@/components/ui/Boton";
@@ -127,6 +127,16 @@ export interface UsuarioCabecera {
 	personal?: boolean;
 }
 
+/**
+ * Accesos del comensal a lo suyo, siempre a mano desde la cuenta (no solo tras reservar o pedir):
+ * sus reservas y sus pedidos en mesa o a domicilio. El personal no los tiene: su sitio es el panel.
+ */
+const ENLACES_COMENSAL = [
+	{ href: "/reservations/mias", texto: "Mis reservas", icono: <CalendarCheck aria-hidden="true" />, prueba: "cuenta-mis-reservas" },
+	{ href: "/menu/pedido?tab=mesa", texto: "Pedidos en mesa", icono: <UtensilsCrossed aria-hidden="true" />, prueba: "cuenta-pedidos-mesa" },
+	{ href: "/menu/pedido?tab=domicilio", texto: "Pedidos a domicilio", icono: <Bike aria-hidden="true" />, prueba: "cuenta-pedidos-domicilio" },
+] as const;
+
 /** A dónde lleva «Tu cuenta»: `/dashboard` reparte al personal a su panel por rol. */
 const destinoCuenta = (u: UsuarioCabecera) => (u.personal ? { href: "/dashboard", texto: "Ir a mi panel" } : { href: "/profile", texto: "Tu cuenta" });
 
@@ -145,7 +155,7 @@ function useUsuarioCabecera(usuario: UsuarioCabecera | null | undefined): Usuari
 
 /**
  * Cuenta del comensal. Sin sesión, un enlace a «Iniciar sesión». Con sesión, un menú con su
- * nombre, «Tu cuenta» y «Cerrar sesión». El cierre llega como `alCerrarSesion`: la
+ * nombre, «Tu cuenta», sus reservas y pedidos (comensal) y «Cerrar sesión». El cierre llega como `alCerrarSesion`: la
  * implementación única es del paso 2.14 (`lib/sesion/cerrar-sesion.ts`); sin ella, no se ofrece.
  */
 export function MenuCuenta({ usuario, alCerrarSesion }: { usuario: UsuarioCabecera | null; alCerrarSesion?: () => void | Promise<unknown> }) {
@@ -184,6 +194,18 @@ export function MenuCuenta({ usuario, alCerrarSesion }: { usuario: UsuarioCabece
 						<UserRound aria-hidden="true" />
 						{destinoCuenta(usuario).texto}
 					</Link>
+					{!usuario.personal &&
+						ENLACES_COMENSAL.map((e) => (
+							<Link
+								key={e.href}
+								href={e.href}
+								data-prueba={e.prueba}
+								className="flex min-h-11 items-center gap-3 rounded-control px-3 no-underline al-pasar:bg-superficie-cafe focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foco [&_svg]:size-5 [&_svg]:stroke-[1.5]"
+							>
+								{e.icono}
+								{e.texto}
+							</Link>
+						))}
 					{alCerrarSesion && (
 						<button
 							type="button"
@@ -282,6 +304,15 @@ export function MenuMovil({ usuario: recibido, pie }: { usuario?: UsuarioCabecer
 								{destinoCuenta(usuario).texto}
 							</Link>
 						</CerrarDialogo>
+						{!usuario.personal &&
+							ENLACES_COMENSAL.map((e) => (
+								<CerrarDialogo asChild key={e.href}>
+									<Link href={e.href} data-prueba={`movil-${e.prueba}`} className="flex min-h-11 items-center gap-3 text-texto-principal no-underline [&_svg]:size-5 [&_svg]:stroke-[1.5]">
+										{e.icono}
+										{e.texto}
+									</Link>
+								</CerrarDialogo>
+							))}
 						{/* NP-42: el cierre de sesión único (PLAN 2.14) también desde el menú móvil. */}
 						<CerrarDialogo asChild>
 							<button

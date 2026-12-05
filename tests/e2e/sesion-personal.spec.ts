@@ -39,6 +39,7 @@ test("personal: en el sitio público, la cuenta ofrece «Ir a mi panel» en luga
 	const menu = page.getByRole("dialog", { name: "Tu cuenta" });
 	await expect(menu.getByRole("link", { name: "Ir a mi panel" })).toHaveAttribute("href", "/dashboard");
 	await expect(menu.getByRole("link", { name: "Tu cuenta" })).toHaveCount(0);
+	await expect(menu.getByRole("link", { name: "Mis reservas" })).toHaveCount(0); // el personal no tiene reservas de comensal
 	await contexto.close();
 });
 
