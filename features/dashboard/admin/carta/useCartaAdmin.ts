@@ -13,6 +13,7 @@ import { presentarCarta } from "@/lib/formato/caja";
  * el API, sin copia en el navegador:
  * - carga: `GET /platillos/export.json` (todos los campos) y los nombres de las categorías de
  *   `GET /menu/categories/with-products`;
+ * - foto de cada categoría: `PATCH /platillos/categorias/:id` con `imagen_url` (o `null` para quitarla);
  * - alta `POST /platillos`, edición `PATCH /platillos/:id`, agotar u ofrecer `PATCH /platillos/:id`
  *   con `disponible`, y eliminar `DELETE /platillos/:id`; tras cada cambio se vuelve a leer;
  * - exportar a CSV o JSON usa lo cargado; a Excel y las plantillas, el API.
@@ -65,6 +66,13 @@ function deFilasBd(filas: Record<string, unknown>[], nombres: Map<string, string
 	return [...porCategoria.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Una categoría de la carta con su foto, para el apartado «Fotos de categorías». */
+export interface FotoCategoria {
+	id: number;
+	nombre: string;
+	imageUrl: string;
+}
+
 const cuerpo = (d: Partial<MenuItem>) => ({
 	nombre: d.name,
 	descripcion_corta: d.description,
@@ -93,9 +101,12 @@ export function useCartaAdmin() {
 		const nombres = new Map(publica.map((c) => [String(c.id), c.nombre] as const));
 		// La carta pública ya descuenta las existencias: lo que ahí sale agotado y aquí disponible, no tiene.
 		const sinExistencias = new Set(publica.flatMap((c) => c.platillos.filter((p) => p.disponible === false).map((p) => p.id)));
-		return deFilasBd(filasDe(filas), nombres, sinExistencias);
+		// Todas las categorías de la carta pública, también las que aún no tienen platillos.
+		const fotos: FotoCategoria[] = publica.map((c) => ({ id: c.id, nombre: c.nombre, imageUrl: c.imagenUrl ?? "" })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+		return { categorias: deFilasBd(filasDe(filas), nombres, sinExistencias), fotos };
 	}, "carta: cargar");
-	const categorias = carga.estado === "listo" ? carga.datos : [];
+	const categorias = carga.estado === "listo" ? carga.datos.categorias : [];
+	const fotosCategorias = carga.estado === "listo" ? carga.datos.fotos : [];
 
 	async function operar(contexto: string, peticion: () => Promise<unknown>): Promise<boolean> {
 		try {
@@ -114,6 +125,11 @@ export function useCartaAdmin() {
 		const existente = datos.id === undefined ? undefined : buscar(categoria, datos.id);
 		if (existente) return operar("carta: actualizar", () => api.patch(`/platillos/${existente.id}`, cuerpo({ ...existente, ...datos })));
 		return operar("carta: crear", () => api.post("/platillos", { categoria_id: Number(categoria), ...cuerpo({ available: true, prepTime: 10, tags: [], ...datos }) }));
+	}
+
+	/** Foto de una categoría (`""` la quita); la guarda en cuanto se sube. */
+	function guardarFotoCategoria(id: number, imageUrl: string): Promise<boolean> {
+		return operar("carta: foto de categoría", () => api.patch(`/platillos/categorias/${id}`, { imagen_url: imageUrl || null }));
 	}
 
 	function alternarDisponible(categoria: string, id: MenuItem["id"]): Promise<boolean> {
@@ -152,5 +168,5 @@ export function useCartaAdmin() {
 		}
 	}
 
-	return { carga, categorias, recargar, guardar, alternarDisponible, eliminar, exportarJson, exportarCsv, descargarDelApi };
+	return { carga, categorias, fotosCategorias, recargar, guardar, guardarFotoCategoria, alternarDisponible, eliminar, exportarJson, exportarCsv, descargarDelApi };
 }

@@ -20,6 +20,7 @@ import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import type { MenuItem } from "./tipos";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
+import { DialogoFotosCategorias } from "./DialogoFotosCategorias";
 import { DialogoImportacion } from "./DialogoImportacion";
 import { DialogoPlatillo, ETIQUETAS } from "./DialogoPlatillo";
 import { ACEPTA_CARTA, enviarImportacion, validarArchivo, type ModoImportacion, type PlanImportacion } from "./importacion";
@@ -156,6 +157,7 @@ export function CartaAdmin() {
 				descripcion="Lo que se ofrece, a qué precio y si está disponible."
 				acciones={
 					<>
+						<DialogoFotosCategorias categorias={carta.fotosCategorias} guardar={carta.guardarFotoCategoria} />
 						<Boton variante="secundario" icono={<Upload />} cargando={leyendo} textoCargando="Leyendo el archivo…" onClick={() => setDialogo("importar")}>
 							Importar
 						</Boton>

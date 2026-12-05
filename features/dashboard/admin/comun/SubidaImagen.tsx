@@ -9,7 +9,7 @@ import { ACEPTA, TAMANO_MAXIMO, verificarArchivo } from "@/lib/validacion/archiv
 import { registrarError } from "@/lib/registro/registrar-error";
 
 /**
- * Imagen de un platillo o una promoción con subida firmada (PLAN-AMPLIACION D-31; antes NP-08 y
+ * Imagen de un platillo, una categoría o una promoción con subida firmada (PLAN-AMPLIACION D-31; antes NP-08 y
  * NP-46, con el widget de Cloudinary y un preset de marcador que no subía).
  *
  * 1. Miniatura de la imagen actual (o el respaldo de `Imagen` si no hay).
@@ -41,11 +41,14 @@ export function SubidaImagen({
 	valor,
 	alCambiar,
 	textoAlternativo,
+	rotulo = "Imagen",
 }: {
-	destino: "platillos" | "promociones" | "landing";
+	destino: "platillos" | "categorias" | "promociones" | "landing";
 	valor: ValorImagen;
 	alCambiar: (v: ValorImagen) => void;
 	textoAlternativo: string;
+	/** Texto del `<legend>`; con varias subidas en la misma pantalla, el nombre de cada una. */
+	rotulo?: string;
 }) {
 	const entrada = useRef<HTMLInputElement>(null);
 	const idAyuda = useId();
@@ -81,7 +84,7 @@ export function SubidaImagen({
 
 	return (
 		<fieldset className="m-0 flex min-w-0 flex-col gap-(--espacio-sm) border-0 p-0" aria-describedby={idAyuda}>
-			<legend className="mb-(--espacio-xs) p-0 font-semibold text-texto-principal">Imagen</legend>
+			<legend className="mb-(--espacio-xs) p-0 font-semibold text-texto-principal">{rotulo}</legend>
 			<div className="flex flex-wrap items-end gap-(--espacio-md)">
 				<div className="relative aspect-[4/3] w-48 overflow-hidden rounded-tarjeta border border-borde-sutil bg-superficie-cafe" data-prueba="miniatura-imagen">
 					{valor.url ? <Imagen src={valor.url} alt={textoAlternativo} fill sizes="12rem" className="object-cover" /> : <Imagen src={null} decorativa fill sizes="12rem" className="object-cover" />}
