@@ -24,7 +24,7 @@ const PLAN = {
 	errores: [{ fila: 4, mensaje: "El precio debe ser un número mayor que 0." }],
 };
 
-async function abrir(browser: Browser, opciones: { ancho?: number; preferencias?: Record<string, string> } = {}) {
+async function abrir(browser: Browser, opciones: { ancho?: number; preferencias?: Record<string, string>; conCategorias?: boolean } = {}) {
 	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: opciones.ancho ?? 1440, height: 900 } });
 	const page = await contexto.newPage();
 	await page.addInitScript(([clave, valor]) => localStorage.setItem(clave, valor), [CLAVE, JSON.stringify({ v: 1, ...(opciones.preferencias ?? {}) })]);
@@ -33,6 +33,13 @@ async function abrir(browser: Browser, opciones: { ancho?: number; preferencias?
 	});
 	const pedidos: { metodo: string; ruta: string; cuerpo: unknown }[] = [];
 	let filas = FILAS_BD.map((f) => ({ ...f }));
+	// Categorías del menú público (con su foto), solo cuando la prueba las pide: `PATCH /platillos/categorias/:id` las cambia.
+	let categorias: { id: number; nombre: string; imagenUrl: string | null; platillos: unknown[] }[] = opciones.conCategorias
+		? [
+				{ id: 1, nombre: "Entradas", imagenUrl: "https://res.cloudinary.com/dcb1tspbj/image/upload/v1/ElQuijote/categorias/entradas.jpg", platillos: [] },
+				{ id: 2, nombre: "Arroces", imagenUrl: null, platillos: [] },
+			]
+		: [];
 	await page.route(
 		(url) => url.origin === "http://localhost:3100" && /^\/(platillos|import|imagenes|menu\/categories|inventario)/.test(url.pathname),
 		async (r) => {
@@ -42,7 +49,12 @@ async function abrir(browser: Browser, opciones: { ancho?: number; preferencias?
 			const tipo = p.headers()["content-type"] ?? "";
 			const json = (cuerpo: unknown) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(cuerpo) });
 			if (metodo !== "GET") pedidos.push({ metodo, ruta: url.pathname + url.search, cuerpo: tipo.includes("json") ? JSON.parse(p.postData() ?? "null") : "form-data" });
-			if (url.pathname.startsWith("/menu/categories")) return json([]);
+			if (url.pathname.startsWith("/menu/categories")) return json(categorias);
+			if (metodo === "PATCH" && url.pathname.startsWith("/platillos/categorias/")) {
+				const cuerpo = JSON.parse(p.postData() ?? "{}") as { imagen_url: string | null };
+				categorias = categorias.map((c) => (c.id === Number(url.pathname.split("/").pop()) ? { ...c, imagenUrl: cuerpo.imagen_url } : c));
+				return json({ success: true });
+			}
 			if (url.pathname === "/inventario/admin/productos") return json([{ id: 4, name: "CAJITA KIDS", stock: "7.000", unit: "pza", active: true }, { id: 5, name: "VIEJO", stock: 0, unit: "pza", active: false }]);
 			if (url.pathname === "/imagenes/firma") return json({ cloudName: "dcb1tspbj", apiKey: "clave-publica-ficticia", timestamp: 1_800_000_000, signature: "firma-ficticia", folder: "ElQuijote/menu" });
 			if (metodo === "GET") return json(filas);
@@ -193,6 +205,30 @@ test("la imagen: firma de bytes antes de subir y subida firmada con la miniatura
 	await expect(editar.locator('[data-prueba="miniatura-imagen"] img')).toHaveAttribute("src", /ElQuijote%2Fmenu%2Fnueva|ElQuijote\/menu\/nueva/);
 	await editar.getByRole("button", { name: "Guardar cambios" }).click();
 	await expect.poll(() => pedidos.find((p) => p.metodo === "PATCH")).toMatchObject({ ruta: "/platillos/21", cuerpo: { imagen_url: "https://res.cloudinary.com/dcb1tspbj/image/upload/v1/ElQuijote/menu/nueva.jpg", imagen_public_id: "ElQuijote/menu/nueva" } });
+	await contexto.close();
+});
+
+test("fotos de categorías: subir y quitar llegan a PATCH /platillos/categorias/:id y la fila se actualiza", async ({ browser }) => {
+	const { contexto, page, pedidos } = await abrir(browser, { conCategorias: true });
+	await page.locator("main").getByRole("button", { name: "Fotos de categorías" }).click();
+	const dialogo = page.getByRole("dialog", { name: "Fotos de categorías" });
+	await expect(dialogo).toContainText("1 de 2 sin foto propia");
+	// Arroces no tiene foto: se sube una (firma del API + Cloudinary) y se guarda sola en la categoría 2.
+	const arroces = dialogo.locator('[data-prueba="foto-categoria-2"]');
+	const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex");
+	await arroces.locator('input[type="file"]').setInputFiles({ name: "arroces.png", mimeType: "image/png", buffer: png });
+	await expect.poll(() => pedidos.map((p) => `${p.metodo} ${p.ruta}`)).toEqual(["POST /imagenes/firma", "POST /v1_1/dcb1tspbj/image/upload", "PATCH /platillos/categorias/2"]);
+	expect(pedidos[0].cuerpo).toEqual({ destino: "categorias" });
+	expect(pedidos[2].cuerpo).toEqual({ imagen_url: "https://res.cloudinary.com/dcb1tspbj/image/upload/v1/ElQuijote/menu/nueva.jpg" });
+	await expect(page.locator('section[aria-label="Notificaciones"]')).toContainText("Foto de Arroces guardada");
+	await expect(dialogo).toContainText("Todas las categorías tienen foto.");
+	// Entradas sí tenía: «Quitar la imagen» manda null y vuelve a faltar su foto.
+	await dialogo.locator('[data-prueba="foto-categoria-1"]').getByRole("button", { name: "Quitar la imagen" }).click();
+	await expect.poll(() => pedidos.filter((p) => p.metodo === "PATCH").map((p) => `${p.ruta} ${JSON.stringify(p.cuerpo)}`)).toEqual([
+		'/platillos/categorias/2 {"imagen_url":"https://res.cloudinary.com/dcb1tspbj/image/upload/v1/ElQuijote/menu/nueva.jpg"}',
+		'/platillos/categorias/1 {"imagen_url":null}',
+	]);
+	await expect(dialogo).toContainText("1 de 2 sin foto propia");
 	await contexto.close();
 });
 
