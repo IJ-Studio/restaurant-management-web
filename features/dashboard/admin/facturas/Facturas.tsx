@@ -6,7 +6,7 @@ import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { Boton } from "@/components/ui/Boton";
 import { Buscador } from "@/components/ui/Buscador";
-import { Selector } from "@/components/ui/Campo";
+import { Campo, Selector } from "@/components/ui/Campo";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
@@ -37,6 +37,8 @@ interface Factura {
 	total: string | number | null;
 	estatus: string | null;
 	fechaEmision: string | null;
+	/** El correo que dio el cliente al pedirla, o el de su cuenta. */
+	correo?: string | null;
 }
 interface Pagina {
 	facturas: Factura[];
@@ -69,6 +71,76 @@ function Descargas({ factura }: { factura: Factura }) {
 				XML
 			</Boton>
 		</>
+	);
+}
+
+const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Facturapi manda el PDF y el XML al correo del cliente (`POST /facturas/:id/enviar`). */
+function DialogoEnviar({ factura }: { factura: Factura }) {
+	const { notificar } = useNotificaciones();
+	const [abierto, setAbierto] = useState(false);
+	const [correo, setCorreo] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [enviando, setEnviando] = useState(false);
+	const nombre = [factura.serie, factura.folio].filter(Boolean).join("-") || "sin folio";
+	async function enviar() {
+		const email = correo.trim();
+		if (!CORREO_VALIDO.test(email)) return setError("Escribe un correo válido.");
+		setEnviando(true);
+		try {
+			await api.post(`/facturas/${encodeURIComponent(factura.id)}/enviar`, { email });
+			notificar({ tono: "exito", titulo: `Factura ${nombre} enviada`, descripcion: `Le llegará a ${email} con el PDF y el XML.` });
+			setAbierto(false);
+		} catch (e) {
+			registrarError(e, "facturas: enviar por correo");
+			setError(e instanceof Error ? e.message : "No se pudo enviar. Vuelve a intentarlo.");
+		} finally {
+			setEnviando(false);
+		}
+	}
+	return (
+		<Dialogo
+			abierto={abierto}
+			alCambiarAbierto={(a) => {
+				setAbierto(a);
+				if (a) {
+					setCorreo(factura.correo ?? "");
+					setError(null);
+				}
+			}}
+			cerrable={!enviando}
+			disparador={
+				<Boton variante="secundario" tamano="compacto" aria-label={`Enviar por correo la factura ${nombre}`}>
+					Enviar
+				</Boton>
+			}
+			titulo={`Enviar la factura ${nombre}`}
+			descripcion="Le llega al cliente con el PDF y el XML adjuntos."
+			pie={
+				<>
+					<Boton variante="secundario" deshabilitado={enviando} onClick={() => setAbierto(false)}>
+						Volver
+					</Boton>
+					<Boton cargando={enviando} textoCargando="Enviando…" onClick={() => void enviar()}>
+						Enviar factura
+					</Boton>
+				</>
+			}
+		>
+			<Campo
+				etiqueta="Correo del cliente"
+				type="email"
+				autoComplete="off"
+				value={correo}
+				onChange={(e) => {
+					setCorreo(e.target.value);
+					setError(null);
+				}}
+				onKeyDown={(e) => e.key === "Enter" && void enviar()}
+				error={error ?? undefined}
+			/>
+		</Dialogo>
 	);
 }
 
@@ -199,6 +271,7 @@ export function Facturas() {
 			celda: (f) => (
 				<span className="flex flex-wrap gap-2">
 					<Descargas factura={f} />
+					{f.estatus !== "cancelada" && <DialogoEnviar factura={f} />}
 					{f.estatus !== "cancelada" && <DialogoCancelar
 							factura={f}
 							alCancelar={() => {

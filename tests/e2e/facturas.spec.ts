@@ -119,6 +119,15 @@ test("bandeja: emite una solicitud pagada y avisa que el correo está desactivad
 	await expect(main.getByRole("heading", { name: "Solicitudes pendientes" })).toBeVisible();
 	await expect(main.getByRole("button", { name: "Emitir la factura de LUIS PÉREZ" })).toBeDisabled();
 	await main.getByRole("button", { name: "Emitir la factura de ANA LÓPEZ" }).click();
+	// Timbrar no se deshace: primero confirma con los datos a la vista, y «Volver» no emite nada.
+	const confirmar = page.getByRole("dialog", { name: "¿Emitir la factura?" });
+	await expect(confirmar).toContainText("XAXX010101000");
+	await expect(confirmar).toContainText("cliente@correo.mx");
+	await confirmar.getByRole("button", { name: "Volver" }).click();
+	await expect(confirmar).toBeHidden();
+	expect(acciones).toEqual([]);
+	await main.getByRole("button", { name: "Emitir la factura de ANA LÓPEZ" }).click();
+	await confirmar.getByRole("button", { name: "Emitir factura" }).click();
 	await expect(avisos(page).getByText("Factura A-12 emitida")).toBeVisible();
 	await expect(avisos(page).getByText("El envío por correo está desactivado.")).toBeVisible();
 	expect(acciones.map((a) => a.ruta)).toEqual(["/solicitudes-factura/1/emitir"]);
@@ -224,5 +233,41 @@ test("cancelar con motivo 02 devuelve la solicitud a la bandeja sin recargar la 
 	await expect(dialogo).toBeHidden();
 	await expect(main.getByText("Sin solicitudes pendientes")).toHaveCount(0);
 	await expect(main.getByRole("button", { name: /^Emitir la factura de / }).first()).toBeVisible();
+	await contexto.close();
+});
+
+test("enviar por correo: propone el correo del cliente, valida y lo manda a Facturapi", async ({ browser }) => {
+	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: 1440, height: 900 } });
+	const page = await contexto.newPage();
+	const enviados: unknown[] = [];
+	await page.route(
+		(u) => u.origin === "http://localhost:3100" && (u.pathname.startsWith("/facturas") || u.pathname.startsWith("/solicitudes-factura")),
+		async (r) => {
+			const url = new URL(r.request().url());
+			const json = (cuerpo: unknown, status = 200) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(cuerpo) });
+			if (url.pathname.startsWith("/solicitudes-factura")) return json([]);
+			if (url.pathname.endsWith("/enviar")) {
+				enviados.push(r.request().postDataJSON());
+				return json({ enviado: true }, 201);
+			}
+			return json({ facturas: [factura(1, { correo: "ana@correo.mx" }), factura(2, { estatus: "cancelada" })], pagina: 1, haySiguiente: false });
+		},
+	);
+	await page.goto("/dashboard/admin/finance/invoices", { waitUntil: "load" });
+	const main = page.locator("main");
+	await expect(main.getByRole("button", { name: /^Enviar por correo la factura / })).toHaveCount(1);
+	await main.getByRole("button", { name: "Enviar por correo la factura A-1" }).click();
+	const dialogo = page.getByRole("dialog", { name: "Enviar la factura A-1" });
+	const campo = dialogo.getByLabel("Correo del cliente");
+	await expect(campo).toHaveValue("ana@correo.mx");
+	await campo.fill("no-es-correo");
+	await dialogo.getByRole("button", { name: "Enviar factura" }).click();
+	await expect(dialogo.getByText("Escribe un correo válido.")).toBeVisible();
+	expect(enviados).toEqual([]);
+	await campo.fill("luis@correo.mx");
+	await dialogo.getByRole("button", { name: "Enviar factura" }).click();
+	await expect(dialogo).toBeHidden();
+	await expect(avisos(page).getByText("Factura A-1 enviada")).toBeVisible();
+	expect(enviados).toEqual([{ email: "luis@correo.mx" }]);
 	await contexto.close();
 });
