@@ -47,9 +47,11 @@ interface Props {
 	alCambiar: (cambio: { fecha?: string; hora?: string }) => void;
 	errorFecha?: string;
 	errorHora?: string;
+	/** De dónde salen las horas; al mover una reserva propia, de su propia ruta. */
+	pedirHoras?: (fecha: string, numComensales: number) => Promise<HorasDelDia>;
 }
 
-export default function SelectorDiaHora({ reglas, fecha, hora, numComensales, alCambiar, errorFecha, errorHora }: Props) {
+export default function SelectorDiaHora({ reglas, fecha, hora, numComensales, alCambiar, errorFecha, errorHora, pedirHoras = getHoras }: Props) {
 	const hoy = hoyDelRestaurante(reglas.utcOffsetMin);
 	const dias = Array.from({ length: reglas.reservas.diasMaxAdelanto + 1 }, (_, i) => sumarDias(hoy, i));
 	// El resultado se guarda con su clave: al cambiar el día o las personas, el anterior deja de valer.
@@ -62,7 +64,7 @@ export default function SelectorDiaHora({ reglas, fecha, hora, numComensales, al
 	useEffect(() => {
 		if (!fecha || numComensales < 1 || numComensales > reglas.reservas.comensalesMax) return;
 		let activo = true;
-		getHoras(fecha, numComensales)
+		pedirHoras(fecha, numComensales)
 			.then((h) => {
 				if (!activo) return;
 				setResultado({ clave, horas: h });

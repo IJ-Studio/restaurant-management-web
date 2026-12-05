@@ -58,10 +58,47 @@ export async function getTableMap(fechaHora: string, numComensales: number) {
   return res.json();
 }
 
-/** Pública: si hay sesión, `api` manda el token y el API lo ignora. Lanza `APIError` con el motivo. */
-export function createReservation(data: Record<string, unknown>) {
+/**
+ * Pública. Con sesión de cliente va a `/reservations/mias`, que la liga a su cuenta para que pueda
+ * verla y cambiarla. Lanza `APIError` con el motivo.
+ */
+export async function createReservation(data: Record<string, unknown>, deCliente = false) {
+  if (deCliente) {
+    try {
+      return await api.post<{ mensaje?: string }>("/reservations/mias", data);
+    } catch (error) {
+      // Un API que todavía no tiene la ruta no debe dejar a nadie sin reservar.
+      if (!(error instanceof APIError && error.statusCode === 404)) throw error;
+    }
+  }
   return api.post<{ mensaje?: string }>("/reservations", data);
 }
+
+export interface MiReserva {
+  id: string;
+  fechaHora: string;
+  numComensales: number;
+  estatus: string;
+  ocasion: string | null;
+  peticionesEspeciales: string | null;
+  motivoCancelacion: string | null;
+  mesaNumero: string | null;
+  /** Hasta cuándo se puede editar o cancelar; lo decide el API. */
+  limiteCambios: string;
+  modificable: boolean;
+}
+
+export const getMisReservas = () => api.get<MiReserva[]>("/reservations/mias");
+
+export const editarMiReserva = (id: string, cambios: { fechaHora?: string; numComensales?: number; peticionesEspeciales?: string; ocasion?: string }) =>
+  api.patch<MiReserva>(`/reservations/mias/${encodeURIComponent(id)}`, cambios);
+
+export const cancelarMiReserva = (id: string, motivo: string) =>
+  api.post<MiReserva>(`/reservations/mias/${encodeURIComponent(id)}/cancelar`, motivo ? { motivo } : {});
+
+/** Horas para mover una reserva propia: no se cuenta a sí misma. */
+export const getHorasMiReserva = (id: string, fecha: string, numComensales: number) =>
+  api.get<HorasDelDia>(`/reservations/mias/${encodeURIComponent(id)}/horas`, { params: { fecha, numComensales } });
 
 export async function getReservations(filters?: {
   fechaDesde?: string;

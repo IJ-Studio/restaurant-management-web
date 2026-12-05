@@ -9,6 +9,7 @@ const RUTAS_PRIVADAS = [
 	"/dashboard/admin",
 	"/dashboard/cajero",
 	"/profile",
+	"/reservations/mias",
 	"/menu/pedido",
 	"/menu/pedido/checkout",
 	"/login",

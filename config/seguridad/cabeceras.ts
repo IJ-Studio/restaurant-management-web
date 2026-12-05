@@ -14,6 +14,7 @@
 export const RUTAS_SIN_CACHE = [
 	"/dashboard/:path*",
 	"/profile",
+	"/reservations/mias",
 	"/menu/pedido/:path*",
 	"/login",
 	"/register",

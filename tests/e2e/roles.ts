@@ -13,7 +13,7 @@ export function rolParaRuta(ruta: string): Rol {
 	if (ruta.startsWith("/dashboard/cajero")) return "cajero";
 	if (ruta.startsWith("/dashboard/mesero")) return "mesero";
 	if (ruta.startsWith("/dashboard/cocina")) return "cocina";
-	if (ruta.startsWith("/profile") || ruta.startsWith("/menu/pedido")) return "cliente";
+	if (ruta.startsWith("/profile") || ruta.startsWith("/menu/pedido") || ruta.startsWith("/reservations/mias")) return "cliente";
 	return "admin";
 }
 

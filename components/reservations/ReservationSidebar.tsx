@@ -60,6 +60,8 @@ const fechaLegible = (fecha: string, hora: string) => {
 export default function ReservationForm({ onSuccess }: Props) {
 	const [step, setStep] = useState(1);
 	const [isLogged, setIsLogged] = useState(false);
+	// Solo la sesión de un cliente liga la reserva a una cuenta.
+	const [esCliente, setEsCliente] = useState(false);
 	const [checkingSession, setCheckingSession] = useState(true);
 	const [selectedTableId, setSelectedTableId] = useState<number | undefined>(undefined);
 	const [formData, setFormData] = useState({
@@ -126,6 +128,7 @@ export default function ReservationForm({ onSuccess }: Props) {
 							})(),
 						}));
 						setIsLogged(true);
+						setEsCliente(data.user.roleName === "cliente");
 						setStep(1);
 					}
 				}
@@ -178,7 +181,7 @@ export default function ReservationForm({ onSuccess }: Props) {
 					mesaId: selectedTableId,
 					peticionesEspeciales: juntarPeticiones(cajita, formData.peticionesEspeciales),
 					ocasion: formData.ocasion,
-				});
+				}, esCliente);
 				setSuccessMessage(res.mensaje || "Tu reserva quedó confirmada.");
 				setMesaReservada(selectedTableId);
 				onSuccess?.();
@@ -203,6 +206,11 @@ export default function ReservationForm({ onSuccess }: Props) {
 				{mesaReservada && (
 					<BotonEnlace href={`/menu?mesa=${mesaReservada}`} variante="primario" data-prueba="pedir-desde-mesa">
 						Ver la carta de tu mesa
+					</BotonEnlace>
+				)}
+				{esCliente && (
+					<BotonEnlace href="/reservations/mias" variante="secundario">
+						Ver mis reservas
 					</BotonEnlace>
 				)}
 				<Boton variante="secundario" onClick={() => setSuccessMessage(null)}>

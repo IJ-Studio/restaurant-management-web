@@ -1,6 +1,6 @@
 "use client";
 
-import { Phone } from "lucide-react";
+import { CalendarCheck, Phone } from "lucide-react";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { EncabezadoPublico } from "@/components/marca/EncabezadoPublico";
 import ReservationSidebar from "@/components/reservations/ReservationSidebar";
@@ -22,6 +22,11 @@ export default function PaginaReservar() {
 			<EncabezadoPublico
 				ruta="/reservations"
 				titulo="Reservar mesa"
+				acciones={
+					<BotonEnlace href="/reservations/mias" variante="secundario" icono={<CalendarCheck />}>
+						Mis reservas
+					</BotonEnlace>
+				}
 				entradilla="Elige el día, la hora y tu mesa en el plano de la sala. Si lo prefieres, también puedes llamarnos."
 			/>
 			<div className="marco-etiqueta">
