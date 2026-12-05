@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Download, FileSpreadsheet, Pencil, Plus, Trash2, Upload, UtensilsCrossed } from "lucide-react";
+import { Download, FileSpreadsheet, PackageCheck, PackageX, Pencil, Plus, Trash2, Upload, UtensilsCrossed } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
@@ -12,17 +12,17 @@ import { Dialogo } from "@/components/ui/Dialogo";
 import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
-import { Imagen } from "@/components/ui/Imagen";
 import { Indicador } from "@/components/ui/Indicador";
-import { Insignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
-import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
+import { Tabla } from "@/components/ui/Tabla";
 import type { MenuItem } from "./tipos";
 import { contar } from "@/lib/formato/plural";
-import { formatearImporte } from "@/lib/formato/precio";
+import { cn } from "@/lib/utils";
+import { CategoriasCarta } from "./CategoriasCarta";
+import { COLUMNAS_CARTA } from "./columnas";
 import { DialogoFotosCategorias } from "./DialogoFotosCategorias";
 import { DialogoImportacion } from "./DialogoImportacion";
-import { DialogoPlatillo, ETIQUETAS } from "./DialogoPlatillo";
+import { DialogoPlatillo } from "./DialogoPlatillo";
 import { ACEPTA_CARTA, enviarImportacion, validarArchivo, type ModoImportacion, type PlanImportacion } from "./importacion";
 import { API, useCartaAdmin } from "./useCartaAdmin";
 import { conteo } from "@/lib/paneles/calculo";
@@ -34,7 +34,6 @@ import { conteo } from "@/lib/paneles/calculo";
  * importar, el archivo se valida antes de subirlo y el API devuelve la vista previa (Fase 4.2).
  */
 
-const importe = (n: number) => formatearImporte(n) ?? "—";
 const entero = new Intl.NumberFormat("es-MX");
 
 type Pendiente = { archivo: File; modo: ModoImportacion; plan: PlanImportacion };
@@ -45,6 +44,7 @@ export function CartaAdmin() {
 	const [disponibilidad, setDisponibilidad] = useState("todos");
 	const [pendiente, setPendiente] = useState<Pendiente | null>(null);
 	const [leyendo, setLeyendo] = useState(false);
+	const [categoriasOcultas, setCategoriasOcultas] = useState(false);
 	const [dialogo, setDialogo] = useState<null | "importar" | "exportar">(null);
 	const entrada = useRef<HTMLInputElement>(null);
 	const [modo, setModo] = useState<ModoImportacion>("agregar");
@@ -111,53 +111,12 @@ export function CartaAdmin() {
 		if (!(await carta.descargarDelApi(tipo))) notificar({ tono: "error", titulo: "No se pudo descargar", descripcion: "Vuelve a intentarlo en un momento." });
 	}
 
-	const columnas: ColumnaTabla<MenuItem>[] = [
-		{
-			clave: "platillo",
-			titulo: "Platillo",
-			principal: true,
-			celda: (p) => (
-				<span className="flex items-center gap-3">
-					<span className="relative aspect-square w-12 shrink-0 overflow-hidden rounded-control border border-borde-sutil bg-superficie-cafe">
-						<Imagen src={p.imageUrl || null} decorativa fill sizes="3rem" className="object-cover" />
-					</span>
-					<span className="flex min-w-0 flex-col gap-0.5">
-						<span>{p.name}</span>
-						{p.description && <span className="text-(length:--texto-pequeno) font-normal text-texto-secundario">{p.description}</span>}
-					</span>
-				</span>
-			),
-		},
-		{ clave: "precio", titulo: "Precio", numerica: true, celda: (p) => importe(p.price) },
-		{ clave: "preparacion", titulo: "Preparación", numerica: true, celda: (p) => <span className="whitespace-nowrap">{`${p.prepTime ?? 0} min`}</span> },
-		{ clave: "etiquetas", titulo: "Etiquetas", celda: (p) => (p.tags?.length ? p.tags.map((t) => ETIQUETAS[t] ?? t).join(", ") : "—") },
-		{
-			clave: "estado",
-			titulo: "Estado",
-			celda: (p) =>
-				p.sinExistencias ? (
-					<Insignia tono="aviso" className="whitespace-nowrap">
-						Sin existencias
-					</Insignia>
-				) : p.available ? (
-					<Insignia tono="exito" className="whitespace-nowrap">
-						Disponible
-					</Insignia>
-				) : (
-					<Insignia tono="neutro" className="whitespace-nowrap">
-						Agotado
-					</Insignia>
-				),
-		},
-	];
-
 	return (
 		<PlantillaPanel
 				titulo="Platillos"
 				descripcion="Lo que se ofrece, a qué precio y si está disponible."
 				acciones={
 					<>
-						<DialogoFotosCategorias categorias={carta.fotosCategorias} guardar={carta.guardarFotoCategoria} />
 						<Boton variante="secundario" icono={<Upload />} cargando={leyendo} textoCargando="Leyendo el archivo…" onClick={() => setDialogo("importar")}>
 							Importar
 						</Boton>
@@ -198,84 +157,80 @@ export function CartaAdmin() {
 				<EstadoVacio icono={<UtensilsCrossed />} titulo="La carta está vacía" descripcion="Importa los platillos desde una plantilla para empezar." />
 			)}
 
-			{carta.categorias.length > 1 && (
-				// Fase 4.7: saltar a una categoría sin recorrer toda la carta; queda fijo bajo la cabecera del panel.
-				<nav aria-label="Categorías de la carta" className="sticky top-(--alto-cabecera) z-20 -mx-1 bg-fondo px-1 py-2">
-					<ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 [scrollbar-width:thin]">
-						{carta.categorias.map((c) => (
-							<li key={c.id} className="shrink-0">
-								<a
-									href={`#categoria-${c.id}`}
-									className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-pastilla border border-borde-sutil px-3 text-(length:--texto-pequeno) text-texto-secundario al-pasar:text-texto-principal"
-								>
-									{c.name}
-									<span className="text-texto-tenue">{entero.format(c.items.length)}</span>
-								</a>
-							</li>
-						))}
-					</ul>
-				</nav>
-			)}
-
-			{carta.categorias.map((c) => {
-				const filas = filtrar(c.items);
-				if (filas.length === 0 && busqueda) return null;
-				return (
-					<div key={c.id} id={`categoria-${c.id}`} className="scroll-mt-[calc(var(--alto-cabecera)+4.5rem)]">
-					<BloquePanel
-						titulo={c.name}
-						descripcion={`Disponibles: ${entero.format(c.items.filter(sePuedePedir).length)} de ${entero.format(c.items.length)}`}
-						acciones={
-							<DialogoPlatillo
-								categoria={c.name}
-								alGuardar={(d) => guardar(c.id, d)}
-								disparador={
-									<Boton variante="secundario" icono={<Plus />}>
-										{`Añadir a ${c.name}`}
-									</Boton>
-								}
-							/>
-						}
-					>
-						<Tabla
-							leyenda={`Platillos de ${c.name}`}
-							tablaDesde="lg"
-							columnas={columnas}
-							filas={filas}
-							claveFila={(p) => p.id}
-							tituloAcciones="Acciones"
-							acciones={(p) => (
-								<>
-									<Boton
-										variante="fantasma"
-										tamano="compacto"
-										// El nombre accesible empieza por el texto visible (WCAG 2.5.3).
-										aria-label={p.available ? `Agotar ${p.name}` : `Ofrecer ${p.name}`}
-										onClick={() => void alternar(c.id, p)}
-									>
-										{p.available ? "Agotar" : "Ofrecer"}
-									</Boton>
-									<DialogoPlatillo
-										platillo={p}
-										categoria={c.name}
-										alGuardar={(d) => guardar(c.id, d)}
-										disparador={
-											<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
-												{`Editar ${p.name}`}
-											</Boton>
+			{/* Categorías en vertical a la izquierda (desde 1024 px) y, a su lado, un bloque por categoría. */}
+			{carta.categorias.length > 0 && (
+				<div className={cn("flex flex-col gap-(--espacio-lg)", !categoriasOcultas && "lg:flex-row lg:items-start lg:gap-(--espacio-xl)")}>
+					<CategoriasCarta
+						categorias={carta.categorias.map((c) => ({ id: c.id, nombre: c.name, total: c.items.length }))}
+						fotos={<DialogoFotosCategorias categorias={carta.fotosCategorias} guardar={carta.guardarFotoCategoria} />}
+						ocultas={categoriasOcultas}
+						alAlternar={() => setCategoriasOcultas((o) => !o)}
+					/>
+					<div className="flex min-w-0 flex-1 flex-col gap-(--espacio-xl)">
+						{carta.categorias.map((c) => {
+							const filas = filtrar(c.items);
+							if (filas.length === 0 && busqueda) return null;
+							return (
+								<div key={c.id} id={`categoria-${c.id}`} className="scroll-mt-[calc(var(--alto-cabecera)+var(--espacio-md))]">
+									<BloquePanel
+										titulo={c.name}
+										descripcion={`Disponibles: ${entero.format(c.items.filter(sePuedePedir).length)} de ${entero.format(c.items.length)}`}
+										acciones={
+											<DialogoPlatillo
+												categoria={c.name}
+												alGuardar={(d) => guardar(c.id, d)}
+												disparador={
+													<Boton variante="secundario" tamano="compacto" icono={<Plus />}>
+														{`Añadir a ${c.name}`}
+													</Boton>
+												}
+											/>
 										}
-									/>
-									<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminar(c.id, p)}>
-										{`Eliminar ${p.name}`}
-									</Boton>
-								</>
-							)}
-							vacio={<EstadoVacio icono={<UtensilsCrossed />} titulo="Nada que mostrar" descripcion={busqueda || disponibilidad !== "todos" ? "Prueba con otro filtro." : "Añade el primer platillo de esta categoría."} />}
-						/>
-					</BloquePanel>
+									>
+										<Tabla
+											leyenda={`Platillos de ${c.name}`}
+											tablaDesde="contenedor"
+											columnas={COLUMNAS_CARTA}
+											filas={filas}
+											claveFila={(p) => p.id}
+											tituloAcciones="Acciones"
+											acciones={(p) => (
+												<>
+													{/* Los tres con el mismo aspecto (borde y solo icono); el nombre accesible sigue diciendo qué hacen. */}
+													<Boton
+														variante="secundario"
+														tamano="compacto"
+														soloIcono
+														icono={p.available ? <PackageX /> : <PackageCheck />}
+														title={p.available ? "Agotar" : "Ofrecer"}
+														onClick={() => void alternar(c.id, p)}
+													>
+														{p.available ? `Agotar ${p.name}` : `Ofrecer ${p.name}`}
+													</Boton>
+													<DialogoPlatillo
+														platillo={p}
+														categoria={c.name}
+														alGuardar={(d) => guardar(c.id, d)}
+														disparador={
+															<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />} title="Editar">
+																{`Editar ${p.name}`}
+															</Boton>
+														}
+													/>
+													<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} title="Eliminar" onClick={() => eliminar(c.id, p)}>
+														{`Eliminar ${p.name}`}
+													</Boton>
+												</>
+											)}
+											vacio={<EstadoVacio icono={<UtensilsCrossed />} titulo="Nada que mostrar" descripcion={busqueda || disponibilidad !== "todos" ? "Prueba con otro filtro." : "Añade el primer platillo de esta categoría."} />}
+										/>
+									</BloquePanel>
+								</div>
+							);
+						})}
 					</div>
-				);
-			})}
+				</div>
+			)}
 
 			<Dialogo
 				abierto={dialogo === "importar"}
