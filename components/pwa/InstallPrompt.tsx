@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Share, X } from "lucide-react";
 import { Boton } from "@/components/ui/Boton";
 import { instalar } from "@/lib/pwa/instalacion";
@@ -29,6 +30,8 @@ function retirarClaveAntigua() {
  */
 export default function InstallPrompt() {
 	const modo = useInstalacion();
+	// En los paneles del personal no se pide comida: se abre la herramienta de trabajo.
+	const personal = usePathname()?.startsWith("/dashboard") ?? false;
 	const [oculto, setOculto] = useState(descartado);
 	const enUso = useRef(false);
 	// Al soltarlo, el conteo vuelve a empezar.
@@ -76,7 +79,7 @@ export default function InstallPrompt() {
 						con <Share className="inline size-4 align-text-bottom" aria-label="Compartir" /> y «Agregar a inicio».
 					</span>
 				) : (
-					<span className="text-texto-secundario">para pedir más rápido.</span>
+					<span className="text-texto-secundario">{personal ? "para abrir tu panel más rápido." : "para pedir más rápido."}</span>
 				)}
 			</p>
 			{modo === "nativo" && (

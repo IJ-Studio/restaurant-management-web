@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { simularApi } from "./utilidades/api-simulada";
+import { archivoSesion } from "./roles";
 
 // Aviso de instalar (PWA): compacto, se oculta solo y la opción queda en el menú lateral.
 test.use({ viewport: { width: 390, height: 844 } });
@@ -58,4 +59,16 @@ test("mientras la persona lo toca, no se oculta", async ({ page }) => {
 	await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 	await page.clock.fastForward(9_000);
 	await expect(aviso).toBeHidden();
+});
+
+test("en los paneles del personal el aviso no habla de pedir comida", async ({ browser }) => {
+	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: 390, height: 844 } });
+	const page = await contexto.newPage();
+	await simularApi(page);
+	await page.goto("/dashboard/admin", { waitUntil: "load" });
+	await page.waitForTimeout(500);
+	await ofrecerInstalacion(page);
+	const aviso = page.getByRole("dialog", { name: "Instalar aplicación" });
+	await expect(aviso).toContainText("Instala la app para abrir tu panel más rápido.");
+	await contexto.close();
 });
