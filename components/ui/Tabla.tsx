@@ -49,17 +49,20 @@ export interface TablaProps<T> {
 	/**
 	 * Desde qué ancho se ve como tabla; por debajo, tarjetas apiladas. `md` (768 px) por defecto;
 	 * `xl` (1280 px) para tablas con muchas columnas y acciones, que en tableta y junto a la barra
-	 * lateral dejarían las acciones fuera de la vista (PLAN 5.7).
+	 * lateral dejarían las acciones fuera de la vista (PLAN 5.7). `contenedor`: según el ancho del
+	 * propio bloque (50 rem), no el de la ventana; así se adapta sola cuando la barra lateral va
+	 * compacta o hay otra columna al lado.
 	 */
-	tablaDesde?: "md" | "lg" | "xl";
+	tablaDesde?: "md" | "lg" | "xl" | "contenedor";
 	className?: string;
 }
 
 // Clases literales para que Tailwind las genere.
-const VISTAS: Record<"md" | "lg" | "xl", { tabla: string; tarjetas: string }> = {
+const VISTAS: Record<"md" | "lg" | "xl" | "contenedor", { tabla: string; tarjetas: string }> = {
 	md: { tabla: "hidden md:block", tarjetas: "md:hidden" },
 	lg: { tabla: "hidden lg:block", tarjetas: "lg:hidden" },
 	xl: { tabla: "hidden xl:block", tarjetas: "xl:hidden" },
+	contenedor: { tabla: "hidden @min-[50rem]:block", tarjetas: "@min-[50rem]:hidden" },
 };
 
 const CLASE_CABECERA =
@@ -112,7 +115,7 @@ export function Tabla<T>({
 	const marca = (fila: T) => (filaSeleccionada !== null && claveFila(fila) === filaSeleccionada ? true : undefined);
 
 	return (
-		<div className={className} aria-busy={cargando || undefined}>
+		<div className={cn(tablaDesde === "contenedor" && "@container", className)} aria-busy={cargando || undefined}>
 			{titulo}
 			{cargando && <span className="solo-lectores">Cargando…</span>}
 

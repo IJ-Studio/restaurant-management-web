@@ -1,0 +1,11 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"paths": {
+			"@/*": ["./*"],
+			"next/link": ["./node_modules/next/link.js"],
+			"next/image": ["./node_modules/next/image.js"],
+			"next/navigation": ["./node_modules/next/navigation.js"]
+		}
+	}
+}

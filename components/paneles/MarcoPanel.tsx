@@ -1,18 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { ROLES } from "@/config/roles.config";
 import { navegacionDeRol } from "@/config/navigation/por-rol";
 import type { RolSesion } from "@/lib/sesion/dal";
 import { useCerrarSesion } from "@/lib/sesion/cerrar-sesion";
 import { Logo } from "@/components/marca/Logo";
+import { Boton } from "@/components/ui/Boton";
+import { cn } from "@/lib/utils";
 import { BarraSuperiorPanel } from "./BarraSuperiorPanel";
 import { NavegacionPanel } from "./NavegacionPanel";
 
 /**
  * Marco de los paneles (PLAN 5.1, DESIGN.md § Paneles):
  * - «Saltar al contenido»;
- * - desde 1024 px, la barra lateral de 16rem, fija a la altura de la ventana y con su propio scroll;
+ * - desde 1024 px, la barra lateral de 16rem (o de 4.5rem, solo iconos, si la persona la contrae con su
+ *   botón, que siempre queda en la barra; el cambio es inmediato y dura mientras navega por el panel),
+ *   fija a la altura de la ventana y con su propio scroll;
  * - por debajo de 1024 px, la navegación completa a la vista bajo la barra superior (D-29: sin
  *   cajón ni entradas plegadas);
  * - la barra superior, con la cuenta y el cierre de sesión único (2.14);
@@ -45,6 +50,7 @@ export interface MarcoPanelProps {
 
 export function MarcoPanel({ rol, nombre, apellidos, children }: MarcoPanelProps) {
 	const cerrarSesion = useCerrarSesion();
+	const [contraida, setContraida] = useState(false);
 	const panel = rol === "cliente" ? null : PANELES[rol];
 	const secciones = panel?.navegacion && rol !== "cliente" ? navegacionDeRol(ID_ROL[rol]) : [];
 	const nombreCompleto = [nombre, apellidos].filter(Boolean).join(" ") || "tu cuenta";
@@ -60,11 +66,24 @@ export function MarcoPanel({ rol, nombre, apellidos, children }: MarcoPanelProps
 					aria-label="Barra lateral"
 					className="marco-panel-lateral hidden border-e border-borde-sutil bg-superficie lg:flex"
 					data-prueba="barra-lateral-panel"
+					data-contraida={contraida ? "true" : "false"}
 				>
-					<div className="flex h-(--alto-cabecera) shrink-0 items-center border-b border-borde-sutil px-4 text-texto-principal">
-						<Logo className="h-10 w-auto" />
+					<div className={cn("flex h-(--alto-cabecera) shrink-0 items-center border-b border-borde-sutil text-texto-principal", contraida ? "justify-center px-3" : "justify-between gap-2 px-4")}>
+						{!contraida && <Logo className="h-10 min-w-0 w-auto" />}
+						<Boton
+							variante="secundario"
+							tamano="compacto"
+							soloIcono
+							icono={contraida ? <PanelLeftOpen /> : <PanelLeftClose />}
+							onClick={() => setContraida((c) => !c)}
+							title={contraida ? "Expandir barra lateral" : "Contraer barra lateral"}
+							className="transition-none"
+							data-prueba="alternar-barra-lateral"
+						>
+							{contraida ? "Expandir barra lateral" : "Contraer barra lateral"}
+						</Boton>
 					</div>
-					<NavegacionPanel secciones={secciones} etiqueta={etiqueta} className="min-h-0 flex-1 overflow-y-auto p-4" />
+					<NavegacionPanel secciones={secciones} etiqueta={etiqueta} soloIconos={contraida} className={cn("min-h-0 flex-1 overflow-y-auto", contraida ? "p-3" : "p-4")} />
 				</aside>
 			)}
 			<div className="flex min-w-0 flex-1 flex-col">
