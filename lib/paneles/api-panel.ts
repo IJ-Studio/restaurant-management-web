@@ -25,6 +25,19 @@ export function cabecerasPanel(): Record<string, string> {
 	return cabeceras;
 }
 
+/** Descarga un archivo del API (p. ej., el PDF de una factura) con la sesión, como `pedirPanel`. */
+export async function descargarPanel(ruta: string, nombre: string, reintento = true): Promise<void> {
+	const cabeceras = cabecerasPanel();
+	delete cabeceras["Content-Type"];
+	const res = await fetch(`${API}${ruta}`, { cache: "no-store", headers: cabeceras });
+	if (reintento && esSesionCaducada(res.status, ruta, "Authorization" in cabeceras) && (await trasSesionCaducada())) return descargarPanel(ruta, nombre, false);
+	if (!res.ok) throw new Error(`${ruta} respondió ${res.status}`);
+	const url = URL.createObjectURL(await res.blob());
+	const enlace = Object.assign(document.createElement("a"), { href: url, download: nombre });
+	enlace.click();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function pedirPanel<T>(ruta: string, reintento = true): Promise<T> {
 	const cabeceras = cabecerasPanel();
 	const res = await fetch(`${API}${ruta}`, { cache: "no-store", headers: cabeceras });

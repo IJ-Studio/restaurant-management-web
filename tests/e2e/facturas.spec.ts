@@ -169,3 +169,30 @@ test("cancelar una factura vigente: elige el motivo del SAT y la lista se actual
 	await expect(main.getByRole("button", { name: "Cancelar la factura A-1" })).toHaveCount(0);
 	await contexto.close();
 });
+
+test("descargar el PDF y el XML de una factura, con la sesión del administrador", async ({ browser }) => {
+	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: 1440, height: 900 } });
+	const page = await contexto.newPage();
+	const descargas: string[] = [];
+	await page.route(
+		(u) => u.origin === "http://localhost:3100" && (u.pathname.startsWith("/facturas") || u.pathname.startsWith("/solicitudes-factura")),
+		async (r) => {
+			const url = new URL(r.request().url());
+			if (url.pathname.startsWith("/solicitudes-factura")) return r.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+			if (url.pathname.endsWith("/descargar")) {
+				descargas.push(`${url.pathname}${url.search} ${r.request().headers()["authorization"] ? "con sesión" : "sin sesión"}`);
+				const pdf = url.searchParams.get("tipo") === "pdf";
+				return r.fulfill({ status: 200, contentType: pdf ? "application/pdf" : "application/xml", body: pdf ? "%PDF-1.4" : "<cfdi/>" });
+			}
+			return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ facturas: [factura(1)], pagina: 1, haySiguiente: false }) });
+		},
+	);
+	await page.goto("/dashboard/admin/finance/invoices", { waitUntil: "load" });
+	const main = page.locator("main");
+	const [pdf] = await Promise.all([page.waitForEvent("download"), main.getByRole("button", { name: "Descargar el PDF de la factura A-1" }).click()]);
+	expect(pdf.suggestedFilename()).toBe("factura-A-1.pdf");
+	const [xml] = await Promise.all([page.waitForEvent("download"), main.getByRole("button", { name: "Descargar el XML de la factura A-1" }).click()]);
+	expect(xml.suggestedFilename()).toBe("factura-A-1.xml");
+	expect(descargas).toEqual(["/facturas/f-1/descargar?tipo=pdf con sesión", "/facturas/f-1/descargar?tipo=xml con sesión"]);
+	await contexto.close();
+});
