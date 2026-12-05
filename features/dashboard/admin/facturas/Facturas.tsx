@@ -139,6 +139,7 @@ function DialogoCancelar({ factura, alCancelar }: { factura: Factura; alCancelar
 
 export function Facturas() {
 	const [pagina, setPagina] = useState(1);
+	const [versionCola, setVersionCola] = useState(0);
 	const [busqueda, setBusqueda] = useState("");
 	const [estatus, setEstatus] = useState("todas");
 	const [datos, setDatos] = useState<Pagina | null>(null);
@@ -198,7 +199,13 @@ export function Facturas() {
 			celda: (f) => (
 				<span className="flex flex-wrap gap-2">
 					<Descargas factura={f} />
-					{f.estatus !== "cancelada" && <DialogoCancelar factura={f} alCancelar={() => void cargar()} />}
+					{f.estatus !== "cancelada" && <DialogoCancelar
+							factura={f}
+							alCancelar={() => {
+								void cargar();
+								setVersionCola((v) => v + 1);
+							}}
+						/>}
 				</span>
 			),
 		},
@@ -208,7 +215,7 @@ export function Facturas() {
 	const filtrando = busqueda.trim() !== "" || estatus !== "todas";
 	return (
 		<PlantillaPanel titulo="Facturas" descripcion="Las facturas que piden los clientes al pagar su pedido.">
-			<SolicitudesFactura alEmitir={() => void cargar()} />
+			<SolicitudesFactura alEmitir={() => void cargar()} version={versionCola} />
 			<BloquePanel
 				titulo="Todas las facturas"
 				acciones={
