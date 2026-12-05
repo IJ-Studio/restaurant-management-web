@@ -122,7 +122,12 @@ export function NavegacionSecciones({ className }: { className?: string }) {
 export interface UsuarioCabecera {
 	nombre: string;
 	correo?: string;
+	/** Personal (admin, caja, sala, cocina): su sitio es el panel, no «Tu cuenta» del comensal. */
+	personal?: boolean;
 }
+
+/** A dónde lleva «Tu cuenta»: `/dashboard` reparte al personal a su panel por rol. */
+const destinoCuenta = (u: UsuarioCabecera) => (u.personal ? { href: "/dashboard", texto: "Ir a mi panel" } : { href: "/profile", texto: "Tu cuenta" });
 
 /**
  * Usuario de la cabecera. Si la cabecera recibe uno (el catálogo), se usa ese; si no
@@ -130,11 +135,11 @@ export interface UsuarioCabecera {
  * (PLAN 2.15). Así la cuenta no se queda desfasada al navegar dentro del mismo layout.
  */
 function useUsuarioCabecera(usuario: UsuarioCabecera | null | undefined): UsuarioCabecera | null {
-	const delStore = useSelector((estado: RootState) => estado.auth.user) as { name?: unknown; email?: unknown } | null;
+	const delStore = useSelector((estado: RootState) => estado.auth.user) as { name?: unknown; email?: unknown; roleName?: unknown } | null;
 	if (usuario !== undefined) return usuario;
 	if (!delStore) return null;
 	const nombre = typeof delStore.name === "string" && delStore.name ? delStore.name : "comensal";
-	return { nombre, correo: typeof delStore.email === "string" ? delStore.email : undefined };
+	return { nombre, correo: typeof delStore.email === "string" ? delStore.email : undefined, personal: typeof delStore.roleName === "string" && delStore.roleName !== "cliente" };
 }
 
 /**
@@ -172,11 +177,11 @@ export function MenuCuenta({ usuario, alCerrarSesion }: { usuario: UsuarioCabece
 						{usuario.correo && <span className="truncate text-(length:--texto-pequeno) text-texto-secundario">{usuario.correo}</span>}
 					</div>
 					<Link
-						href="/profile"
+						href={destinoCuenta(usuario).href}
 						className="mt-1 flex min-h-11 items-center gap-3 rounded-control px-3 no-underline al-pasar:bg-superficie-cafe focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foco [&_svg]:size-5 [&_svg]:stroke-[1.5]"
 					>
 						<UserRound aria-hidden="true" />
-						Tu cuenta
+						{destinoCuenta(usuario).texto}
 					</Link>
 					{alCerrarSesion && (
 						<button
@@ -268,9 +273,9 @@ export function MenuMovil({ usuario: recibido, pie }: { usuario?: UsuarioCabecer
 					<>
 						<p className="m-0 text-(length:--texto-pequeno) text-texto-secundario">Sesión de {usuario.nombre}</p>
 						<CerrarDialogo asChild>
-							<Link href="/profile" className="flex min-h-11 items-center gap-3 text-texto-principal no-underline [&_svg]:size-5 [&_svg]:stroke-[1.5]">
+							<Link href={destinoCuenta(usuario).href} className="flex min-h-11 items-center gap-3 text-texto-principal no-underline [&_svg]:size-5 [&_svg]:stroke-[1.5]">
 								<UserRound aria-hidden="true" />
-								Tu cuenta
+								{destinoCuenta(usuario).texto}
 							</Link>
 						</CerrarDialogo>
 						{/* NP-42: el cierre de sesión único (PLAN 2.14) también desde el menú móvil. */}

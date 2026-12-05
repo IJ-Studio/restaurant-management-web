@@ -171,6 +171,8 @@ test.describe("datos del usuario", () => {
 				body: JSON.stringify({ accessToken: "e2e.token.ficticio", user: { id: 9, name: "Prueba", lastname: "Cliente", email: "prueba@correo.mx", roleId: 5 } }),
 			}),
 		);
+		// La foto de acceso pide `/sitio` al API; sin simularlo, en pruebas la pide al propio Next y no termina.
+		await page.route((u) => u.origin === "http://localhost:3100" && u.pathname === "/sitio", (r) => r.fulfill({ contentType: "application/json", body: "{}" }));
 		await page.goto("/login", { waitUntil: "load" });
 		// En WebKit, pulsar antes de que React hidrate el formulario lo envía de forma nativa y recarga /login.
 		await page.waitForLoadState("networkidle");
