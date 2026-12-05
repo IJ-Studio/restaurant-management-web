@@ -21,7 +21,7 @@ async function ofrecerInstalacion(page: Page) {
 	});
 }
 
-test("aviso compacto, se oculta solo y «Instalar la app» sigue en el menú lateral", async ({ page }) => {
+test("aviso compacto, se oculta solo y «Instalar el sitio como app» sigue en el menú lateral", async ({ page }) => {
 	await page.clock.install();
 	await simularApi(page);
 	await page.goto("/", { waitUntil: "load" });
@@ -30,15 +30,16 @@ test("aviso compacto, se oculta solo y «Instalar la app» sigue en el menú lat
 
 	const aviso = page.getByRole("dialog", { name: "Instalar aplicación" });
 	await expect(aviso).toBeVisible();
-	await expect(aviso).toContainText("Instala la app para pedir más rápido.");
-	// Compacto: a 390 px cabe en una franja baja (antes, el texto se partía en 5 renglones).
-	expect((await aviso.boundingBox())!.height).toBeLessThan(72);
+	await expect(aviso).toContainText("Instala el sitio como app.");
+	await expect(aviso).toContainText("Sin conexión solo cargarán algunos apartados.");
+	// Compacto: a 390 px, dos renglones (el aviso y lo que pasa sin conexión); antes se partía en 5.
+	expect((await aviso.boundingBox())!.height).toBeLessThan(90);
 
 	await page.clock.fastForward(9_000);
 	await expect(aviso).toBeHidden();
 
 	await page.getByRole("button", { name: "Abrir el menú" }).click();
-	const opcion = page.getByRole("button", { name: "Instalar la app" });
+	const opcion = page.getByRole("button", { name: /^Instalar el sitio como app/ });
 	await expect(opcion).toBeVisible();
 	await opcion.click();
 	await expect.poll(() => page.evaluate(() => (window as unknown as { dialogos?: number }).dialogos)).toBe(1);
@@ -61,7 +62,7 @@ test("mientras la persona lo toca, no se oculta", async ({ page }) => {
 	await expect(aviso).toBeHidden();
 });
 
-test("en los paneles del personal el aviso no habla de pedir comida", async ({ browser }) => {
+test("en los paneles del personal, el mismo aviso: instalar el sitio como app y qué pasa sin conexión", async ({ browser }) => {
 	const contexto = await browser.newContext({ storageState: archivoSesion("admin"), viewport: { width: 390, height: 844 } });
 	const page = await contexto.newPage();
 	await simularApi(page);
@@ -69,6 +70,8 @@ test("en los paneles del personal el aviso no habla de pedir comida", async ({ b
 	await page.waitForTimeout(500);
 	await ofrecerInstalacion(page);
 	const aviso = page.getByRole("dialog", { name: "Instalar aplicación" });
-	await expect(aviso).toContainText("Instala la app para abrir tu panel más rápido.");
+	await expect(aviso).toContainText("Instala el sitio como app.");
+	await expect(aviso).toContainText("Sin conexión solo cargarán algunos apartados.");
+	await expect(aviso).not.toContainText("pedir");
 	await contexto.close();
 });
