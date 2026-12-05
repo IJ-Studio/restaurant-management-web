@@ -30,7 +30,7 @@ const CASA = [
 ];
 const AYUDA = [
 	{ nombre: "Cancelaciones y reembolsos", href: "/devoluciones" },
-	{ nombre: "Gestionar reservaciones", href: "/reservations" },
+	{ nombre: "Gestionar reservaciones", href: "/reservations/mias" },
 	{ nombre: "Alertas de seguridad", href: "/seguridad" },
 	{ nombre: "Ayuda", href: "/ayuda" },
 ];
