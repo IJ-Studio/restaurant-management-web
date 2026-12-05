@@ -18,6 +18,8 @@ export interface CategoriaCarta {
 	nombre: string;
 	/** `comida` o `bebida` según el API; ausente si la categoría aún no está clasificada. */
 	tipo?: "comida" | "bebida";
+	/** Foto de la categoría (la sube el admin); ausente si no tiene. */
+	imagenUrl?: string;
 	platillos: PlatoCarta[];
 }
 
@@ -46,6 +48,7 @@ export function normalizarCarta(crudos: unknown): CategoriaCarta[] {
 		const id = cifra(categoria.id);
 		const nombre = texto(categoria.nombre);
 		const tipo = categoria.tipo === "comida" || categoria.tipo === "bebida" ? categoria.tipo : undefined;
-		return id === null || !nombre ? [] : [{ id, nombre, ...(tipo ? { tipo } : {}), platillos }];
+		const imagenUrl = texto(categoria.imagenUrl);
+		return id === null || !nombre ? [] : [{ id, nombre, ...(tipo ? { tipo } : {}), ...(imagenUrl ? { imagenUrl } : {}), platillos }];
 	});
 }
