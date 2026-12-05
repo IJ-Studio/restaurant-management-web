@@ -42,7 +42,7 @@ export function MenuLanding({ platos, error, cargando = false }: { platos: Plato
 							const precio = formatearPrecio(p.precio);
 							return (
 								// 1 por pantalla en móvil (con la orilla del siguiente a la vista), 2 en tableta y 4 en escritorio.
-								<li key={p.id} className="shrink-0 snap-start basis-[85%] sm:basis-[calc((100%-var(--espacio-lg))/2)] lg:basis-[calc((100%-3*var(--espacio-lg))/4)]">
+								<li key={p.id} className="min-w-0 shrink-0 snap-start basis-[85%] sm:basis-[calc((100%-var(--espacio-lg))/2)] lg:basis-[calc((100%-3*var(--espacio-lg))/4)]">
 									<article
 										className="zocalo-interactivo relative flex h-full flex-col gap-(--espacio-md) rounded-tarjeta border border-borde-sutil bg-superficie p-(--espacio-md)"
 										aria-labelledby={`plato-${p.id}`}

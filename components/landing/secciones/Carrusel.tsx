@@ -1,21 +1,19 @@
 "use client";
 
-import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Boton } from "@/components/ui/Boton";
 import { cn } from "@/lib/utils";
 
-const MINIMO_PARA_FLECHAS = 5;
-
 /**
- * Lista horizontal de tarjetas (platillos de la landing). Las flechas solo aparecen con 5 tarjetas o
- * más (`MINIMO_PARA_FLECHAS`) y si no caben todas en pantalla; con 4 o menos nunca se muestran,
- * aunque en móvil se sigue pudiendo deslizar con el dedo. Cada `<li>` trae su ancho (`basis-…`)
- * según cuántos caben por pantalla.
+ * Lista horizontal de tarjetas (platillos de la landing). Las flechas salen solo cuando las tarjetas
+ * no caben en el ancho disponible: en pantallas chicas (1 o 2 por vista) casi siempre, y en
+ * escritorio (4 por vista) únicamente con 5 o más; con 4 o menos se ven todas completas y no hay
+ * flechas. Cada `<li>` trae su ancho exacto (`basis-…`) y `min-w-0` para que un rótulo largo no lo
+ * ensanche y empuje a la última tarjeta fuera de la vista. También se desliza con el dedo.
  */
 export function Carrusel({ etiqueta, children, dataPrueba }: { etiqueta: string; children: ReactNode; dataPrueba?: string }) {
 	const lista = useRef<HTMLUListElement>(null);
-	const hayFlechas = Children.toArray(children).length >= MINIMO_PARA_FLECHAS;
 	const [estado, setEstado] = useState({ desborda: false, alInicio: true, alFinal: true });
 
 	useEffect(() => {
@@ -44,7 +42,10 @@ export function Carrusel({ etiqueta, children, dataPrueba }: { etiqueta: string;
 		ul.scrollBy({ left: sentido * ul.clientWidth, behavior: reducido ? "auto" : "smooth" });
 	};
 
-	const flecha = "absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-superficie-elevada shadow-flotante aria-disabled:opacity-40";
+	// Fondo opaco siempre: el botón deshabilitado atenúa con `opacity`, lo que dejaba el círculo transparente;
+	// aquí se anula y el estado deshabilitado se marca solo con el color del borde y del icono.
+	const flecha =
+		"absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-superficie-elevada! shadow-flotante aria-disabled:opacity-100 aria-disabled:border-borde-sutil aria-disabled:text-texto-tenue";
 	return (
 		<div className="relative">
 			<ul
@@ -55,7 +56,7 @@ export function Carrusel({ etiqueta, children, dataPrueba }: { etiqueta: string;
 			>
 				{children}
 			</ul>
-			{hayFlechas && estado.desborda && (
+			{estado.desborda && (
 				<>
 					<Boton variante="secundario" soloIcono icono={<ChevronLeft />} deshabilitado={estado.alInicio} onClick={() => mover(-1)} className={cn(flecha, "left-2")}>
 						{`Anteriores de ${etiqueta}`}
