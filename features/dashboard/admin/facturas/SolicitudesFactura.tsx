@@ -106,6 +106,8 @@ export function SolicitudesFactura({ alEmitir, version = 0 }: { alEmitir: () => 
 	const [filas, setFilas] = useState<Solicitud[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "listo" | "error">("cargando");
 	const [emitiendo, setEmitiendo] = useState<number | null>(null);
+	// Timbrar no se deshace (solo se cancela ante el SAT): se confirma antes.
+	const [porEmitir, setPorEmitir] = useState<Solicitud | null>(null);
 
 	const cargar = useCallback(async () => {
 		setEstado("cargando");
@@ -124,6 +126,7 @@ export function SolicitudesFactura({ alEmitir, version = 0 }: { alEmitir: () => 
 	}, [cargar, version]);
 
 	async function emitir(s: Solicitud) {
+		setPorEmitir(null);
 		setEmitiendo(s.id);
 		try {
 			const r = await api.post<Emitida>(`/solicitudes-factura/${s.id}/emitir`);
@@ -190,7 +193,7 @@ export function SolicitudesFactura({ alEmitir, version = 0 }: { alEmitir: () => 
 						textoCargando="Emitiendo…"
 						deshabilitado={s.estatusOrden !== "pagada" || emitiendo !== null}
 						aria-label={`Emitir la factura de ${s.cliente}`}
-						onClick={() => void emitir(s)}
+						onClick={() => setPorEmitir(s)}
 					>
 						Emitir
 					</Boton>
@@ -211,6 +214,37 @@ export function SolicitudesFactura({ alEmitir, version = 0 }: { alEmitir: () => 
 				error={estado === "error" ? <EstadoError titulo="No pudimos traer las solicitudes" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
 				vacio={<EstadoVacio icono={<Inbox />} nivelTitulo={3} titulo="Sin solicitudes pendientes" descripcion="Cuando un cliente pida su factura aparecerá aquí para emitirla." />}
 			/>
+			<Dialogo
+				abierto={porEmitir !== null}
+				alCambiarAbierto={(a) => !a && setPorEmitir(null)}
+				titulo="¿Emitir la factura?"
+				descripcion="Se timbra ante el SAT. Si algo sale mal, solo se puede cancelar."
+				pie={
+					<>
+						<Boton variante="secundario" onClick={() => setPorEmitir(null)}>
+							Volver
+						</Boton>
+						<Boton onClick={() => { if (porEmitir) void emitir(porEmitir); }}>Emitir factura</Boton>
+					</>
+				}
+			>
+				{porEmitir && (
+					<dl className="m-0 grid grid-cols-2 gap-x-(--espacio-md) gap-y-2">
+						{[
+							["Cliente", primeraMayuscula(porEmitir.cliente)],
+							["Razón social", primeraMayuscula(porEmitir.razonSocial ?? "Sin razón social")],
+							["RFC", porEmitir.rfc ?? "Sin RFC"],
+							["Total", porEmitir.totalOrden ? (formatearImporte(Number(porEmitir.totalOrden)) ?? "—") : "—"],
+							["Se envía a", porEmitir.email || "Sin correo: podrás enviarla después"],
+						].map(([rotulo, valor]) => (
+							<div key={rotulo} className="flex flex-col">
+								<dt className="text-(length:--texto-pequeno) text-texto-secundario">{rotulo}</dt>
+								<dd className="m-0">{valor}</dd>
+							</div>
+						))}
+					</dl>
+				)}
+			</Dialogo>
 		</BloquePanel>
 	);
 }

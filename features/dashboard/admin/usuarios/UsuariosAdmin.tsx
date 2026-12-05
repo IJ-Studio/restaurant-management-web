@@ -16,7 +16,7 @@ import { Indicador } from "@/components/ui/Indicador";
 import { Insignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
-import { CREATABLE_ROLES, ROLE_LABELS } from "@/config/roles.config";
+import { CREATABLE_ROLES, ROLE_LABELS, ROLES } from "@/config/roles.config";
 import { api } from "@/lib/api";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { esquemaUsuarioEdicion, esquemaUsuarioNuevo } from "@/lib/validacion/formularios";
@@ -44,6 +44,9 @@ interface Usuario {
 const entero = new Intl.NumberFormat("es-MX");
 const nombreDe = (u: Usuario) => `${u.name} ${u.lastname}`.trim();
 const rolDe = (id: number) => ROLE_LABELS[id] ?? "Sin rol";
+/** El panel es del personal: los clientes de la web se registran solos y no se administran aquí. */
+const ROLES_PERSONAL = CREATABLE_ROLES.filter((r) => r !== ROLES.CLIENTE);
+const esPersonal = (u: { roleId: number }) => u.roleId !== ROLES.CLIENTE;
 
 function DialogoUsuario({ usuario, disparador, alGuardar }: { usuario?: Usuario; disparador: ReactNode; alGuardar: (datos: Record<string, unknown>, original?: Usuario) => Promise<boolean> }) {
 	const inicial = () => ({
@@ -52,7 +55,7 @@ function DialogoUsuario({ usuario, disparador, alGuardar }: { usuario?: Usuario;
 		email: usuario?.email ?? "",
 		phone: usuario?.phone ?? "",
 		password: "",
-		roleId: String(usuario?.roleId ?? CREATABLE_ROLES[0]),
+		roleId: String(usuario?.roleId ?? ROLES_PERSONAL[0]),
 	});
 	const [abierto, setAbierto] = useState(false);
 	const [f, setF] = useState(inicial);
@@ -61,7 +64,7 @@ function DialogoUsuario({ usuario, disparador, alGuardar }: { usuario?: Usuario;
 	const id = usuario ? `usuario-${usuario.id}` : "usuario-nuevo";
 	// `PATCH /users/:id/role` solo admite los roles que se pueden crear; el de administrador no se cambia aquí.
 	const esAdmin = usuario?.roleId === 1;
-	const roles = esAdmin ? [1] : [...CREATABLE_ROLES];
+	const roles = esAdmin ? [1] : ROLES_PERSONAL;
 
 	async function guardar() {
 		const datos = { ...f, roleId: Number(f.roleId) };
@@ -148,8 +151,8 @@ export function UsuariosAdmin() {
 		setEstado("cargando");
 		try {
 			// Con los dados de baja, para poder reactivarlos. shortcut: una página de 100; paginar con X-Next-Cursor si el personal pasa de 100.
-			const datos = await api.get<Usuario[]>("/users", { params: { incluirInactivos: "true", limit: 100 } });
-			setUsuarios(Array.isArray(datos) ? datos.map((u) => ({ ...u, name: nombrePropio(u.name), lastname: nombrePropio(u.lastname) })) : []);
+			const datos = await api.get<Usuario[]>("/users", { params: { incluirInactivos: "true", soloPersonal: "true", limit: 100 } });
+			setUsuarios(Array.isArray(datos) ? datos.filter(esPersonal).map((u) => ({ ...u, name: nombrePropio(u.name), lastname: nombrePropio(u.lastname) })) : []);
 			setEstado("listo");
 		} catch (e) {
 			registrarError(e, "usuarios: cargar");
@@ -236,9 +239,8 @@ export function UsuariosAdmin() {
 		>
 
 			<div className={REJILLA_INDICADORES}>
-				<Indicador {...indicador} rotulo="Personal activo" calculo={conteo("personal activo = usuarios activos que no son clientes", usuarios.filter((u) => u.isActive && u.roleId !== 5), (u) => `${u.name} ${u.lastname}`, (u) => `rol ${u.roleId}`)} valorCalculo={usuarios.filter((u) => u.isActive && u.roleId !== 5).length} valor={entero.format(usuarios.filter((u) => u.isActive && u.roleId !== 5).length)} detalle="Administración, caja, sala y cocina" className={INDICADOR_PROTAGONISTA} />
-				<Indicador {...indicador} rotulo="Usuarios" calculo={conteo("usuarios = todas las cuentas", usuarios, (u) => `${u.name} ${u.lastname}`, (u) => (u.isActive ? "activo" : "inactivo"))} valorCalculo={usuarios.length} valor={entero.format(usuarios.length)} />
-				<Indicador {...indicador} rotulo="Clientes" calculo={conteo("clientes = cuentas con rol de cliente", usuarios.filter((u) => u.roleId === 5), (u) => `${u.name} ${u.lastname}`, () => "cliente")} valorCalculo={usuarios.filter((u) => u.roleId === 5).length} valor={entero.format(usuarios.filter((u) => u.roleId === 5).length)} />
+				<Indicador {...indicador} rotulo="Personal activo" calculo={conteo("personal activo = cuentas del personal activas", usuarios.filter((u) => u.isActive), (u) => `${u.name} ${u.lastname}`, (u) => `rol ${u.roleId}`)} valorCalculo={usuarios.filter((u) => u.isActive).length} valor={entero.format(usuarios.filter((u) => u.isActive).length)} detalle="Administración, caja, sala y cocina" className={INDICADOR_PROTAGONISTA} />
+				<Indicador {...indicador} rotulo="Usuarios" calculo={conteo("usuarios = cuentas del personal", usuarios, (u) => `${u.name} ${u.lastname}`, (u) => (u.isActive ? "activo" : "inactivo"))} valorCalculo={usuarios.length} valor={entero.format(usuarios.length)} />
 				<Indicador {...indicador} rotulo="Inactivos" calculo={conteo("inactivos = cuentas desactivadas", usuarios.filter((u) => !u.isActive), (u) => `${u.name} ${u.lastname}`, () => "inactivo")} valorCalculo={usuarios.filter((u) => !u.isActive).length} valor={entero.format(usuarios.filter((u) => !u.isActive).length)} />
 			</div>
 
@@ -247,7 +249,7 @@ export function UsuariosAdmin() {
 				acciones={
 					<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
 						<Buscador etiqueta="Buscar por nombre o correo" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o correo" />
-						<Selector etiqueta="Rol" opciones={[{ valor: "todos", texto: "Todos" }, ...Object.entries(ROLE_LABELS).map(([valor, texto]) => ({ valor, texto }))]} value={rol} onChange={(e) => setRol(e.target.value)} />
+						<Selector etiqueta="Rol" opciones={[{ valor: "todos", texto: "Todos" }, ...Object.entries(ROLE_LABELS).filter(([valor]) => Number(valor) !== ROLES.CLIENTE).map(([valor, texto]) => ({ valor, texto }))]} value={rol} onChange={(e) => setRol(e.target.value)} />
 						<Selector
 							etiqueta="Estado"
 							opciones={[

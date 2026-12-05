@@ -10,7 +10,9 @@ const CLAVE = "elquijote:preferencias";
 const USUARIOS = [
 	{ id: 1, name: "Laura", lastname: "Méndez", email: "laura@elquijote.mx", phone: "7711112222", roleId: 1, isActive: true },
 	{ id: 2, name: "Pablo", lastname: "Gil", email: "pablo@elquijote.mx", phone: "7713334444", roleId: 3, isActive: true },
-	{ id: 3, name: "Ana", lastname: "López", email: "ana@correo.mx", phone: "", roleId: 5, isActive: false },
+	{ id: 3, name: "Ana", lastname: "López", email: "ana@elquijote.mx", phone: "", roleId: 2, isActive: false },
+	// Cliente de la web: aunque el API lo mandara, el panel del personal no lo muestra.
+	{ id: 4, name: "Rosa", lastname: "Cruz", email: "rosa@correo.mx", phone: "", roleId: 5, isActive: true },
 ];
 
 async function abrir(browser: Browser, opciones: { ancho?: number; preferencias?: Record<string, string> } = {}) {
@@ -108,6 +110,22 @@ for (const tema of ["oscuro", "claro"] as const) {
 test("«Ver cálculo»: cada cifra de las tarjetas se rehace desde su desglose (P1.4)", async ({ browser }) => {
 	const { contexto, page } = await abrir(browser);
 	await expect(page.locator("main").getByRole("button", { name: /^Ver cálculo de / }).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
-	expect(await comprobarCalculos(page)).toHaveLength(4);
+	expect(await comprobarCalculos(page)).toHaveLength(3);
+	await contexto.close();
+});
+
+test("solo el personal: pide soloPersonal, no muestra clientes ni los ofrece como rol", async ({ browser }) => {
+	const { contexto, page } = await abrir(browser);
+	const consulta = page.waitForRequest((r) => new URL(r.url()).pathname === "/users" && r.method() === "GET");
+	await page.reload({ waitUntil: "load" });
+	expect(new URL((await consulta).url()).searchParams.get("soloPersonal")).toBe("true");
+	const main = page.locator("main");
+	await expect(main.getByText("Laura Méndez").filter({ visible: true }).first()).toBeVisible();
+	await expect(main.getByText("Rosa Cruz")).toHaveCount(0);
+	await expect(main.getByText("Clientes", { exact: true })).toHaveCount(0);
+	await expect(main.getByLabel("Rol").locator("option", { hasText: "Cliente" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Usuario nuevo" }).click();
+	const dialogo = page.getByRole("dialog", { name: /usuario/i });
+	await expect(dialogo.getByLabel("Rol").locator("option", { hasText: "Cliente" })).toHaveCount(0);
 	await contexto.close();
 });
