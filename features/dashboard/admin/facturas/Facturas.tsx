@@ -18,6 +18,7 @@ import { primeraMayuscula } from "@/lib/formato/caja";
 import { formatearDia } from "@/lib/formato/fecha";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
+import { descargarPanel } from "@/lib/paneles/api-panel";
 import { SolicitudesFactura } from "./SolicitudesFactura";
 
 /**
@@ -49,6 +50,27 @@ const MOTIVOS_CANCELACION = [
 	{ valor: "02", texto: "02 · Se emitió con errores (se vuelve a emitir)" },
 	{ valor: "03", texto: "03 · La operación no se llevó a cabo (reembolso)" },
 ];
+
+/** PDF y XML timbrados, directo de Facturapi (`GET /facturas/:id/descargar`). */
+function Descargas({ factura }: { factura: Factura }) {
+	const { notificar } = useNotificaciones();
+	const nombre = [factura.serie, factura.folio].filter(Boolean).join("-") || factura.id.slice(0, 8);
+	const bajar = (tipo: "pdf" | "xml") =>
+		descargarPanel(`/facturas/${factura.id}/descargar?tipo=${tipo}`, `factura-${nombre}.${tipo}`).catch((e: unknown) => {
+			registrarError(e, "facturas: descargar");
+			notificar({ tono: "error", titulo: `No se pudo descargar el ${tipo.toUpperCase()}`, descripcion: "Vuelve a intentarlo en un momento." });
+		});
+	return (
+		<>
+			<Boton variante="secundario" tamano="compacto" aria-label={`Descargar el PDF de la factura ${nombre}`} onClick={() => void bajar("pdf")}>
+				PDF
+			</Boton>
+			<Boton variante="secundario" tamano="compacto" aria-label={`Descargar el XML de la factura ${nombre}`} onClick={() => void bajar("xml")}>
+				XML
+			</Boton>
+		</>
+	);
+}
 
 /** Cancela el CFDI ante el SAT (`POST /facturas/:id/cancelar`). Con 02 la solicitud vuelve a la cola. */
 function DialogoCancelar({ factura, alCancelar }: { factura: Factura; alCancelar: () => void }) {
@@ -170,7 +192,16 @@ export function Facturas() {
 					<Insignia tono="exito" className="whitespace-nowrap">Vigente</Insignia>
 				),
 		},
-		{ clave: "acciones", titulo: "Acciones", celda: (f) => (f.estatus === "cancelada" ? null : <DialogoCancelar factura={f} alCancelar={() => void cargar()} />) },
+				{
+			clave: "acciones",
+			titulo: "Acciones",
+			celda: (f) => (
+				<span className="flex flex-wrap gap-2">
+					<Descargas factura={f} />
+					{f.estatus !== "cancelada" && <DialogoCancelar factura={f} alCancelar={() => void cargar()} />}
+				</span>
+			),
+		},
 	];
 
 	const filas = datos?.facturas ?? [];
