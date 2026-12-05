@@ -47,6 +47,10 @@ test.describe("cabecera y pie del sitio en el catálogo", () => {
 		await expect(menu).toContainText("Ana López");
 		await expect(menu).toContainText("ana.lopez@correo.mx");
 		await expect(menu.getByRole("link", { name: "Tu cuenta" })).toHaveAttribute("href", "/profile");
+		// Sus reservas y pedidos, siempre a mano: no hace falta reservar ni pedir antes para llegar.
+		await expect(menu.getByRole("link", { name: "Mis reservas" })).toHaveAttribute("href", "/reservations/mias");
+		await expect(menu.getByRole("link", { name: "Pedidos en mesa" })).toHaveAttribute("href", "/menu/pedido?tab=mesa");
+		await expect(menu.getByRole("link", { name: "Pedidos a domicilio" })).toHaveAttribute("href", "/menu/pedido?tab=domicilio");
 		// El cierre de sesión único (2.14) llega a la cabecera.
 		await expect(menu.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
 		await page.keyboard.press("Escape");

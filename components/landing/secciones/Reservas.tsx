@@ -1,3 +1,5 @@
+import { CalendarCheck } from "lucide-react";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { SelloCasa } from "@/components/marca/SelloCasa";
 import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { restaurantConfig } from "@/config/restaurant.config";
@@ -7,7 +9,8 @@ import { TextoSitio } from "./TextoSitio";
 
 /**
  * «Reservas» (`#reservas`, PLAN 4.7, D-19): banda café con el sello de la casa (una vez por página),
- * el horario y el teléfono de la configuración, y el flujo real de reserva en un panel lateral.
+ * el horario y el teléfono de la configuración, el flujo real de reserva en un panel lateral y el
+ * acceso a «Ver mis reservas» sin tener que reservar antes.
  * `/reservations` sigue existiendo para quien llega por su URL. Se retira el formulario simulado
  * de `ReservationSection`, que confirmaba sin llamar al API.
  * Pulido: todo dentro de un marco de etiqueta centrado, con el ornamento axial sobre el sello.
@@ -42,6 +45,9 @@ export function Reservas() {
 					/>
 					<div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
 						<ReservarEnPanel telefono={contact.phone} telefonoHref={contact.phoneHref} />
+						<BotonEnlace href="/reservations/mias" variante="secundario" icono={<CalendarCheck />} data-prueba="ver-mis-reservas">
+							Ver mis reservas
+						</BotonEnlace>
 					</div>
 				</div>
 			</div>
