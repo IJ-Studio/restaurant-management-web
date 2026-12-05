@@ -46,7 +46,7 @@ export function Nosotros({ galeria }: { galeria: PlatoDestacado[] }) {
 				<Carrusel etiqueta="De nuestra cocina" dataPrueba="galeria-nosotros">
 					{galeria.map((p, i) => (
 						// 1 por pantalla en móvil (con la orilla de la siguiente) y 3 desde tableta.
-						<li key={p.id} className="shrink-0 snap-start basis-[85%] sm:basis-[calc((100%-2*var(--espacio-lg))/3)]">
+						<li key={p.id} className="min-w-0 shrink-0 snap-start basis-[85%] sm:basis-[calc((100%-2*var(--espacio-lg))/3)]">
 							<figure className="zocalo-interactivo relative m-0 flex h-full flex-col gap-(--espacio-md) p-(--espacio-md)">
 								<div className="lamina-fotografia aspect-[4/3]">
 									<Imagen src={p.imagenUrl} alt={p.nombre} fill sizes="(min-width: 40rem) 30vw, 100vw" className="object-cover" />
