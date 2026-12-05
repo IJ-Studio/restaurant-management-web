@@ -768,6 +768,10 @@
     inline-size: 16rem;
     block-size: 100dvh;
   }
+  /* Barra contraída (solo iconos): sin transición, el cambio es inmediato. */
+  .marco-panel-lateral[data-contraida="true"] {
+    inline-size: 4.5rem;
+  }
 
   /* Menús flotantes (Popover de Radix: cuenta y opciones de accesibilidad). Aparecen como los
      diálogos, desde su disparador; con movimiento reducido, las duraciones son 0,01 ms. */

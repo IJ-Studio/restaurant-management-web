@@ -54,7 +54,7 @@ export function DialogoFotosCategorias({ categorias, guardar }: { categorias: Fo
 			abierto={abierto}
 			alCambiarAbierto={setAbierto}
 			disparador={
-				<Boton variante="secundario" icono={<ImageIcon />} deshabilitado={categorias.length === 0}>
+				<Boton variante="secundario" tamano="compacto" anchoCompleto icono={<ImageIcon />} deshabilitado={categorias.length === 0}>
 					Fotos de categorías
 				</Boton>
 			}
