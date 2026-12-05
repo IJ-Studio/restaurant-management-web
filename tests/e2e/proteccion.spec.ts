@@ -88,6 +88,7 @@ const MATRIZ: Record<string, Partial<Record<Sujeto, number | string>> & { resto:
 	"/menu": { resto: 200 },
 	"/menu/producto/1": { resto: 200 },
 	"/profile": { "anónimo": "/login?callbackUrl=%2Fprofile", resto: 200 },
+	"/reservations/mias": { "anónimo": "/login?callbackUrl=%2Freservations%2Fmias", cliente: 200, admin: "/dashboard/admin", cajero: "/dashboard/cajero", mesero: "/dashboard/mesero", cocina: "/dashboard/cocina", resto: 200 },
 	"/menu/pedido": { "anónimo": "/login?callbackUrl=%2Fmenu%2Fpedido", resto: 200 },
 	"/menu/pedido/checkout": { "anónimo": "/login?callbackUrl=%2Fmenu%2Fpedido%2Fcheckout", resto: 200 },
 	"/dashboard/admin": { "anónimo": "/login?callbackUrl=%2Fdashboard%2Fadmin", admin: 200, resto: "/forbidden" },

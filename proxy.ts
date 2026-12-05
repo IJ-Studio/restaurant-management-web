@@ -86,7 +86,7 @@ function inicioDe(roleId: number): string {
 }
 
 /** Páginas del comensal que exigen sesión (PLAN 2.10). */
-const PAGINAS_CON_SESION = ["/profile", "/menu/pedido"];
+const PAGINAS_CON_SESION = ["/profile", "/menu/pedido", "/reservations/mias"];
 
 /** Redirige a /login con la ruta de origen como callbackUrl: siempre una ruta interna relativa. */
 function aLogin(request: NextRequest): NextResponse {
@@ -128,8 +128,8 @@ async function decidir(request: NextRequest, continuar: () => NextResponse): Pro
   if (PAGINAS_CON_SESION.some((ruta) => pathname === ruta || pathname.startsWith(ruta + "/"))) {
     const sesion = await getSessionFromRequest(request);
     if (!sesion) return aLogin(request);
-    // «Tu cuenta» es del comensal: el personal tiene su panel.
-    if (pathname.startsWith("/profile") && sesion.roleId !== ROLES.CLIENTE) return NextResponse.redirect(new URL(inicioDe(sesion.roleId), request.url));
+    // «Tu cuenta» y «Mis reservas» son del comensal: el personal tiene su panel.
+    if ((pathname.startsWith("/profile") || pathname.startsWith("/reservations/mias")) && sesion.roleId !== ROLES.CLIENTE) return NextResponse.redirect(new URL(inicioDe(sesion.roleId), request.url));
     return continuar();
   }
 

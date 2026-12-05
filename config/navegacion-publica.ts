@@ -53,6 +53,7 @@ export const RUTAS_PUBLICAS: RutaPublica[] = [
 	{ patron: "/menu/pedido/checkout", titulo: "Pago", padres: [{ nombre: pedir.nombre, href: pedir.href }, PEDIDO], origen: PEDIDO },
 	{ patron: "/menu/pedido/checkout/exito", titulo: "Pedido confirmado", padres: [{ nombre: pedir.nombre, href: pedir.href }], origen: pedir },
 	{ patron: "/reservations", titulo: "Reservar mesa", padres: [], origen: reservas },
+	{ patron: "/reservations/mias", titulo: "Mis reservas", padres: [{ nombre: "Reservar mesa", href: "/reservations" }], origen: reservas },
 	{ patron: "/promociones", titulo: "Promociones", padres: [], origen: promociones },
 	{ patron: "/about", titulo: "Nosotros", padres: [], origen: nosotros },
 	{ patron: "/login", titulo: "Iniciar sesión", padres: [], origen: inicio },

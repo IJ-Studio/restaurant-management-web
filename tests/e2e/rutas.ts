@@ -46,6 +46,7 @@ export const RUTAS_PANEL = [
 	"/dashboard/cocina",
 	"/dashboard/mesero",
 	"/profile",
+	"/reservations/mias",
 	"/menu/pedido",
 	"/menu/pedido/checkout",
 	"/menu/pedido/checkout/exito",
