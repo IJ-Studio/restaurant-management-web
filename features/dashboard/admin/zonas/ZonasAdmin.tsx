@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { LayoutGrid, Pencil, Plus, Trash2 } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
-import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
 import { Dialogo } from "@/components/ui/Dialogo";
@@ -19,11 +18,13 @@ import { primeraMayuscula } from "@/lib/formato/caja";
 import { registrarError } from "@/lib/registro/registrar-error";
 
 /**
- * Zonas del salón: `GET/POST /mesas/admin/areas` y `PATCH/DELETE /mesas/admin/areas/:id`. La baja
- * la decide el API: si la zona tiene mesas la desactiva; si no, la borra (queda archivada).
+ * Zonas del salón, ahora dentro de «Mesas» (G): `POST /mesas/admin/areas` y
+ * `PATCH/DELETE /mesas/admin/areas/:id`. La baja la decide el API: si la zona tiene mesas la desactiva
+ * y sus mesas quedan «por asignar» (no regresan solas al reactivarla); si no, la borra (queda archivada).
+ * La lista y la recarga las pone la pantalla de mesas, porque un cambio de zona mueve mesas.
  */
 
-interface Zona {
+export interface Zona {
 	id: number;
 	nombre: string;
 	descripcion: string | null;
@@ -95,29 +96,14 @@ function DialogoZona({ zona, disparador, alGuardar }: { zona?: Zona; disparador:
 	);
 }
 
-export function ZonasAdmin() {
-	const [zonas, setZonas] = useState<Zona[]>([]);
+/** Normaliza lo que llega del API para pintarlo. */
+export const zonasLegibles = (z: Zona[]): Zona[] => z.map((x) => ({ ...x, nombre: primeraMayuscula(x.nombre), descripcion: x.descripcion ? primeraMayuscula(x.descripcion) : null }));
+
+export function BloqueZonas({ zonas, estado, alRecargar }: { zonas: Zona[]; estado: "cargando" | "error" | "listo"; alRecargar: () => Promise<void> }) {
 	const [soloActivas, setSoloActivas] = useState(true);
-	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
-
-	const cargar = useCallback(async () => {
-		setEstado("cargando");
-		try {
-			const z = await api.get<Zona[]>("/mesas/admin/areas");
-			setZonas(z.map((x) => ({ ...x, nombre: primeraMayuscula(x.nombre), descripcion: x.descripcion ? primeraMayuscula(x.descripcion) : null })));
-			setEstado("listo");
-		} catch (e) {
-			registrarError(e, "zonas admin: cargar");
-			setEstado("error");
-		}
-	}, []);
-
-	useEffect(() => {
-		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial
-		void cargar();
-	}, [cargar]);
+	const cargar = alRecargar;
 
 	async function guardar(d: DatosZona, zona?: Zona) {
 		try {
@@ -148,7 +134,7 @@ export function ZonasAdmin() {
 		const conserva = z.mesas > 0;
 		const ok = await confirmar({
 			titulo: `¿Dar de baja la zona ${z.nombre}?`,
-			descripcion: conserva ? "Tiene mesas asignadas: se desactivará y las mesas la conservan." : "No tiene mesas: se borrará (queda archivada).",
+			descripcion: conserva ? "Tiene mesas asignadas: se desactivará y sus mesas quedarán por asignar." : "No tiene mesas: se borrará (queda archivada).",
 			textoConfirmar: conserva ? "Desactivar zona" : "Eliminar zona",
 			destructiva: true,
 		});
@@ -180,47 +166,49 @@ export function ZonasAdmin() {
 		{
 			clave: "estado",
 			titulo: "Estado",
-			celda: (z) => <EstadoSelector valor={z.activa ? "activo" : "inactivo"} opciones={["activo", "inactivo"]} objeto={`la zona ${z.nombre}`} alCambiar={() => alternar(z)} />,
+			celda: (z) => <EstadoSelector valor={z.activa ? "activo" : "inactivo"} opciones={["activo", "inactivo"]} objeto={`la zona ${z.nombre}`} aviso={(sig) => (sig === "inactivo" && z.mesas > 0 ? "Sus mesas quedarán por asignar y no regresan solas si la reactivas." : undefined)} alCambiar={() => alternar(z)} />,
 		},
 	];
 
 	return (
-		<PlantillaPanel
+		<BloquePanel
 			titulo="Zonas"
-			descripcion="Las zonas del salón donde se agrupan las mesas. Las que tienen mesas se desactivan en lugar de borrarse."
-			barra={<Interruptor etiqueta="Solo activos" activo={soloActivas} alCambiar={setSoloActivas} />}
-			acciones={<DialogoZona alGuardar={(d) => guardar(d)} disparador={<Boton icono={<Plus />}>Zona nueva</Boton>} />}
+			descripcion="Donde se agrupan las mesas. Si desactivas una zona con mesas, estas quedan por asignar."
+			acciones={
+				<div className="flex flex-wrap items-center gap-3">
+					<Interruptor etiqueta="Solo activas" activo={soloActivas} alCambiar={setSoloActivas} />
+					<DialogoZona alGuardar={(d) => guardar(d)} disparador={<Boton icono={<Plus />}>Zona nueva</Boton>} />
+				</div>
+			}
 		>
-			<BloquePanel titulo="Zonas">
-				<Tabla
-					leyenda="Zonas"
-					tablaDesde="contenedor"
-					columnas={columnas}
-					filas={soloActivas ? zonas.filter((z) => z.activa) : zonas}
-					claveFila={(z) => z.id}
-					estado={estado === "cargando" ? "cargando" : "listo"}
-					error={estado === "error" ? <EstadoError titulo="No pudimos traer las zonas" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
-					tituloAcciones="Acciones"
-					acciones={(z) => (
-						<>
-							<DialogoZona
-								zona={z}
-								alGuardar={(d) => guardar(d, z)}
-								disparador={
-									<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
-										{`Editar la zona ${z.nombre}`}
-									</Boton>
-								}
-							/>
-							<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminar(z)}>
-								{`Dar de baja la zona ${z.nombre}`}
-							</Boton>
-						</>
-					)}
-					vacio={<EstadoVacio icono={<LayoutGrid />} titulo="Todavía no hay zonas" descripcion="Añade la primera para agrupar las mesas." />}
-				/>
-			</BloquePanel>
+			<Tabla
+				leyenda="Zonas"
+				tablaDesde="contenedor"
+				columnas={columnas}
+				filas={soloActivas ? zonas.filter((z) => z.activa) : zonas}
+				claveFila={(z) => z.id}
+				estado={estado === "cargando" ? "cargando" : "listo"}
+				error={estado === "error" ? <EstadoError titulo="No pudimos traer las zonas" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
+				tituloAcciones="Acciones"
+				acciones={(z) => (
+					<>
+						<DialogoZona
+							zona={z}
+							alGuardar={(d) => guardar(d, z)}
+							disparador={
+								<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
+									{`Editar la zona ${z.nombre}`}
+								</Boton>
+							}
+						/>
+						<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminar(z)}>
+							{`Dar de baja la zona ${z.nombre}`}
+						</Boton>
+					</>
+				)}
+				vacio={<EstadoVacio icono={<LayoutGrid />} titulo="Todavía no hay zonas" descripcion="Añade la primera para agrupar las mesas." />}
+			/>
 			{dialogo}
-		</PlantillaPanel>
+		</BloquePanel>
 	);
 }
