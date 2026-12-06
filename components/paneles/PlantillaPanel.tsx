@@ -18,6 +18,8 @@ export interface PlantillaPanelProps {
 	descripcion?: ReactNode;
 	acciones?: ReactNode;
 	migas?: ReactNode;
+	/** Filtros de la pantalla: van en una barra fija bajo el título, con las acciones de la página a su derecha. */
+	barra?: ReactNode;
 	indicadores?: ReactNode;
 	/** Avisos de la pantalla (alertas accionables), entre los indicadores y el contenido. */
 	avisos?: ReactNode;
@@ -25,12 +27,18 @@ export interface PlantillaPanelProps {
 	children: ReactNode;
 }
 
-export function PlantillaPanel({ titulo, descripcion, acciones, migas, indicadores, avisos, className, children }: PlantillaPanelProps) {
+export function PlantillaPanel({ titulo, descripcion, acciones, migas, barra, indicadores, avisos, className, children }: PlantillaPanelProps) {
 	return (
 		<div className={cn("mx-auto flex w-full max-w-(--ancho-amplio) flex-col gap-(--espacio-xl) px-(--margen-pagina) py-(--espacio-xl) lg:py-(--espacio-2xl)", className)}>
 			{/* Migas fijas bajo la barra superior del panel al bajar (Prioridad 4.2). */}
 			{migas && <div className="sticky top-(--alto-cabecera) z-30 -my-2 bg-fondo py-2">{migas}</div>}
-			<EncabezadoPagina titulo={titulo} descripcion={descripcion} acciones={acciones} />
+			<EncabezadoPagina titulo={titulo} descripcion={descripcion} acciones={barra ? undefined : acciones} />
+			{barra && (
+				<div className="sticky top-(--alto-cabecera) z-30 -mx-(--margen-pagina) -mt-(--espacio-md) flex flex-wrap items-end justify-between gap-x-(--espacio-md) gap-y-2 border-b border-borde-sutil bg-fondo px-(--margen-pagina) py-2">
+					<div className="flex min-w-0 flex-wrap items-end gap-3">{barra}</div>
+					{acciones && <div className="flex flex-wrap items-center gap-3">{acciones}</div>}
+				</div>
+			)}
 			{indicadores}
 			{avisos}
 			{children}

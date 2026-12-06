@@ -287,25 +287,10 @@ export function Facturas() {
 	const filas = datos?.facturas ?? [];
 	const filtrando = busqueda.trim() !== "" || estatus !== "vigente";
 	return (
-		<PlantillaPanel titulo="Facturas" descripcion="Las facturas que piden los clientes al pagar su pedido.">
+		<PlantillaPanel titulo="Facturas" descripcion="Las facturas que piden los clientes al pagar su pedido." barra={<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto"> <Buscador etiqueta="Buscar por RFC, razón social o folio" valor={busqueda} alCambiar={(v) => filtrar(() => setBusqueda(v))} marcador="RFC, razón social o folio" /> <Selector etiqueta="Estatus" opciones={[ { valor: "todas", texto: "Todas" }, { valor: "vigente", texto: "Vigentes" }, { valor: "cancelada", texto: "Canceladas" }, ]} value={estatus} onChange={(e) => filtrar(() => setEstatus(e.target.value))} /> </div>}>
 			<SolicitudesFactura alEmitir={() => void cargar()} version={versionCola} />
 			<BloquePanel
 				titulo="Todas las facturas"
-				acciones={
-					<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
-						<Buscador etiqueta="Buscar por RFC, razón social o folio" valor={busqueda} alCambiar={(v) => filtrar(() => setBusqueda(v))} marcador="RFC, razón social o folio" />
-						<Selector
-							etiqueta="Estatus"
-							opciones={[
-								{ valor: "todas", texto: "Todas" },
-								{ valor: "vigente", texto: "Vigentes" },
-								{ valor: "cancelada", texto: "Canceladas" },
-							]}
-							value={estatus}
-							onChange={(e) => filtrar(() => setEstatus(e.target.value))}
-						/>
-					</div>
-				}
 			>
 				<Tabla
 					leyenda="Facturas"
