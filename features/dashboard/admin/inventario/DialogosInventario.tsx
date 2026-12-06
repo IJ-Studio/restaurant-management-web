@@ -6,10 +6,11 @@ import { Boton } from "@/components/ui/Boton";
 import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { Interruptor } from "@/components/ui/Casilla";
 import { Dialogo } from "@/components/ui/Dialogo";
+import { SelectorConOtro } from "@/components/ui/SelectorConOtro";
 import type { Merma, Product } from "@/hooks/useInventory";
 import { formatearImporte } from "@/lib/formato/precio";
 import { api } from "@/lib/api";
-import { nombrePropio } from "@/lib/formato/caja";
+import { nombrePropio, primeraMayuscula } from "@/lib/formato/caja";
 import { registrarError } from "@/lib/registro/registrar-error";
 
 /**
@@ -27,6 +28,10 @@ export const CATEGORIAS: Record<string, string> = {
 	condimentos: "Condimentos",
 	utensilios: "Utensilios",
 };
+export const textoCategoria = (c: string) => CATEGORIAS[c] ?? primeraMayuscula(c);
+/** Las categorías base más las que ya tienen los productos guardados. */
+export const categoriasConocidas = (usadas: string[]) =>
+	[...new Set([...Object.keys(CATEGORIAS), ...usadas.filter(Boolean)])].map((valor) => ({ valor, texto: textoCategoria(valor) }));
 /** Motivos que acepta `POST /inventario/mermas` (los mismos de la app móvil). */
 export const MOTIVOS_MERMA: Record<string, string> = {
 	caducado: "Caducado",
@@ -84,7 +89,7 @@ export function useDialogo(alGuardar: () => Promise<boolean> | null) {
 	return { abierto, setAbierto, errores, setErrores, guardando, enviar };
 }
 
-export function DialogoProducto({ producto, disparador, alGuardar }: { producto?: Product; disparador: ReactNode; alGuardar: (p: Product) => Promise<boolean> }) {
+export function DialogoProducto({ producto, categorias, proveedores, disparador, alGuardar }: { producto?: Product; categorias: string[]; proveedores: string[]; disparador: ReactNode; alGuardar: (p: Product) => Promise<boolean> }) {
 	const inicial = () => ({
 		name: producto?.name ?? "",
 		sku: producto?.sku ?? "",
@@ -118,6 +123,7 @@ export function DialogoProducto({ producto, disparador, alGuardar }: { producto?
 	function validar() {
 		const e: Record<string, string> = {};
 		if (!f.name.trim()) e.name = "Escribe el nombre del producto.";
+		if (!f.category.trim()) e.category = "Escribe la categoría.";
 		for (const [clave, texto] of [
 			["stock", "Las existencias"],
 			["minStock", "El mínimo"],
@@ -157,7 +163,7 @@ export function DialogoProducto({ producto, disparador, alGuardar }: { producto?
 					<Campo etiqueta="SKU" opcional codigo value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} maxLength={40} autoComplete="off" />
 				</div>
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
-					<Selector etiqueta="Categoría" opciones={opciones(CATEGORIAS)} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
+					<SelectorConOtro etiqueta="Categoría" opciones={categoriasConocidas(categorias)} valor={f.category} alCambiar={(category) => setF((x) => ({ ...x, category }))} error={d.errores.category} maxLength={50} />
 					<Selector etiqueta="Unidad" opciones={UNIDADES.map((u) => ({ valor: u, texto: u }))} value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} />
 				</div>
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-3">
@@ -167,7 +173,7 @@ export function DialogoProducto({ producto, disparador, alGuardar }: { producto?
 				</div>
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
 					<Campo etiqueta="Costo por unidad" type="number" inputMode="decimal" min={0} step="0.01" value={f.costPerUnit} onChange={(e) => setF({ ...f, costPerUnit: e.target.value })} error={d.errores.costPerUnit} ayuda="En pesos." />
-					<Campo etiqueta="Proveedor" opcional value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} maxLength={120} autoComplete="off" />
+					<SelectorConOtro etiqueta="Proveedor" opcional vacio="Sin proveedor" opciones={proveedores.map((p) => ({ valor: p, texto: nombrePropio(p) }))} valor={f.supplier} alCambiar={(supplier) => setF((x) => ({ ...x, supplier }))} maxLength={120} />
 				</div>
 				<Interruptor etiqueta="Producto activo" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />
 			</form>

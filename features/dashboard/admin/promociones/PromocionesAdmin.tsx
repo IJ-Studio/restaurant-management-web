@@ -9,6 +9,7 @@ import { Boton } from "@/components/ui/Boton";
 import { Buscador } from "@/components/ui/Buscador";
 import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { Dialogo } from "@/components/ui/Dialogo";
+import { SelectorConOtro } from "@/components/ui/SelectorConOtro";
 import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
@@ -64,7 +65,7 @@ function cuerpo(d: Partial<Promotion>) {
 	};
 }
 
-function DialogoPromocion({ promo, disparador, alGuardar }: { promo?: Promotion; disparador: ReactNode; alGuardar: (d: Partial<Promotion>) => Promise<boolean> }) {
+function DialogoPromocion({ promo, etiquetas, disparador, alGuardar }: { promo?: Promotion; etiquetas: string[]; disparador: ReactNode; alGuardar: (d: Partial<Promotion>) => Promise<boolean> }) {
 	const inicial = () => ({
 		title: promo?.title ?? "",
 		description: promo?.description ?? "",
@@ -137,7 +138,7 @@ function DialogoPromocion({ promo, disparador, alGuardar }: { promo?: Promotion;
 					onChange={(e) => setF({ ...f, badge: TIPOS_PAQUETE.find((t) => t.tipo === e.target.value)?.etiqueta ?? "" })}
 					ayuda="Los paquetes salen en su propio bloque de la web y se pueden elegir al reservar."
 				/>
-				{!tipoPaquete(f) && <Campo etiqueta="Etiqueta" opcional value={f.badge} onChange={(e) => setF({ ...f, badge: e.target.value })} error={errores.badge} maxLength={30} ayuda="Palabra corta sobre la tarjeta: «Fin de semana»." />}
+				{!tipoPaquete(f) && <SelectorConOtro etiqueta="Etiqueta" opcional vacio="Sin etiqueta" opciones={etiquetas.map((t) => ({ valor: t, texto: t }))} valor={f.badge} alCambiar={(badge) => setF((x) => ({ ...x, badge }))} error={errores.badge} maxLength={30} ayuda="Palabra corta sobre la tarjeta: «Fin de semana»." />}
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
 					<Campo etiqueta="Precio normal" opcional type="number" inputMode="decimal" min={0} step="0.01" value={f.originalPrice} onChange={(e) => setF({ ...f, originalPrice: e.target.value })} error={errores.originalPrice} />
 					<Campo etiqueta="Precio de la promoción" opcional type="number" inputMode="decimal" min={0} step="0.01" value={f.discountedPrice} onChange={(e) => setF({ ...f, discountedPrice: e.target.value })} error={errores.discountedPrice} />
@@ -243,6 +244,8 @@ export function PromocionesAdmin() {
 		}
 	}
 
+	// Etiquetas ya guardadas; las de paquete se eligen en «Tipo».
+	const etiquetas = [...new Set(promos.flatMap((p) => (p.badge && !tipoPaquete(p) ? [p.badge] : [])))].sort((a, b) => a.localeCompare(b, "es"));
 	const vigentes = useMemo(() => new Set(promocionesVigentes(promos).map((p) => p.id)), [promos]);
 	const filtradas = useMemo(() => {
 		const q = busqueda.trim().toLowerCase();
@@ -316,7 +319,7 @@ export function PromocionesAdmin() {
 		<PlantillaPanel
 				titulo="Promociones"
 				descripcion="Las promociones y los paquetes que se ven en la web, con su precio y sus fechas."
-				acciones={<DialogoPromocion alGuardar={guardar} disparador={<Boton icono={<Plus />}>Promoción nueva</Boton>} />}
+				acciones={<DialogoPromocion etiquetas={etiquetas} alGuardar={guardar} disparador={<Boton icono={<Plus />}>Promoción nueva</Boton>} />}
 				barra={<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto"> <Buscador etiqueta="Buscar promoción" valor={busqueda} alCambiar={setBusqueda} marcador="Título o descripción" /> <Selector etiqueta="Mostrar" opciones={[ { valor: "todas", texto: "Todas" }, { valor: "web", texto: "En la web" }, { valor: "activas", texto: "Activas" }, { valor: "inactivas", texto: "Inactivas" }, ]} value={filtro} onChange={(e) => setFiltro(e.target.value)} /> </div>}
 		>
 
@@ -340,7 +343,7 @@ export function PromocionesAdmin() {
 					tituloAcciones="Acciones"
 					acciones={(p) => (
 						<>
-							<DialogoPromocion
+							<DialogoPromocion etiquetas={etiquetas}
 								promo={p}
 								alGuardar={guardar}
 								disparador={

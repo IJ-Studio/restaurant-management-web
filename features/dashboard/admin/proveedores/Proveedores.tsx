@@ -162,6 +162,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 									<div className="flex flex-wrap gap-2">
 										{s.active && nuevaOrden(s.id, true)}
 										<DialogoProveedor
+							categorias={[...productos.map((x) => x.category), ...proveedores.map((x) => x.category ?? "")]}
 											proveedor={s}
 											alGuardar={guardarProveedor}
 											disparador={
@@ -272,6 +273,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 				acciones={
 					<>
 						<DialogoProveedor
+							categorias={[...productos.map((x) => x.category), ...proveedores.map((x) => x.category ?? "")]}
 							alGuardar={guardarProveedor}
 							disparador={
 								<Boton variante="secundario" icono={<Plus />}>

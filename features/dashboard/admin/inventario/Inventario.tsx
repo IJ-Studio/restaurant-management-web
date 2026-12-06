@@ -25,7 +25,7 @@ import { formatearDia } from "@/lib/formato/fecha";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
-import { CATEGORIAS, DialogoAjuste, DialogoMovimientos, DialogoProducto, ETIQUETAS_MERMA } from "./DialogosInventario";
+import { categoriasConocidas, textoCategoria, DialogoAjuste, DialogoMovimientos, DialogoProducto, ETIQUETAS_MERMA } from "./DialogosInventario";
 import { conteo, suma } from "@/lib/paneles/calculo";
 
 /**
@@ -62,7 +62,7 @@ const ESTADOS_FILTRO = [
 ];
 
 export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
-	const { products: productos, mermas, loading, error, saveProduct, deleteProduct, adjustStock, recargar } = useInventory();
+	const { products: productos, suppliers: proveedores, mermas, loading, error, saveProduct, deleteProduct, adjustStock, recargar } = useInventory();
 	const [busqueda, setBusqueda] = useState("");
 	const [categoria, setCategoria] = useState("todas");
 	const [estado, setEstado] = useState("activos");
@@ -121,7 +121,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 				</span>
 			),
 		},
-		{ clave: "categoria", titulo: "Categoría", celda: (p) => CATEGORIAS[p.category] ?? "Otra" },
+		{ clave: "categoria", titulo: "Categoría", celda: (p) => textoCategoria(p.category) },
 		{ clave: "existencias", titulo: "Existencias", numerica: true, celda: (p) => <span className="whitespace-nowrap">{`${cantidad.format(p.stock)} ${p.unit}`}</span> },
 		{
 			clave: "nivel",
@@ -165,7 +165,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 			acciones={
 				<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
 					<Buscador etiqueta="Buscar por nombre, SKU o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre, SKU o proveedor" />
-					<Selector etiqueta="Categoría" opciones={[{ valor: "todas", texto: "Todas" }, ...Object.entries(CATEGORIAS).map(([valor, texto]) => ({ valor, texto }))]} value={categoria} onChange={(e) => setCategoria(e.target.value)} />
+					<Selector etiqueta="Categoría" opciones={[{ valor: "todas", texto: "Todas" }, ...categoriasConocidas(productos.map((p) => p.category))]} value={categoria} onChange={(e) => setCategoria(e.target.value)} />
 					<Selector etiqueta="Mostrar" opciones={ESTADOS_FILTRO} value={estado} onChange={(e) => setEstado(e.target.value)} />
 				</div>
 			}
@@ -199,6 +199,8 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 							}
 						/>
 						<DialogoProducto
+							categorias={productos.map((x) => x.category)}
+							proveedores={proveedores.filter((s) => s.active).map((s) => s.name)}
 							producto={p}
 							alGuardar={(datos) => operar(() => saveProduct(datos), "Producto guardado", "No se pudo guardar el producto", "guardar")}
 							disparador={
@@ -242,6 +244,8 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 							Proveedores
 						</BotonEnlace>
 						<DialogoProducto
+							categorias={productos.map((x) => x.category)}
+							proveedores={proveedores.filter((s) => s.active).map((s) => s.name)}
 							alGuardar={(datos) => operar(() => saveProduct(datos), "Producto añadido", "No se pudo añadir el producto", "añadir")}
 							disparador={<Boton icono={<Plus />}>Producto nuevo</Boton>}
 						/>
