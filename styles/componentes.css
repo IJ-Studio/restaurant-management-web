@@ -433,6 +433,7 @@
     font-weight: 500;
     line-height: 1;
     font-variant-numeric: lining-nums tabular-nums;
+    font-synthesis: none;
   }
   /* Indicador (PLAN 5.4): la tarjeta es un contenedor y su cifra no pasa del 15 % de su ancho. En
      tarjetas estrechas (cuatro por fila junto a la barra lateral) un importe como «$ 6,140.00»
@@ -448,6 +449,8 @@
   .numeros-tabulares {
     font-family: var(--font-consola);
     font-variant-numeric: tabular-nums;
+    /* La fuente de cifras solo tiene peso 400: sin negrita falsa. */
+    font-synthesis: none;
   }
 
   /* Folios, horas, cantidades e importes de línea en cocina, sala y caja (P5.2): se leen de un
@@ -456,6 +459,7 @@
     font-family: var(--font-consola);
     font-variant-numeric: tabular-nums slashed-zero;
     letter-spacing: 0;
+    font-synthesis: none;
   }
 
   .enlace-subrayado {
