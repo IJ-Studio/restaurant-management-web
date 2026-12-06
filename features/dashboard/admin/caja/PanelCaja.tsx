@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Banknote, Receipt } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
@@ -7,6 +8,7 @@ import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
 import { Insignia } from "@/components/ui/Insignia";
+import { Interruptor } from "@/components/ui/Interruptor";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { useCarga } from "@/hooks/useCarga";
 import { formatearImporte } from "@/lib/formato/precio";
@@ -114,18 +116,19 @@ function Hoy() {
 }
 
 function Cortes() {
+	const [soloActivos, setSoloActivos] = useState(true);
 	const [carga, recargar] = useCarga(() => pedirPanel<Corte[]>("/caja/cortes"), "inicio admin: cortes de caja");
 	return (
-		<BloquePanel titulo="Cortes de caja" descripcion="Los veinte más recientes, de todo el personal.">
+		<BloquePanel titulo="Cortes de caja" descripcion="Los veinte más recientes, de todo el personal." acciones={<Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />}>
 			<Tabla
 				leyenda="Cortes de caja recientes"
 				columnas={columnasCorte}
-				filas={carga.estado === "listo" && Array.isArray(carga.datos) ? carga.datos : []}
+				filas={carga.estado === "listo" && Array.isArray(carga.datos) ? carga.datos.filter((c) => !soloActivos || c.estatus === "abierto") : []}
 				claveFila={(c) => c.id}
 				estado={carga.estado === "cargando" ? "cargando" : "listo"}
 				tablaDesde="lg"
 				error={carga.estado === "error" ? <EstadoError titulo="No pudimos traer los cortes" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : undefined}
-				vacio={<EstadoVacio icono={<Receipt />} titulo="Aún no hay cortes de caja" descripcion="Cada apertura y cierre de caja quedará registrado aquí." />}
+				vacio={<EstadoVacio icono={<Receipt />} titulo={soloActivos ? "No hay cortes abiertos" : "Aún no hay cortes de caja"} descripcion={soloActivos ? "Quita «Solo activos» para ver los cortes cerrados." : "Cada apertura y cierre de caja quedará registrado aquí."} />}
 			/>
 		</BloquePanel>
 	);

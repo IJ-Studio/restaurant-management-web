@@ -10,6 +10,7 @@ import { PROTAGONISTA_DE_TRES, REJILLA_TRES_INDICADORES } from "@/components/pan
 import { Boton } from "@/components/ui/Boton";
 import { Buscador } from "@/components/ui/Buscador";
 import { Selector } from "@/components/ui/Campo";
+import { Interruptor } from "@/components/ui/Interruptor";
 import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { Esqueleto } from "@/components/ui/Esqueleto";
 import { EstadoError } from "@/components/ui/EstadoError";
@@ -56,7 +57,8 @@ function resumenProductos(productos: string[]) {
 export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 	const { products: productos, suppliers: proveedores, orders: ordenes, loading, error, saveSupplier, deleteSupplier, saveOrder, deleteOrder, recargar } = useInventory();
 	const [busqueda, setBusqueda] = useState("");
-	const [filtro, setFiltro] = useState("todas");
+	const [filtro, setFiltro] = useState("activas");
+	const [soloActivos, setSoloActivos] = useState(true);
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 
@@ -100,7 +102,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 
 	const filtradas = useMemo(() => {
 		const q = busqueda.trim().toLowerCase();
-		return ordenes.filter((o) => (filtro === "todas" || o.status === filtro) && (!q || `${o.folio} ${o.supplierName}`.toLowerCase().includes(q)));
+		return ordenes.filter((o) => (filtro === "todas" || (filtro === "activas" ? o.status !== "cancelada" : o.status === filtro)) && (!q || `${o.folio} ${o.supplierName}`.toLowerCase().includes(q)));
 	}, [ordenes, busqueda, filtro]);
 
 	const columnasOrdenes: ColumnaTabla<PurchaseOrder>[] = [
@@ -135,7 +137,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 	const errorCarga = error ? <EstadoError titulo="No pudimos traer los proveedores" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : null;
 
 	const vistaProveedores = (
-		<BloquePanel titulo="Proveedores">
+		<BloquePanel titulo="Proveedores" acciones={<Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />}>
 			{errorCarga ??
 				(loading ? (
 					<div aria-busy="true" className="grid grid-cols-1 gap-(--espacio-md) md:grid-cols-2 2xl:grid-cols-3">
@@ -150,7 +152,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 					<EstadoVacio icono={<Truck />} titulo="Todavía no hay proveedores" descripcion="Añade a quienes surten la cocina para poder hacerles pedidos." />
 				) : (
 					<ul className="m-0 grid list-none grid-cols-1 gap-(--espacio-md) p-0 md:grid-cols-2 2xl:grid-cols-3">
-						{proveedores.map((s) => (
+						{proveedores.filter((s) => !soloActivos || s.active).map((s) => (
 							<Tarjeta
 								key={s.id}
 								como="li"
@@ -221,7 +223,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 					<Buscador etiqueta="Buscar por folio o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Folio o proveedor" />
 					<Selector
 						etiqueta="Estado"
-						opciones={[{ valor: "todas", texto: "Todas" }, ...Object.entries(ESTADOS_ORDEN).map(([valor, texto]) => ({ valor, texto }))]}
+						opciones={[{ valor: "activas", texto: "Solo activas (sin canceladas)" }, { valor: "todas", texto: "Todas" }, ...Object.entries(ESTADOS_ORDEN).map(([valor, texto]) => ({ valor, texto }))]}
 						value={filtro}
 						onChange={(e) => setFiltro(e.target.value)}
 					/>

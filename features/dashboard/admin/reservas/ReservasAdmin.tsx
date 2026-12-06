@@ -12,6 +12,7 @@ import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { enlaceWhatsApp } from "@/lib/contacto/whatsapp";
 import { Buscador } from "@/components/ui/Buscador";
 import { Campo, Selector } from "@/components/ui/Campo";
+import { Interruptor } from "@/components/ui/Interruptor";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
@@ -197,6 +198,7 @@ export function ReservasAdmin() {
 	const [verificada, setVerificada] = useState(false);
 	const [reservas, setReservas] = useState<Reserva[]>([]);
 	const [carga, setCarga] = useState<"cargando" | "error" | "listo">("cargando");
+	const [soloActivos, setSoloActivos] = useState(false);
 	const [filtros, setFiltros] = useState({ fechaDesde: "", fechaHasta: "", estatus: "", clienteNombre: "" });
 	const [riesgos, setRiesgos] = useState<Record<string, Riesgo>>({});
 	// La predicción de ausencias puede estar desactivada en el API: entonces no hay columna ni peticiones.
@@ -356,6 +358,7 @@ export function ReservasAdmin() {
 						<Campo etiqueta="Desde" type="date" value={filtros.fechaDesde} max={filtros.fechaHasta || undefined} onChange={(e) => setFiltros({ ...filtros, fechaDesde: e.target.value })} className="w-44" />
 						<Campo etiqueta="Hasta" type="date" value={filtros.fechaHasta} min={filtros.fechaDesde || undefined} onChange={(e) => setFiltros({ ...filtros, fechaHasta: e.target.value })} className="w-44" />
 						<Selector etiqueta="Estado" opciones={[{ valor: "", texto: "Todos" }, ...ESTADOS.map(({ valor, texto }) => ({ valor, texto }))]} value={filtros.estatus} onChange={(e) => setFiltros({ ...filtros, estatus: e.target.value })} />
+						<Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />
 						<Buscador etiqueta="Buscar por cliente" valor={filtros.clienteNombre} alCambiar={(v) => setFiltros({ ...filtros, clienteNombre: v })} marcador="Nombre del cliente" />
 					</div>
 				}
@@ -364,7 +367,7 @@ export function ReservasAdmin() {
 					leyenda="Reservas"
 					tablaDesde="xl"
 					columnas={columnas}
-					filas={reservas}
+					filas={soloActivos ? reservas.filter((r) => r.estatus !== "cancelada" && r.estatus !== "no_show") : reservas}
 					claveFila={(r) => r.id}
 					estado={carga === "cargando" ? "cargando" : "listo"}
 					error={carga === "error" ? <EstadoError titulo="No pudimos traer las reservas" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}

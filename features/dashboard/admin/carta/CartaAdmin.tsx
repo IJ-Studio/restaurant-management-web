@@ -41,7 +41,7 @@ type Pendiente = { archivo: File; modo: ModoImportacion; plan: PlanImportacion }
 export function CartaAdmin() {
 	const carta = useCartaAdmin();
 	const [busqueda, setBusqueda] = useState("");
-	const [disponibilidad, setDisponibilidad] = useState("todos");
+	const [disponibilidad, setDisponibilidad] = useState("disponibles");
 	const [pendiente, setPendiente] = useState<Pendiente | null>(null);
 	const [leyendo, setLeyendo] = useState(false);
 	const [categoriasOcultas, setCategoriasOcultas] = useState(false);

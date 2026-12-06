@@ -150,7 +150,7 @@ export function UsuariosAdmin({ vista: vistaPedida }: { vista?: string } = {}) {
 	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
 	const [busqueda, setBusqueda] = useState("");
 	const [rol, setRol] = useState("todos");
-	const [activo, setActivo] = useState("todos");
+	const [activo, setActivo] = useState("activos");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 
