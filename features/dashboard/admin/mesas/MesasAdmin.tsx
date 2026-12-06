@@ -44,6 +44,7 @@ export interface Mesa {
 interface Area {
 	id: number;
 	nombre: string;
+	activa: boolean | null;
 }
 type DatosMesa = Pick<Mesa, "numero" | "nombre" | "capacidad" | "forma" | "areaId">;
 
@@ -115,7 +116,7 @@ function DialogoMesa({ mesa, areas, disparador, alGuardar }: { mesa?: Mesa; area
 				</div>
 				<Campo etiqueta="Nombre" opcional value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} maxLength={50} autoComplete="off" />
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
-					<Selector etiqueta="Área" opciones={[{ valor: "", texto: "Sin área" }, ...areas.map((a) => ({ valor: String(a.id), texto: a.nombre }))]} value={f.areaId} onChange={(e) => setF({ ...f, areaId: e.target.value })} />
+					<Selector etiqueta="Área" opciones={[{ valor: "", texto: "Sin área" }, ...areas.filter((a) => a.activa !== false || a.id === mesa?.areaId).map((a) => ({ valor: String(a.id), texto: a.nombre }))]} value={f.areaId} onChange={(e) => setF({ ...f, areaId: e.target.value })} />
 					<Selector etiqueta="Forma" opciones={Object.entries(FORMAS).map(([valor, texto]) => ({ valor, texto }))} value={f.forma} onChange={(e) => setF({ ...f, forma: e.target.value })} />
 				</div>
 			</form>

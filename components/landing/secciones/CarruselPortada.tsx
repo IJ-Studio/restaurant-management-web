@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Imagen } from "@/components/ui/Imagen";
-import { pedirSitio, type SitioPublico } from "@/lib/publico/sitio-cliente";
+import { useSitio } from "@/lib/publico/useSitio";
 
 /**
  * Fotos de la portada que sube el administrador (P1.5). La foto de siempre sale en el HTML (es el
@@ -10,18 +10,10 @@ import { pedirSitio, type SitioPublico } from "@/lib/publico/sitio-cliente";
  * «reducir movimiento» o la pestaña oculta, se quedan quietas. El color de respaldo va detrás de todo.
  */
 export function CarruselPortada() {
-	const [sitio, setSitio] = useState<SitioPublico | null>(null);
+	const sitio = useSitio();
 	const [actual, setActual] = useState(0);
 	const [visible, setVisible] = useState(false);
 	const fotos = sitio?.portada ?? [];
-
-	useEffect(() => {
-		let vivo = true;
-		void pedirSitio().then((s) => vivo && setSitio(s));
-		return () => {
-			vivo = false;
-		};
-	}, []);
 
 	useEffect(() => {
 		if (fotos.length === 0) return;
@@ -36,6 +28,9 @@ export function CarruselPortada() {
 		};
 	}, [fotos.length]);
 
+	// Al quitar fotos en la vista previa, el índice puede quedar fuera.
+	const visibleAhora = fotos.length ? actual % fotos.length : 0;
+
 	return (
 		<>
 			{sitio?.colorRespaldo && <span aria-hidden="true" className="absolute inset-0 -z-[3]" style={{ backgroundColor: sitio.colorRespaldo }} />}
@@ -43,9 +38,9 @@ export function CarruselPortada() {
 				<span
 					key={f.url}
 					aria-hidden="true"
-					data-foto-portada={i === actual ? "actual" : ""}
+					data-foto-portada={i === visibleAhora ? "actual" : ""}
 					className="portada__foto transition-opacity duration-1000 ease-in-out motion-reduce:transition-none"
-					style={{ opacity: visible && i === actual ? 1 : 0 }}
+					style={{ opacity: visible && i === visibleAhora ? 1 : 0 }}
 				>
 					<Imagen src={f.url} decorativa fill sizes="100vw" loading={i === 0 ? "eager" : "lazy"} className="object-cover object-center" />
 				</span>

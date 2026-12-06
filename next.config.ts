@@ -39,6 +39,12 @@ const nextConfig: NextConfig = {
         source: '/(.*)',
         headers: CABECERAS_SEGURIDAD,
       },
+      // La vista previa de «Sitio web» enmarca la landing desde el propio origen (gana la última).
+      {
+        source: '/',
+        has: [{ type: 'query', key: 'vista', value: 'previa' }],
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
       // Datos privados sin caché (PLAN 2.6).
       ...RUTAS_SIN_CACHE.map((source) => ({ source, headers: [CABECERA_SIN_CACHE] })),
     ];

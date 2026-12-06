@@ -33,9 +33,11 @@ export interface OpcionesCsp {
 	desarrollo: boolean;
 	/** `true` cuando la cabecera se aplica (2.5); `false` en modo informe. */
 	aplicada: boolean;
+	/** La vista previa de «Sitio web»: el propio panel puede enmarcar la página. */
+	enmarcable?: boolean;
 }
 
-export function construirCsp({ nonce, desarrollo, aplicada }: OpcionesCsp): string {
+export function construirCsp({ nonce, desarrollo, aplicada, enmarcable }: OpcionesCsp): string {
 	const api = origenApi();
 	const directivas: [string, ...string[]][] = [
 		["default-src", "'self'"],
@@ -45,13 +47,13 @@ export function construirCsp({ nonce, desarrollo, aplicada }: OpcionesCsp): stri
 		["img-src", "'self'", "data:", "blob:", ...new Set(HOSTS_IMAGEN.map((h) => `https://${h.host}`))],
 		["font-src", "'self'"],
 		["connect-src", "'self'", ...(api ? [api] : []), STRIPE_API, ...HOSTS_CONEXION],
-		["frame-src", STRIPE_JS, STRIPE_HOOKS, ...HOSTS_MARCO],
+		["frame-src", "'self'", STRIPE_JS, STRIPE_HOOKS, ...HOSTS_MARCO],
 		["worker-src", "'none'"],
 		["manifest-src", "'self'"],
 		["object-src", "'none'"],
 		["base-uri", "'self'"],
 		["form-action", "'self'"],
-		["frame-ancestors", "'none'"],
+		["frame-ancestors", enmarcable ? "'self'" : "'none'"],
 	];
 	if (aplicada) directivas.push(["upgrade-insecure-requests"]);
 	return directivas.map((d) => d.join(" ")).join("; ");

@@ -124,6 +124,8 @@ export function useInventory() {
 
       setProducts(dataP.map((p) => ({
         ...p,
+        // El API la guarda en mayúsculas; las claves de la web van en minúsculas.
+        category: p.category.toLocaleLowerCase("es-MX"),
         stock: Number(p.stock),
         minStock: Number(p.minStock),
         maxStock: Number(p.maxStock),

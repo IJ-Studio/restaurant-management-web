@@ -8,6 +8,8 @@ import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { Interruptor } from "@/components/ui/Casilla";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { Pie, useDialogo } from "@/features/dashboard/admin/inventario/DialogosInventario";
+import { SelectorConOtro } from "@/components/ui/SelectorConOtro";
+import { categoriasConocidas } from "@/features/dashboard/admin/inventario/DialogosInventario";
 import type { OrderItem, OrderStatus, Product, PurchaseOrder, Supplier } from "@/hooks/useInventory";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
@@ -34,7 +36,7 @@ const num = (t: string) => (t.trim() === "" ? Number.NaN : Number(t));
 const marcaDeTiempo = () => Date.now();
 const igual = (a: string, b: string) => a.toLowerCase().trim() === b.toLowerCase().trim();
 
-export function DialogoProveedor({ proveedor, disparador, alGuardar }: { proveedor?: Supplier; disparador: ReactNode; alGuardar: (s: Supplier) => Promise<boolean> }) {
+export function DialogoProveedor({ proveedor, categorias, disparador, alGuardar }: { proveedor?: Supplier; categorias: string[]; disparador: ReactNode; alGuardar: (s: Supplier) => Promise<boolean> }) {
 	const inicial = () => ({
 		name: proveedor?.name ?? "",
 		contact: proveedor?.contact ?? "",
@@ -110,7 +112,7 @@ export function DialogoProveedor({ proveedor, disparador, alGuardar }: { proveed
 					<Campo etiqueta="Persona de contacto" opcional value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} maxLength={120} autoComplete="off" />
 					<Campo maxLength={LIMITES_CAMPO.correo} etiqueta="Correo" opcional type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} error={d.errores.email} autoComplete="off" />
 					<Campo etiqueta="Teléfono" opcional type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} autoComplete="off" />
-					<Campo etiqueta="Categoría" opcional value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} maxLength={60} ayuda="Carnes, verduras, bebidas…" />
+					<SelectorConOtro etiqueta="Categoría" opcional vacio="Sin categoría" opciones={categoriasConocidas(categorias.map((c) => c.toLocaleLowerCase("es-MX"))).map((o) => ({ valor: o.texto, texto: o.texto }))} valor={f.category} alCambiar={(category) => setF((x) => ({ ...x, category }))} maxLength={60} />
 					<Campo etiqueta="Sitio web" opcional type="url" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} maxLength={200} autoComplete="off" />
 					<Selector etiqueta="Términos de pago" opciones={TERMINOS.map((t) => ({ valor: t, texto: t }))} value={f.paymentTerms} onChange={(e) => setF({ ...f, paymentTerms: e.target.value })} />
 					<Campo etiqueta="Días de entrega" type="number" inputMode="numeric" min={0} value={f.deliveryDays} onChange={(e) => setF({ ...f, deliveryDays: e.target.value })} error={d.errores.deliveryDays} />
