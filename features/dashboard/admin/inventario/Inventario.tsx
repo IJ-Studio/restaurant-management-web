@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, History, Layers, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
+import { Archive, History, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
@@ -177,8 +177,8 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 							producto={p}
 							alGuardar={(id, existencias, motivo) => operar(() => adjustStock(id, existencias, motivo), "Existencias ajustadas", "No se pudo ajustar", "ajustar")}
 							disparador={
-								<Boton variante="secundario" tamano="compacto" soloIcono icono={<Layers />}>
-									{`Ajustar las existencias de ${p.name}`}
+								<Boton variante="secundario" tamano="compacto" aria-label={`Ajustar existencias de ${p.name}`}>
+									Ajustar existencias
 								</Boton>
 							}
 						/>

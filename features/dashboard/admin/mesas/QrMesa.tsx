@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Download, QrCode } from "lucide-react";
+import { Download } from "lucide-react";
+import { IconoQr } from "@/components/ui/iconos";
 import { Boton } from "@/components/ui/Boton";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { clasesBoton } from "@/components/ui/estilos-boton";
@@ -34,7 +35,7 @@ export function QrMesa({ id, numero }: { id: number; numero: string }) {
 			titulo={`QR de la mesa ${numero}`}
 			descripcion="Imprímelo y pégalo en la mesa: al escanearlo, la carta se abre con esta mesa elegida."
 			disparador={
-				<Boton variante="secundario" tamano="compacto" soloIcono icono={<QrCode />}>
+				<Boton variante="secundario" tamano="compacto" soloIcono icono={<IconoQr />}>
 					{`QR de la mesa ${numero}`}
 				</Boton>
 			}
