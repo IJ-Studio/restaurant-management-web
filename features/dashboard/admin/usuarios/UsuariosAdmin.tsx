@@ -17,8 +17,6 @@ import { Insignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { CREATABLE_ROLES, ROLE_LABELS, ROLES } from "@/config/roles.config";
-import { Pestanas } from "@/components/ui/Pestanas";
-import { Nomina } from "@/features/dashboard/admin/nomina/Nomina";
 import { QrApp } from "./QrApp";
 import { api } from "@/lib/api";
 import { registrarError } from "@/lib/registro/registrar-error";
@@ -141,11 +139,7 @@ function DialogoUsuario({ usuario, disparador, alGuardar }: { usuario?: Usuario;
 	);
 }
 
-const VISTAS = ["personal", "nomina"] as const;
-
-export function UsuariosAdmin({ vista: vistaPedida }: { vista?: string } = {}) {
-	const vistaInicial = VISTAS.find((v) => v === vistaPedida) ?? "personal";
-	const [vista, setVista] = useState<string>(vistaInicial);
+export function UsuariosAdmin() {
 	const [usuarios, setUsuarios] = useState<Usuario[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
 	const [busqueda, setBusqueda] = useState("");
@@ -240,8 +234,8 @@ export function UsuariosAdmin({ vista: vistaPedida }: { vista?: string } = {}) {
 	const indicador = { estado, alReintentar: cargar } as const;
 	return (
 		<PlantillaPanel
-				titulo="Usuarios"
-				descripcion="Quién entra al sistema, con qué rol, y su nómina."
+				titulo="Personal"
+				descripcion="Quién entra al sistema y con qué rol."
 				acciones={
 					<>
 						<QrApp />
@@ -250,16 +244,6 @@ export function UsuariosAdmin({ vista: vistaPedida }: { vista?: string } = {}) {
 				}
 		>
 
-			<Pestanas
-				etiqueta="Usuarios y nómina"
-				parametroUrl="vista"
-				valorInicial={vistaInicial}
-				alCambiar={setVista}
-				pestanas={[
-					{
-						valor: "personal",
-						titulo: "Personal",
-						contenido: vista === "personal" && (
 								<>
 								<div className={REJILLA_INDICADORES}>
 									<Indicador {...indicador} rotulo="Personal activo" calculo={conteo("personal activo = cuentas del personal activas", usuarios.filter((u) => u.isActive), (u) => `${u.name} ${u.lastname}`, (u) => `rol ${u.roleId}`)} valorCalculo={usuarios.filter((u) => u.isActive).length} valor={entero.format(usuarios.filter((u) => u.isActive).length)} detalle="Administración, caja, sala y cocina" className={INDICADOR_PROTAGONISTA} />
@@ -314,12 +298,6 @@ export function UsuariosAdmin({ vista: vistaPedida }: { vista?: string } = {}) {
 									/>
 								</BloquePanel>
 								</>
-						),
-					},
-					// Solo pide la nómina cuando se abre su pestaña.
-					{ valor: "nomina", titulo: "Nómina", contenido: vista === "nomina" ? <Nomina /> : null },
-				]}
-			/>
 			{dialogo}
 		</PlantillaPanel>
 	);
