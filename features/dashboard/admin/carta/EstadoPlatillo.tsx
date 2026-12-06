@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
-import { CircleCheck, CircleSlash, TriangleAlert } from "lucide-react";
+"use client";
+
+import { EstadoInsignia, EstadoSelector } from "@/components/ui/EstadoSelector";
+import type { ClaveEstado } from "@/components/ui/estados";
 import type { MenuItem } from "./tipos";
 
 /**
- * Estado de un platillo en la tabla de la carta, en su forma mínima: icono y texto en una línea,
- * sin cápsula ni relleno (el estado nunca va solo con color: DESIGN.md § Estados).
+ * Estado de un platillo en la tabla de la carta, con el diseño único de estados. Con `alCambiar`
+ * es un desplegable (Disponible / Agotado) que pide confirmar; «Sin existencias» lo calcula el
+ * inventario, así que ese no se cambia a mano.
  */
 export type EstadoDePlatillo = "disponible" | "agotado" | "sin-existencias";
 
@@ -14,18 +17,24 @@ export function estadoDePlatillo(p: Pick<MenuItem, "available" | "sinExistencias
 	return p.available ? "disponible" : "agotado";
 }
 
-const ESTADOS: Record<EstadoDePlatillo, { texto: string; icono: ReactNode; clase: string }> = {
-	disponible: { texto: "Disponible", icono: <CircleCheck />, clase: "text-exito" },
-	agotado: { texto: "Agotado", icono: <CircleSlash />, clase: "text-texto-secundario" },
-	"sin-existencias": { texto: "Sin existencias", icono: <TriangleAlert />, clase: "text-aviso" },
-};
+const CLAVE: Record<EstadoDePlatillo, ClaveEstado> = { disponible: "disponible", agotado: "agotado", "sin-existencias": "sin_existencias" };
 
-export function EstadoPlatillo({ platillo }: { platillo: Pick<MenuItem, "available" | "sinExistencias"> }) {
-	const e = ESTADOS[estadoDePlatillo(platillo)];
+export function EstadoPlatillo({
+	platillo,
+	alCambiar,
+}: {
+	platillo: Pick<MenuItem, "available" | "sinExistencias"> & Partial<Pick<MenuItem, "name">>;
+	alCambiar?: () => void | Promise<unknown>;
+}) {
+	const estado = estadoDePlatillo(platillo);
+	if (!alCambiar || estado === "sin-existencias") return <EstadoInsignia estado={CLAVE[estado]} />;
 	return (
-		<span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-(length:--texto-pequeno) font-medium ${e.clase} [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]`}>
-			<span aria-hidden="true">{e.icono}</span>
-			{e.texto}
-		</span>
+		<EstadoSelector
+			valor={CLAVE[estado]}
+			opciones={["disponible", "agotado"]}
+			objeto={platillo.name ? `«${platillo.name}»` : "el platillo"}
+			aviso={(s) => (s === "agotado" ? "Dejará de poder pedirse hasta que lo vuelvas a ofrecer." : "Volverá a poder pedirse.")}
+			alCambiar={alCambiar}
+		/>
 	);
 }

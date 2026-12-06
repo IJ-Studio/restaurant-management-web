@@ -15,6 +15,7 @@ import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Medidor } from "@/components/ui/graficas/Medidor";
 import { Indicador } from "@/components/ui/Indicador";
+import { EstadoSelector } from "@/components/ui/EstadoSelector";
 import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Pestanas } from "@/components/ui/Pestanas";
@@ -135,7 +136,14 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 		},
 		{ clave: "costo", titulo: "Costo", numerica: true, celda: (p) => <span className="whitespace-nowrap">{`${importe(p.costPerUnit)} / ${p.unit}`}</span> },
 		{ clave: "proveedor", titulo: "Proveedor", celda: (p) => p.supplier || "—" },
-		{ clave: "estado", titulo: "Estado", celda: (p) => (p.active ? <Insignia tono="neutro">Activo</Insignia> : <Insignia tono="neutro" icono={null}>Inactivo</Insignia>) },
+		{ clave: "estado", titulo: "Estado", celda: (p) => (
+			<EstadoSelector
+				valor={p.active ? "activo" : "inactivo"}
+				opciones={["activo", "inactivo"]}
+				objeto={`el producto ${p.name}`}
+				alCambiar={() => operar(() => saveProduct({ ...p, active: !p.active }), p.active ? "Producto desactivado" : "Producto activado", "No se pudo cambiar el estado", "estado")}
+			/>
+		) },
 	];
 
 	const columnasMermas: ColumnaTabla<Merma>[] = [

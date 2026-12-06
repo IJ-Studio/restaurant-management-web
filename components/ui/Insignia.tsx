@@ -32,20 +32,24 @@ const TONOS: Record<TonoInsignia, string> = {
 	info: "border-info bg-[color-mix(in_oklab,var(--color-info)_12%,var(--color-superficie))] text-info",
 };
 
+/** Clases de la insignia, para que un control con su misma forma (el selector de estado) no se vea distinto. */
+export function claseInsignia(tono: TonoInsignia = "neutro", esContador = false) {
+	return cn(
+		"inline-flex max-w-full items-center gap-1.5 rounded-pastilla border font-texto font-semibold uppercase",
+		"text-(length:--texto-etiqueta) leading-[1.2] tracking-[0.16em]",
+		"[&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]",
+		esContador ? "min-w-6 justify-center px-2 py-0.5 tracking-normal numeros-tabulares" : "px-2.5 py-1",
+		TONOS[tono],
+	);
+}
+
 /** Insignia de estado o contador. No es interactiva: no tiene hover ni foco. */
 export function Insignia({ tono = "neutro", icono, contador, descripcion, className, children, ...resto }: InsigniaProps) {
 	const iconoFinal = icono === null ? null : (icono ?? ICONOS[tono]);
 	const esContador = contador !== undefined;
 	return (
 		<span
-			className={cn(
-				"inline-flex max-w-full items-center gap-1.5 rounded-pastilla border font-texto font-semibold uppercase",
-				"text-(length:--texto-etiqueta) leading-[1.2] tracking-[0.16em]",
-				"[&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]",
-				esContador ? "min-w-6 justify-center px-2 py-0.5 tracking-normal numeros-tabulares" : "px-2.5 py-1",
-				TONOS[tono],
-				className,
-			)}
+			className={cn(claseInsignia(tono, esContador), className)}
 			{...resto}
 		>
 			{iconoFinal && <span aria-hidden="true">{iconoFinal}</span>}

@@ -13,7 +13,7 @@ import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
-import { Insignia } from "@/components/ui/Insignia";
+import { EstadoInsignia, EstadoSelector } from "@/components/ui/EstadoSelector";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { SubidaImagen } from "@/features/dashboard/admin/comun/SubidaImagen";
@@ -297,20 +297,18 @@ export function PromocionesAdmin() {
 		{
 			clave: "estado",
 			titulo: "Estado",
-			celda: (p) =>
-				!p.active ? (
-					<Insignia tono="neutro" className="whitespace-nowrap">
-						Inactiva
-					</Insignia>
-				) : vigentes.has(p.id) ? (
-					<Insignia tono="exito" className="whitespace-nowrap">
-						En la web
-					</Insignia>
-				) : (
-					<Insignia tono="aviso" className="whitespace-nowrap">
-						Fuera de fechas
-					</Insignia>
-				),
+			celda: (p) => (
+				<span className="flex flex-wrap items-center gap-1.5">
+					<EstadoSelector
+						valor={p.active ? "activo" : "inactivo"}
+						opciones={["activo", "inactivo"]}
+						objeto={`la promoción «${p.title}»`}
+						aviso={(s) => (s === "activo" ? "Se mostrará en la web mientras esté dentro de sus fechas." : "Dejará de mostrarse en la web.")}
+						alCambiar={() => alternar(p)}
+					/>
+					{p.active && !vigentes.has(p.id) && <EstadoInsignia estado="fuera_de_fechas" />}
+				</span>
+			),
 		},
 	];
 
@@ -342,9 +340,6 @@ export function PromocionesAdmin() {
 					tituloAcciones="Acciones"
 					acciones={(p) => (
 						<>
-							<Boton variante="fantasma" tamano="compacto" aria-label={p.active ? `Desactivar ${p.title}` : `Activar ${p.title}`} onClick={() => alternar(p)}>
-								{p.active ? "Desactivar" : "Activar"}
-							</Boton>
 							<DialogoPromocion
 								promo={p}
 								alGuardar={guardar}

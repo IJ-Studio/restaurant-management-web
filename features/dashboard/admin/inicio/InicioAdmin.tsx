@@ -16,6 +16,7 @@ import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { GraficaBarras } from "@/components/ui/graficas/GraficaBarras";
 import { Indicador } from "@/components/ui/Indicador";
+import { EstadoInsignia } from "@/components/ui/EstadoSelector";
 import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
 import { Pestanas } from "@/components/ui/Pestanas";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
@@ -92,13 +93,11 @@ function hoyLocal(): string {
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// Los estados que comparte con el resto del panel salen del catálogo único (components/ui/estados.ts).
 const ESTADOS_PEDIDO: Record<string, { texto: string; tono: TonoInsignia }> = {
-	pendiente: { texto: "Pendiente", tono: "aviso" },
 	por_confirmar: { texto: "Esperando al mesero", tono: "aviso" },
 	abierta: { texto: "En preparación", tono: "info" },
 	entregada: { texto: "Entregado", tono: "exito" },
-	cancelada: { texto: "Cancelado", tono: "error" },
-	completada: { texto: "Completado", tono: "neutro" },
 };
 const OPCIONES_FILTRO = [
 	{ valor: "todas", texto: "Todos" },
@@ -249,6 +248,7 @@ function PedidosRecientes() {
 			clave: "estado",
 			titulo: "Estado",
 			celda: (p) => {
+				if (p.status === "pendiente" || p.status === "cancelada" || p.status === "completada") return <EstadoInsignia estado={p.status} />;
 				const e = ESTADOS_PEDIDO[p.status] ?? { texto: p.status || "Sin estado", tono: "neutro" as const };
 				return <Insignia tono={e.tono}>{e.texto}</Insignia>;
 			},
