@@ -21,7 +21,6 @@ import { Pestanas } from "@/components/ui/Pestanas";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { nombrePropio } from "@/lib/formato/caja";
 import { PanelCaja } from "@/features/dashboard/admin/caja/PanelCaja";
-import { PanelReportes } from "@/features/dashboard/admin/reportes/Reportes";
 import { getReservations } from "@/features/reservations/services/reservations.service";
 import { useCarga } from "@/hooks/useCarga";
 import { useEventosPedidos } from "@/hooks/useEventosPedidos";
@@ -371,11 +370,11 @@ function ServicioDeHoy() {
 	);
 }
 
-const PANELES = ["hoy", "caja", "reportes"] as const;
+const PANELES = ["hoy", "caja"] as const;
 
 /**
  * Inicio de administración (D-27): el servicio de hoy y, en pestañas, los paneles que antes eran
- * pantallas propias (Caja y propinas, y Reportes; la nómina está en Usuarios). Cada pestaña solo pide sus datos cuando
+ * pantallas propias (Caja y propinas; la nómina está en Usuarios). Reportes está oculto. Cada pestaña solo pide sus datos cuando
  * se abre; la elegida va en la URL (`?panel=`), y las rutas antiguas redirigen aquí.
  */
 export function InicioAdmin({ panelInicial }: { panelInicial?: string }) {
@@ -391,7 +390,6 @@ export function InicioAdmin({ panelInicial }: { panelInicial?: string }) {
 				pestanas={[
 					{ valor: "hoy", titulo: "Servicio de hoy", contenido: activo === "hoy" ? <ServicioDeHoy /> : null },
 					{ valor: "caja", titulo: "Caja y propinas", contenido: activo === "caja" ? <PanelCaja /> : null },
-					{ valor: "reportes", titulo: "Reportes", contenido: activo === "reportes" ? <PanelReportes /> : null },
 				]}
 			/>
 		</PlantillaPanel>
