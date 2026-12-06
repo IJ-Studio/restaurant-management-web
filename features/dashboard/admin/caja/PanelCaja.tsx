@@ -88,7 +88,7 @@ function Hoy() {
 				<Indicador {...comun} rotulo="Comensales" {...desglose("comensales")} valor={v ? entero.format(v.comensales) : undefined} />
 			</div>
 			<div className="grid grid-cols-1 items-start gap-(--espacio-xl) xl:grid-cols-2">
-				<BloquePanel titulo="Por método de pago">
+				<BloquePanel plegable abierto titulo="Por método de pago">
 					<Tabla
 						leyenda="Cobros de hoy por método de pago"
 						columnas={columnasMetodo}
@@ -99,7 +99,7 @@ function Hoy() {
 						vacio={vacio("Todavía no hay cobros hoy")}
 					/>
 				</BloquePanel>
-				<BloquePanel titulo="Por persona que cobró">
+				<BloquePanel plegable titulo="Por persona que cobró">
 					<Tabla
 						leyenda="Cobros de hoy por persona"
 						columnas={columnasCajero}
@@ -119,7 +119,7 @@ function Cortes() {
 	const [soloActivos, setSoloActivos] = useState(true);
 	const [carga, recargar] = useCarga(() => pedirPanel<Corte[]>("/caja/cortes"), "inicio admin: cortes de caja");
 	return (
-		<BloquePanel titulo="Cortes de caja" descripcion="Los veinte más recientes, de todo el personal." acciones={<Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />}>
+		<BloquePanel plegable abierto titulo="Cortes de caja" descripcion="Los veinte más recientes, de todo el personal." acciones={<Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />}>
 			<Tabla
 				leyenda="Cortes de caja recientes"
 				columnas={columnasCorte}

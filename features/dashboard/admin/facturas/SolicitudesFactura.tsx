@@ -199,7 +199,7 @@ export function SolicitudesFactura({ alEmitir, version = 0 }: { alEmitir: () => 
 	];
 
 	return (
-		<BloquePanel titulo="Solicitudes pendientes">
+		<BloquePanel plegable abierto titulo="Solicitudes pendientes">
 			<Tabla tablaDesde="contenedor-amplio"
 				leyenda="Solicitudes de factura pendientes"
 				columnas={columnas}

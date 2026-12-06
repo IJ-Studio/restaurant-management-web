@@ -222,6 +222,7 @@ export function SitioAdmin() {
 	return (
 		<PlantillaPanel
 			titulo="Sitio web"
+			barra={<span />}
 			descripcion="Fotos, textos y platillos de la página principal, fotos del inicio de sesión y del registro, y los datos de contacto. Cada parte muestra lo que se ve hoy."
 			acciones={
 				<Boton icono={<Save />} cargando={guardando} textoCargando="Guardando…" className="min-h-12" onClick={() => void guardar()}>
@@ -238,7 +239,7 @@ export function SitioAdmin() {
 					))}
 				</ul>
 			)}
-			<BloquePanel titulo="Portada" descripcion={`Hasta ${MAX_PORTADA} fotos; con más de una, pasan solas. Sin fotos se usa la de siempre.`}>
+			<BloquePanel plegable abierto titulo="Portada" descripcion={`Hasta ${MAX_PORTADA} fotos; con más de una, pasan solas. Sin fotos se usa la de siempre.`}>
 				{f.portada.length === 0 && (
 					<FotoActual src={restaurantConfig.images.portada} recorte={restaurantConfig.images.recortePortada} titulo="Portada" />
 				)}
@@ -259,13 +260,13 @@ export function SitioAdmin() {
 					</Boton>
 				)}
 			</BloquePanel>
-			<BloquePanel titulo="Inicio de sesión y registro" descripcion="Sin foto se usa la de siempre.">
+			<BloquePanel plegable titulo="Inicio de sesión y registro" descripcion="Sin foto se usa la de siempre.">
 				<div className="grid grid-cols-1 gap-(--espacio-md) @2xl:grid-cols-2">
 					<EditorImagen titulo="Foto del inicio de sesión" valor={f.login ?? VACIA} alCambiar={(v) => setF({ ...f, login: v })} actual={{ src: restaurantConfig.images.fondoAcceso }} />
 					<EditorImagen titulo="Foto del registro" valor={f.registro ?? VACIA} alCambiar={(v) => setF({ ...f, registro: v })} actual={{ src: restaurantConfig.images.fondoAcceso }} />
 				</div>
 			</BloquePanel>
-			<BloquePanel titulo="Textos de la página" descripcion="Cada campo muestra el texto que se ve hoy en la página. Cámbialo y guarda; si lo borras, vuelve el de siempre.">
+			<BloquePanel plegable titulo="Textos de la página" descripcion="Cada campo muestra el texto que se ve hoy en la página. Cámbialo y guarda; si lo borras, vuelve el de siempre.">
 				<div className="flex flex-col gap-(--espacio-lg)">
 					{GRUPOS_TEXTO.map(({ seccion, campos }) => (
 						<fieldset key={seccion} className="m-0 flex flex-col gap-(--espacio-md) border-0 p-0">
@@ -288,7 +289,7 @@ export function SitioAdmin() {
 					))}
 				</div>
 			</BloquePanel>
-			<BloquePanel
+			<BloquePanel plegable
 				titulo="Platillos de la página"
 				descripcion="Elige los platillos en el orden en que quieres verlos; al llenar un lugar aparece otro (hasta 12 y 9). Si en una sección no eliges ninguno, la página los elige sola (con foto, uno por categoría). Si son más de los que caben, se recorren con flechas. Cada platillo lleva a su ficha, donde se pide a domicilio o en mesa."
 			>
@@ -329,7 +330,7 @@ export function SitioAdmin() {
 					))
 				)}
 			</BloquePanel>
-			<BloquePanel titulo="Contacto">
+			<BloquePanel plegable titulo="Contacto">
 				<div className="grid grid-cols-1 gap-(--espacio-md) @lg:grid-cols-2">
 					<Campo etiqueta="Teléfono" type="tel" value={f.telefono ?? ""} onChange={(e) => setF({ ...f, telefono: e.target.value })} maxLength={20} ayuda="Con lada, p. ej. +52 771 702 8172." />
 					<Campo etiqueta="WhatsApp" opcional type="tel" value={f.whatsapp ?? ""} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} maxLength={20} ayuda="El número que atiende WhatsApp." />

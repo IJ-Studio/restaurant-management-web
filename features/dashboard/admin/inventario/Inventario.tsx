@@ -66,6 +66,8 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 	const [busqueda, setBusqueda] = useState("");
 	const [categoria, setCategoria] = useState("todas");
 	const [estado, setEstado] = useState("activos");
+	const [pestana, setPestana] = useState<string | null>(null);
+	const vista = pestana ?? (vistaInicial === "mermas" ? "mermas" : "productos");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 
@@ -159,16 +161,17 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 	const errorCarga = error ? <EstadoError titulo="No pudimos traer el inventario" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : undefined;
 	const indicador = { estado: loading ? ("cargando" as const) : error ? ("error" as const) : ("listo" as const), alReintentar: recargar };
 
+	const filtrosProductos = (
+		<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+			<Buscador etiqueta="Buscar por nombre, SKU o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre, SKU o proveedor" />
+			<Selector etiqueta="Categoría" opciones={[{ valor: "todas", texto: "Todas" }, ...categoriasConocidas(productos.map((p) => p.category))]} value={categoria} onChange={(e) => setCategoria(e.target.value)} />
+			<Selector etiqueta="Mostrar" opciones={ESTADOS_FILTRO} value={estado} onChange={(e) => setEstado(e.target.value)} />
+		</div>
+	);
+
 	const vistaProductos = (
 		<BloquePanel
 			titulo="Productos"
-			acciones={
-				<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
-					<Buscador etiqueta="Buscar por nombre, SKU o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre, SKU o proveedor" />
-					<Selector etiqueta="Categoría" opciones={[{ valor: "todas", texto: "Todas" }, ...categoriasConocidas(productos.map((p) => p.category))]} value={categoria} onChange={(e) => setCategoria(e.target.value)} />
-					<Selector etiqueta="Mostrar" opciones={ESTADOS_FILTRO} value={estado} onChange={(e) => setEstado(e.target.value)} />
-				</div>
-			}
 		>
 			<Tabla
 				leyenda="Productos del inventario"
@@ -238,6 +241,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 		<PlantillaPanel
 				titulo="Productos y existencias"
 				descripcion="Lo que hay en almacén, su nivel y las mermas."
+				barra={vista === "productos" ? filtrosProductos : <span />}
 				acciones={
 					<>
 						<BotonEnlace href="/dashboard/admin/inventory/suppliers" variante="secundario" icono={<Truck />}>
@@ -283,6 +287,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 			<Pestanas
 				etiqueta="Secciones del inventario"
 				parametroUrl="vista"
+				alCambiar={setPestana}
 				valorInicial={vistaInicial === "mermas" ? "mermas" : "productos"}
 				pestanas={[
 					{ valor: "productos", titulo: "Productos", contador: { valor: productos.length, descripcion: "productos" }, contenido: vistaProductos },
