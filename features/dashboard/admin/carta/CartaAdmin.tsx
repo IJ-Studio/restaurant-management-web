@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Download, FileSpreadsheet, PackageCheck, PackageX, Pencil, Plus, Trash2, Upload, UtensilsCrossed } from "lucide-react";
+import { Download, FileSpreadsheet, Pencil, Plus, Trash2, Upload, UtensilsCrossed } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
@@ -182,16 +182,9 @@ export function CartaAdmin() {
 											tituloAcciones="Acciones"
 											acciones={(p) => (
 												<>
-													{/* Los tres con el mismo aspecto (borde y solo icono); el nombre accesible sigue diciendo qué hacen. */}
-													<Boton
-														variante="secundario"
-														tamano="compacto"
-														soloIcono
-														icono={p.available ? <PackageX /> : <PackageCheck />}
-														title={p.available ? "Agotar" : "Ofrecer"}
-														onClick={() => void alternar(c.id, p)}
-													>
-														{p.available ? `Agotar ${p.name}` : `Ofrecer ${p.name}`}
+													{/* Con texto y borde; el nombre accesible empieza por el texto visible (WCAG 2.5.3). */}
+													<Boton variante="secundario" tamano="compacto" aria-label={p.available ? `Agotar ${p.name}` : `Ofrecer ${p.name}`} onClick={() => void alternar(c.id, p)}>
+														{p.available ? "Agotar" : "Ofrecer"}
 													</Boton>
 													<DialogoPlatillo
 														platillo={p}

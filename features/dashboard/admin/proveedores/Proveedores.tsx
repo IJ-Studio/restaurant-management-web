@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ClipboardList, Pencil, Plus, ShoppingCart, Trash2, Truck } from "lucide-react";
+import { ClipboardList, Pencil, Phone, Plus, ShoppingCart, Trash2, Truck } from "lucide-react";
 import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
@@ -184,7 +184,8 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 										{
 											rotulo: "Teléfono",
 											valor: s.phone ? (
-												<a href={`tel:${s.phone.replace(/\s+/g, "")}`} className="text-texto-principal underline decoration-borde-control underline-offset-4">
+												<a href={`tel:${s.phone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-1.5 text-texto-principal underline decoration-borde-control underline-offset-4">
+													<Phone aria-hidden="true" className="size-4 shrink-0 stroke-[1.5]" />
 													{s.phone}
 												</a>
 											) : (
