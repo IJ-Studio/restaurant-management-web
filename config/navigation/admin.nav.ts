@@ -2,7 +2,7 @@
  * Navegación del administrador (PLAN-AMPLIACION D-27, D-29 y D-30).
  *
  * - D-30: sin «Sistema» (predicción, base de datos, configuración y «acerca de»).
- * - Grupo «Finanzas»: Nómina (pantalla propia), Caja y propinas (panel del Inicio) y Facturas. Mermas, hija de Inventario. Reportes está oculto.
+ * - Grupo «Finanzas»: Nómina (pantalla propia), Caja y propinas (pantalla propia) y Facturas. Mermas, hija de Inventario. Reportes está oculto.
  * - D-29: las entradas con hijos no se pliegan; sus hijos se ven siempre.
  *
  * Solo datos: la barra lateral y la navegación móvil los pintan con `NavegacionPanel`.
@@ -44,7 +44,7 @@ export const ADMIN_NAV_SECTIONS: SidebarSection[] = [
 		label: "Finanzas",
 		items: [
 			{ key: "nomina", label: "Nómina", icon: icono(Banknote), href: "/dashboard/admin/payroll" },
-			{ key: "caja", label: "Caja y propinas", icon: icono(HandCoins), href: "/dashboard/admin?panel=caja" },
+			{ key: "caja", label: "Caja y propinas", icon: icono(HandCoins), href: "/dashboard/admin/caja" },
 			{ key: "facturas", label: "Facturas", icon: icono(FileText), href: "/dashboard/admin/finance/invoices" },
 		],
 	},

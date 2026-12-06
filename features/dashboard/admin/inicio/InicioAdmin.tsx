@@ -18,10 +18,8 @@ import { GraficaBarras } from "@/components/ui/graficas/GraficaBarras";
 import { Indicador } from "@/components/ui/Indicador";
 import { EstadoInsignia } from "@/components/ui/EstadoSelector";
 import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
-import { Pestanas } from "@/components/ui/Pestanas";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { nombrePropio } from "@/lib/formato/caja";
-import { PanelCaja } from "@/features/dashboard/admin/caja/PanelCaja";
 import { getReservations } from "@/features/reservations/services/reservations.service";
 import { useCarga } from "@/hooks/useCarga";
 import { useEventosPedidos } from "@/hooks/useEventosPedidos";
@@ -370,28 +368,14 @@ function ServicioDeHoy() {
 	);
 }
 
-const PANELES = ["hoy", "caja"] as const;
-
 /**
- * Inicio de administración (D-27): el servicio de hoy y, en pestañas, los paneles que antes eran
- * pantallas propias (Caja y propinas; la nómina está en Usuarios). Reportes está oculto. Cada pestaña solo pide sus datos cuando
- * se abre; la elegida va en la URL (`?panel=`), y las rutas antiguas redirigen aquí.
+ * Inicio de administración: el servicio de hoy. Caja y propinas, la nómina y el resto tienen su
+ * pantalla propia (las rutas antiguas, como `?panel=caja`, redirigen). Reportes está oculto.
  */
-export function InicioAdmin({ panelInicial }: { panelInicial?: string }) {
-	const inicial = PANELES.find((p) => p === panelInicial) ?? "hoy";
-	const [activo, setActivo] = useState<string>(inicial);
+export function InicioAdmin() {
 	return (
 		<PlantillaPanel titulo="Inicio">
-			<Pestanas
-				etiqueta="Paneles del inicio"
-				parametroUrl="panel"
-				valorInicial={inicial}
-				alCambiar={setActivo}
-				pestanas={[
-					{ valor: "hoy", titulo: "Servicio de hoy", contenido: activo === "hoy" ? <ServicioDeHoy /> : null },
-					{ valor: "caja", titulo: "Caja y propinas", contenido: activo === "caja" ? <PanelCaja /> : null },
-				]}
-			/>
+			<ServicioDeHoy />
 		</PlantillaPanel>
 	);
 }
