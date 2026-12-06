@@ -172,7 +172,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 		>
 			<Tabla
 				leyenda="Productos del inventario"
-				tablaDesde="xl"
+				tablaDesde="contenedor-amplio"
 				columnas={columnasProductos}
 				filas={filtrados}
 				claveFila={(p) => p.id}
@@ -221,7 +221,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 		<BloquePanel titulo="Mermas" descripcion={loading || error ? undefined : `Pérdida acumulada: ${importe(perdida)}.`}>
 			<Tabla
 				leyenda="Mermas registradas"
-				tablaDesde="xl"
+				tablaDesde="contenedor-amplio"
 				columnas={columnasMermas}
 				filas={mermas}
 				claveFila={(m) => m.id}

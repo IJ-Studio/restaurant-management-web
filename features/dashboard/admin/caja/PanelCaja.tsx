@@ -126,7 +126,7 @@ function Cortes() {
 				filas={carga.estado === "listo" && Array.isArray(carga.datos) ? carga.datos.filter((c) => !soloActivos || c.estatus === "abierto") : []}
 				claveFila={(c) => c.id}
 				estado={carga.estado === "cargando" ? "cargando" : "listo"}
-				tablaDesde="lg"
+				tablaDesde="contenedor-amplio"
 				error={carga.estado === "error" ? <EstadoError titulo="No pudimos traer los cortes" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : undefined}
 				vacio={<EstadoVacio icono={<Receipt />} titulo={soloActivos ? "No hay cortes abiertos" : "Aún no hay cortes de caja"} descripcion={soloActivos ? "Quita «Solo activos» para ver los cortes cerrados." : "Cada apertura y cierre de caja quedará registrado aquí."} />}
 			/>

@@ -287,7 +287,7 @@ export function Facturas() {
 			<BloquePanel
 				titulo="Todas las facturas"
 			>
-				<Tabla
+				<Tabla tablaDesde="contenedor-amplio"
 					leyenda="Facturas"
 					columnas={columnas}
 					filas={filas}

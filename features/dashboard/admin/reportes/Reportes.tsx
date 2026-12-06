@@ -128,7 +128,7 @@ function VistaClientes() {
 										</Boton>
 									}
 								>
-									<Tabla leyenda={`Clientes del segmento ${s.nombre}`} columnas={columnasClientes} filas={s.clientes} claveFila={(c) => c.id} />
+									<Tabla tablaDesde="contenedor" leyenda={`Clientes del segmento ${s.nombre}`} columnas={columnasClientes} filas={s.clientes} claveFila={(c) => c.id} />
 								</Dialogo>
 							}
 						>

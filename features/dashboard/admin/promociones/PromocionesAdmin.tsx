@@ -331,7 +331,7 @@ export function PromocionesAdmin() {
 			>
 				<Tabla
 					leyenda="Promociones"
-					tablaDesde="lg"
+					tablaDesde="contenedor-amplio"
 					columnas={columnas}
 					filas={filtradas}
 					claveFila={(p) => p.id}

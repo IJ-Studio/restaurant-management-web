@@ -224,7 +224,7 @@ export function Nomina() {
 					titulo="Personal"
 					acciones={<Buscador etiqueta="Buscar por nombre o puesto" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o puesto" />}
 				>
-					<Tabla
+					<Tabla tablaDesde="contenedor"
 						leyenda="Personal en la nómina"
 						columnas={columnas}
 						filas={filtrados}

@@ -63,6 +63,8 @@
   --texto-etiqueta: 0.75rem;
   --texto-numero-lote: 0.9375rem;
   --texto-cifra-destacada: clamp(2rem, 1.7rem + 1.2vw, 2.75rem);
+  /* Cifra de los indicadores de la fila superior (compactos: cuatro en una línea). */
+  --texto-cifra-indicador: clamp(1.5rem, 1.3rem + 0.6vw, 1.875rem);
   --texto-cifra-tabla: 0.9375rem;
 
   --espacio-2xs: 0.25rem; --espacio-xs: 0.5rem; --espacio-sm: 0.75rem; --espacio-md: 1rem;
