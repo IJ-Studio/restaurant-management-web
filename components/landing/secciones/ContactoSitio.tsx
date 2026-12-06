@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { restaurantConfig } from "@/config/restaurant.config";
 import { enlaceWhatsApp } from "@/lib/contacto/whatsapp";
-import { pedirSitio } from "@/lib/publico/sitio-cliente";
+import { useSitio } from "@/lib/publico/useSitio";
 
 /** Teléfono del restaurante: el que guarda el administrador (`/sitio`) o el de la configuración. */
 export function TelefonoSitio({ porDefecto }: { porDefecto: string }) {
-	const [tel, setTel] = useState(porDefecto);
-	useEffect(() => {
-		void pedirSitio().then((s) => s?.telefono && setTel(s.telefono));
-	}, []);
+	const tel = useSitio()?.telefono || porDefecto;
 	return (
 		<a href={`tel:${tel.replace(/[^\d+]/g, "")}`} className="enlace-subrayado">
 			{tel}
@@ -22,11 +18,7 @@ export function TelefonoSitio({ porDefecto }: { porDefecto: string }) {
 
 /** Dirección que guarda el administrador (`/sitio`); mientras llega o si falla, la de la configuración. */
 export function useDireccionSitio(porDefecto: string = restaurantConfig.contact.address) {
-	const [direccion, setDireccion] = useState(porDefecto);
-	useEffect(() => {
-		void pedirSitio().then((s) => s?.direccion && setDireccion(s.direccion));
-	}, []);
-	return direccion;
+	return useSitio()?.direccion || porDefecto;
 }
 
 /** La dirección en texto. `corta`: solo las dos primeras partes («Calle y número, Colonia»). */
@@ -50,10 +42,7 @@ export function BotonComoLlegar() {
 
 /** Enlace a WhatsApp con el número del administrador o el de la configuración; sin número, nada. */
 export function WhatsAppSitio({ porDefecto, mensaje }: { porDefecto: string; mensaje: string }) {
-	const [numero, setNumero] = useState(porDefecto);
-	useEffect(() => {
-		void pedirSitio().then((s) => s?.whatsapp && setNumero(s.whatsapp));
-	}, []);
+	const numero = useSitio()?.whatsapp || porDefecto;
 	const enlace = enlaceWhatsApp(numero, mensaje);
 	if (!enlace) return <span className="text-texto-secundario">Por ahora, solo por teléfono.</span>;
 	return (

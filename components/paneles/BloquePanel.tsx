@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
 /**
  * Bloque de una pantalla de panel (fase 5): `section` con su `h2` en Fraunces, una descripción
@@ -10,11 +11,33 @@ export interface BloquePanelProps {
 	descripcion?: ReactNode;
 	acciones?: ReactNode;
 	className?: string;
+	/** Se muestra como acordeón, para no apilar secciones largas. */
+	plegable?: boolean;
+	/** Con `plegable`, si empieza desplegado. */
+	abierto?: boolean;
 	children: ReactNode;
 }
 
-export function BloquePanel({ titulo, descripcion, acciones, className, children }: BloquePanelProps) {
+export function BloquePanel({ titulo, descripcion, acciones, className, plegable, abierto, children }: BloquePanelProps) {
 	const id = useId();
+	if (plegable)
+		return (
+			<section aria-labelledby={id} className={["min-w-0", className].filter(Boolean).join(" ")}>
+				<details open={abierto} className="group border-b border-borde-sutil pb-(--espacio-sm)">
+					<summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-(--espacio-sm) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">
+						<h2 id={id} className="m-0 font-titulos text-(length:--texto-titulo-3) font-normal leading-[1.2] text-texto-principal">
+							{titulo}
+						</h2>
+						<ChevronDown aria-hidden="true" className="size-5 shrink-0 text-texto-secundario group-open:rotate-180" />
+					</summary>
+					<div className="flex flex-col gap-(--espacio-md) pt-(--espacio-sm)">
+						{descripcion && <p className="m-0 text-(length:--texto-pequeno) text-texto-secundario">{descripcion}</p>}
+						{acciones && <div className="flex flex-wrap justify-end">{acciones}</div>}
+						{children}
+					</div>
+				</details>
+			</section>
+		);
 	return (
 		<section aria-labelledby={id} className={["flex min-w-0 flex-col gap-(--espacio-md)", className].filter(Boolean).join(" ")}>
 			<div className="flex flex-wrap items-end justify-between gap-(--espacio-sm)">

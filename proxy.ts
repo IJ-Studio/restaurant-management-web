@@ -58,7 +58,7 @@ async function getSessionFromRequest(request: NextRequest): Promise<{
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const nonce = crearNonce();
-  const politica = construirCsp({ nonce, desarrollo: process.env.NODE_ENV === "development", aplicada: false });
+  const politica = construirCsp({ nonce, desarrollo: process.env.NODE_ENV === "development", aplicada: false, enmarcable: request.nextUrl.pathname === "/" && request.nextUrl.searchParams.get("vista") === "previa" });
   const cabecerasPeticion = new Headers(request.headers);
   cabecerasPeticion.set("x-nonce", nonce);
   cabecerasPeticion.set(CABECERA_CSP_INFORME, politica);

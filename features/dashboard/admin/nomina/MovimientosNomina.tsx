@@ -282,7 +282,7 @@ export function MovimientosNomina() {
 					vacio={<EstadoVacio icono={<PlusCircle />} titulo="No hay personal activo" descripcion="Añade al personal en la nómina." />}
 				/>
 			</BloquePanel>
-			<BloquePanel titulo="Historial del periodo">
+			<BloquePanel plegable titulo="Historial del periodo">
 				<Tabla tablaDesde="contenedor-amplio"
 					leyenda="Historial de sumas y restas"
 					columnas={columnasHistorial}

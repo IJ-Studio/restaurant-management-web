@@ -25,7 +25,7 @@ import { formatearDia } from "@/lib/formato/fecha";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
-import { CATEGORIAS, DialogoAjuste, DialogoMovimientos, DialogoProducto, ETIQUETAS_MERMA } from "./DialogosInventario";
+import { categoriasConocidas, textoCategoria, DialogoAjuste, DialogoMovimientos, DialogoProducto, ETIQUETAS_MERMA } from "./DialogosInventario";
 import { conteo, suma } from "@/lib/paneles/calculo";
 
 /**
@@ -62,10 +62,12 @@ const ESTADOS_FILTRO = [
 ];
 
 export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
-	const { products: productos, mermas, loading, error, saveProduct, deleteProduct, adjustStock, recargar } = useInventory();
+	const { products: productos, suppliers: proveedores, mermas, loading, error, saveProduct, deleteProduct, adjustStock, recargar } = useInventory();
 	const [busqueda, setBusqueda] = useState("");
 	const [categoria, setCategoria] = useState("todas");
 	const [estado, setEstado] = useState("activos");
+	const [pestana, setPestana] = useState<string | null>(null);
+	const vista = pestana ?? (vistaInicial === "mermas" ? "mermas" : "productos");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 
@@ -121,7 +123,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 				</span>
 			),
 		},
-		{ clave: "categoria", titulo: "Categoría", celda: (p) => CATEGORIAS[p.category] ?? "Otra" },
+		{ clave: "categoria", titulo: "Categoría", celda: (p) => textoCategoria(p.category) },
 		{ clave: "existencias", titulo: "Existencias", numerica: true, celda: (p) => <span className="whitespace-nowrap">{`${cantidad.format(p.stock)} ${p.unit}`}</span> },
 		{
 			clave: "nivel",
@@ -159,16 +161,17 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 	const errorCarga = error ? <EstadoError titulo="No pudimos traer el inventario" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : undefined;
 	const indicador = { estado: loading ? ("cargando" as const) : error ? ("error" as const) : ("listo" as const), alReintentar: recargar };
 
+	const filtrosProductos = (
+		<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+			<Buscador etiqueta="Buscar por nombre, SKU o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre, SKU o proveedor" />
+			<Selector etiqueta="Categoría" opciones={[{ valor: "todas", texto: "Todas" }, ...categoriasConocidas(productos.map((p) => p.category))]} value={categoria} onChange={(e) => setCategoria(e.target.value)} />
+			<Selector etiqueta="Mostrar" opciones={ESTADOS_FILTRO} value={estado} onChange={(e) => setEstado(e.target.value)} />
+		</div>
+	);
+
 	const vistaProductos = (
 		<BloquePanel
 			titulo="Productos"
-			acciones={
-				<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
-					<Buscador etiqueta="Buscar por nombre, SKU o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre, SKU o proveedor" />
-					<Selector etiqueta="Categoría" opciones={[{ valor: "todas", texto: "Todas" }, ...Object.entries(CATEGORIAS).map(([valor, texto]) => ({ valor, texto }))]} value={categoria} onChange={(e) => setCategoria(e.target.value)} />
-					<Selector etiqueta="Mostrar" opciones={ESTADOS_FILTRO} value={estado} onChange={(e) => setEstado(e.target.value)} />
-				</div>
-			}
 		>
 			<Tabla
 				leyenda="Productos del inventario"
@@ -199,6 +202,8 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 							}
 						/>
 						<DialogoProducto
+							categorias={productos.map((x) => x.category)}
+							proveedores={proveedores.filter((s) => s.active).map((s) => s.name)}
 							producto={p}
 							alGuardar={(datos) => operar(() => saveProduct(datos), "Producto guardado", "No se pudo guardar el producto", "guardar")}
 							disparador={
@@ -236,12 +241,15 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 		<PlantillaPanel
 				titulo="Productos y existencias"
 				descripcion="Lo que hay en almacén, su nivel y las mermas."
+				barra={vista === "productos" ? filtrosProductos : <span />}
 				acciones={
 					<>
 						<BotonEnlace href="/dashboard/admin/inventory/suppliers" variante="secundario" icono={<Truck />}>
 							Proveedores
 						</BotonEnlace>
 						<DialogoProducto
+							categorias={productos.map((x) => x.category)}
+							proveedores={proveedores.filter((s) => s.active).map((s) => s.name)}
 							alGuardar={(datos) => operar(() => saveProduct(datos), "Producto añadido", "No se pudo añadir el producto", "añadir")}
 							disparador={<Boton icono={<Plus />}>Producto nuevo</Boton>}
 						/>
@@ -279,6 +287,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 			<Pestanas
 				etiqueta="Secciones del inventario"
 				parametroUrl="vista"
+				alCambiar={setPestana}
 				valorInicial={vistaInicial === "mermas" ? "mermas" : "productos"}
 				pestanas={[
 					{ valor: "productos", titulo: "Productos", contador: { valor: productos.length, descripcion: "productos" }, contenido: vistaProductos },

@@ -51,6 +51,8 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 	const [busqueda, setBusqueda] = useState("");
 	const [filtro, setFiltro] = useState("activas");
 	const [soloActivos, setSoloActivos] = useState(true);
+	const [pestana, setPestana] = useState<string | null>(null);
+	const vista = pestana ?? (vistaInicial === "ordenes" ? "ordenes" : "proveedores");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 
@@ -127,7 +129,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 	const errorCarga = error ? <EstadoError titulo="No pudimos traer los proveedores" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : null;
 
 	const vistaProveedores = (
-		<BloquePanel titulo="Proveedores" acciones={<Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />}>
+		<BloquePanel titulo="Proveedores">
 			{errorCarga ??
 				(loading ? (
 					<div aria-busy="true" className="grid grid-cols-1 gap-(--espacio-md) md:grid-cols-2 2xl:grid-cols-3">
@@ -162,6 +164,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 									<div className="flex flex-wrap gap-2">
 										{s.active && nuevaOrden(s.id, true)}
 										<DialogoProveedor
+							categorias={[...productos.map((x) => x.category), ...proveedores.map((x) => x.category ?? "")]}
 											proveedor={s}
 											alGuardar={guardarProveedor}
 											disparador={
@@ -214,20 +217,21 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 		</BloquePanel>
 	);
 
+	const filtrosOrdenes = (
+		<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+			<Buscador etiqueta="Buscar por folio o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Folio o proveedor" />
+			<Selector
+				etiqueta="Estado"
+				opciones={[{ valor: "activas", texto: "Solo activas (sin canceladas)" }, { valor: "todas", texto: "Todas" }, ...Object.entries(ESTADOS_ORDEN).map(([valor, texto]) => ({ valor, texto }))]}
+				value={filtro}
+				onChange={(e) => setFiltro(e.target.value)}
+			/>
+		</div>
+	);
+
 	const vistaOrdenes = (
 		<BloquePanel
 			titulo="Órdenes de compra"
-			acciones={
-				<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
-					<Buscador etiqueta="Buscar por folio o proveedor" valor={busqueda} alCambiar={setBusqueda} marcador="Folio o proveedor" />
-					<Selector
-						etiqueta="Estado"
-						opciones={[{ valor: "activas", texto: "Solo activas (sin canceladas)" }, { valor: "todas", texto: "Todas" }, ...Object.entries(ESTADOS_ORDEN).map(([valor, texto]) => ({ valor, texto }))]}
-						value={filtro}
-						onChange={(e) => setFiltro(e.target.value)}
-					/>
-				</div>
-			}
 		>
 			<Tabla tablaDesde="contenedor-amplio"
 				leyenda="Órdenes de compra"
@@ -269,9 +273,11 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 		<PlantillaPanel
 				titulo="Proveedores"
 				descripcion="Quién surte la cocina y lo que se les ha pedido."
+				barra={vista === "ordenes" ? filtrosOrdenes : <Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />}
 				acciones={
 					<>
 						<DialogoProveedor
+							categorias={[...productos.map((x) => x.category), ...proveedores.map((x) => x.category ?? "")]}
 							alGuardar={guardarProveedor}
 							disparador={
 								<Boton variante="secundario" icono={<Plus />}>
@@ -294,6 +300,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 			<Pestanas
 				etiqueta="Secciones de proveedores"
 				parametroUrl="vista"
+				alCambiar={setPestana}
 				valorInicial={vistaInicial === "ordenes" ? "ordenes" : "proveedores"}
 				pestanas={[
 					{ valor: "proveedores", titulo: "Proveedores", contador: { valor: proveedores.length, descripcion: "proveedores" }, contenido: vistaProveedores },
