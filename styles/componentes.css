@@ -428,7 +428,7 @@
   }
 
   .texto-cifra-destacada {
-    font-family: var(--font-titulos);
+    font-family: var(--font-consola);
     font-size: var(--texto-cifra-destacada);
     font-weight: 500;
     line-height: 1;
@@ -444,7 +444,9 @@
     font-size: min(var(--texto-cifra-destacada), 15cqi);
   }
 
+  /* Cifras, cantidades e importes: fuente de consola (la misma de caja y cocina) con cifras tabulares. */
   .numeros-tabulares {
+    font-family: var(--font-consola);
     font-variant-numeric: tabular-nums;
   }
 
