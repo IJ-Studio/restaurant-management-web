@@ -18,7 +18,9 @@ import { Indicador } from "@/components/ui/Indicador";
 import { EstadoSelector } from "@/components/ui/EstadoSelector";
 import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
-import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
+import { Esqueleto } from "@/components/ui/Esqueleto";
+import { BotonDesplegarTodo, ListaDesplegable, useDesplegables } from "@/components/ui/ListaDesplegable";
+import { Contraetiqueta } from "@/components/marca/Contraetiqueta";
 import { useInventory, type Product } from "@/hooks/useInventory";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
@@ -107,42 +109,46 @@ export function Inventario() {
 		});
 	}, [productos, busqueda, categoria, estado]);
 
-	const columnasProductos: ColumnaTabla<Product>[] = [
-		{
-			clave: "producto",
-			titulo: "Producto",
-			principal: true,
-			celda: (p) => (
-				<span className="flex flex-col">
-					<span>{p.name}</span>
-					{p.sku && <span className="text-(length:--texto-pequeno) font-normal text-texto-secundario numeros-tabulares">{p.sku}</span>}
-				</span>
-			),
-		},
-		{ clave: "categoria", titulo: "Categoría", celda: (p) => textoCategoria(p.category) },
-		{ clave: "existencias", titulo: "Existencias", numerica: true, celda: (p) => <span className="whitespace-nowrap">{`${cantidad.format(p.stock)} ${p.unit}`}</span> },
-		{
-			clave: "nivel",
-			titulo: "Nivel",
-			celda: (p) => (
-				<span className="flex flex-col items-start gap-1.5">
-					<Insignia tono={NIVELES[nivel(p)].tono}>{NIVELES[nivel(p)].texto}</Insignia>
-					<Medidor valor={p.stock} maximo={p.maxStock} relleno={NIVELES[nivel(p)].relleno} />
-					<span className="text-(length:--texto-pequeno) text-texto-secundario whitespace-nowrap">{`Mín. ${cantidad.format(p.minStock)} · máx. ${cantidad.format(p.maxStock)}`}</span>
-				</span>
-			),
-		},
-		{ clave: "costo", titulo: "Costo", numerica: true, celda: (p) => <span className="whitespace-nowrap">{`${importe(p.costPerUnit)} / ${p.unit}`}</span> },
-		{ clave: "proveedor", titulo: "Proveedor", celda: (p) => p.supplier || "—" },
-		{ clave: "estado", titulo: "Estado", celda: (p) => (
-			<EstadoSelector
-				valor={p.active ? "activo" : "inactivo"}
-				opciones={["activo", "inactivo"]}
-				objeto={`el producto ${p.name}`}
-				alCambiar={() => operar(() => saveProduct({ ...p, active: !p.active }), p.active ? "Producto desactivado" : "Producto activado", "No se pudo cambiar el estado", "estado")}
+	/** Cerrado: nombre y estatus (nivel de existencias; «Inactivo» si está dado de baja). */
+	const resumenProducto = (p: Product) => (
+		<>
+			<span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{p.name}</span>
+			<span className="flex flex-wrap items-center gap-2">
+				<Insignia tono={NIVELES[nivel(p)].tono}>{NIVELES[nivel(p)].texto}</Insignia>
+				{!p.active && <Insignia tono="neutro">Inactivo</Insignia>}
+			</span>
+		</>
+	);
+
+	/** Abierto: el resto de los datos del producto. */
+	const detalleProducto = (p: Product) => (
+		<>
+			<Contraetiqueta
+				sinFileteFinal
+				columnas={2}
+				pares={[
+					...(p.sku ? [{ rotulo: "SKU", valor: p.sku }] : []),
+					{ rotulo: "Categoría", valor: textoCategoria(p.category), tipo: "texto" as const },
+					{ rotulo: "Existencias", valor: `${cantidad.format(p.stock)} ${p.unit}` },
+					{ rotulo: "Mínimo y máximo", valor: `${cantidad.format(p.minStock)} · ${cantidad.format(p.maxStock)}` },
+					{ rotulo: "Costo", valor: `${importe(p.costPerUnit)} / ${p.unit}` },
+					{ rotulo: "Proveedor", valor: p.supplier || "—", tipo: "texto" as const },
+				]}
 			/>
-		) },
-	];
+			<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+				<Medidor valor={p.stock} maximo={p.maxStock} relleno={NIVELES[nivel(p)].relleno} />
+				<EstadoSelector
+					valor={p.active ? "activo" : "inactivo"}
+					opciones={["activo", "inactivo"]}
+					objeto={`el producto ${p.name}`}
+					alCambiar={() => operar(() => saveProduct({ ...p, active: !p.active }), p.active ? "Producto desactivado" : "Producto activado", "No se pudo cambiar el estado", "estado")}
+				/>
+			</div>
+		</>
+	);
+
+	const clavesVisibles = useMemo(() => filtrados.map((p) => p.id), [filtrados]);
+	const { abiertos, alternar, todosAbiertos, alternarTodos } = useDesplegables(clavesVisibles);
 
 	const errorCarga = error ? <EstadoError titulo="No pudimos traer el inventario" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : undefined;
 	const indicador = { estado: loading ? ("cargando" as const) : error ? ("error" as const) : ("listo" as const), alReintentar: recargar };
@@ -158,53 +164,65 @@ export function Inventario() {
 	const vistaProductos = (
 		<BloquePanel
 			titulo="Productos"
+			acciones={filtrados.length > 0 && !loading && !error ? <BotonDesplegarTodo todosAbiertos={todosAbiertos} alternarTodos={alternarTodos} /> : undefined}
 		>
-			<Tabla
-				leyenda="Productos del inventario"
-				tablaDesde="contenedor-amplio"
-				columnas={columnasProductos}
-				filas={filtrados}
-				claveFila={(p) => p.id}
-				estado={loading ? "cargando" : "listo"}
-				error={errorCarga}
-				tituloAcciones="Acciones"
-				acciones={(p) => (
-					<>
-						<DialogoAjuste
-							producto={p}
-							alGuardar={(id, existencias, motivo) => operar(() => adjustStock(id, existencias, motivo), "Existencias ajustadas", "No se pudo ajustar", "ajustar")}
-							disparador={
-								<Boton variante="secundario" tamano="compacto" aria-label={`Ajustar existencias de ${p.name}`}>
-									Ajustar existencias
-								</Boton>
-							}
-						/>
-						<DialogoMovimientos
-							producto={p}
-							disparador={
-								<Boton variante="secundario" tamano="compacto" soloIcono icono={<History />}>
-									{`Movimientos de ${p.name}`}
-								</Boton>
-							}
-						/>
-						<DialogoProducto
-							categorias={productos.map((x) => x.category)}
-							proveedores={proveedores.filter((s) => s.active).map((s) => s.name)}
-							producto={p}
-							alGuardar={(datos) => operar(() => saveProduct(datos), "Producto guardado", "No se pudo guardar el producto", "guardar")}
-							disparador={
-								<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
-									{`Editar ${p.name}`}
-								</Boton>
-							}
-						/>
-						<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminar(p)}>
-							{`Eliminar ${p.name}`}
-						</Boton>
-					</>
-				)}
-				vacio={<EstadoVacio icono={<Package />} titulo="No hay productos con esos datos" descripcion="Prueba con otra búsqueda o quita los filtros." />}
-			/>
+			{error ? (
+				errorCarga
+			) : loading ? (
+				<div className="flex flex-col gap-2" aria-busy="true">
+					<span className="solo-lectores">Cargando…</span>
+					{[0, 1, 2].map((i) => (
+						<Esqueleto key={i} sobre="superficie" className="h-11 w-full" />
+					))}
+				</div>
+			) : filtrados.length === 0 ? (
+				<EstadoVacio icono={<Package />} titulo="No hay productos con esos datos" descripcion="Prueba con otra búsqueda o quita los filtros." />
+			) : (
+				<ListaDesplegable
+					leyenda="Productos del inventario"
+					items={filtrados}
+					claveItem={(p) => p.id}
+					resumen={resumenProducto}
+					detalle={detalleProducto}
+					abiertos={abiertos}
+					alAlternar={alternar}
+					acciones={(p) => (
+						<>
+							<DialogoAjuste
+								producto={p}
+								alGuardar={(id, existencias, motivo) => operar(() => adjustStock(id, existencias, motivo), "Existencias ajustadas", "No se pudo ajustar", "ajustar")}
+								disparador={
+									<Boton variante="secundario" tamano="compacto" aria-label={`Ajustar existencias de ${p.name}`}>
+										Ajustar existencias
+									</Boton>
+								}
+							/>
+							<DialogoMovimientos
+								producto={p}
+								disparador={
+									<Boton variante="secundario" tamano="compacto" soloIcono icono={<History />}>
+										{`Movimientos de ${p.name}`}
+									</Boton>
+								}
+							/>
+							<DialogoProducto
+								categorias={productos.map((x) => x.category)}
+								proveedores={proveedores.filter((s) => s.active).map((s) => s.name)}
+								producto={p}
+								alGuardar={(datos) => operar(() => saveProduct(datos), "Producto guardado", "No se pudo guardar el producto", "guardar")}
+								disparador={
+									<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
+										{`Editar ${p.name}`}
+									</Boton>
+								}
+							/>
+							<Boton variante="secundario" tamano="compacto" soloIcono icono={<Trash2 />} onClick={() => eliminar(p)}>
+								{`Eliminar ${p.name}`}
+							</Boton>
+						</>
+					)}
+				/>
+			)}
 		</BloquePanel>
 	);
 
