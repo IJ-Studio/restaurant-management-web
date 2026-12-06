@@ -15,6 +15,16 @@ export const fuenteTitulos = localFont({
   variable: "--fuente-titulos",
 });
 
+// Cifras y montos: monoespaciada cuadrada, de pantalla de calculadora (Share Tech Mono, OFL).
+// Solo existe en peso 400; `font-synthesis` no la engorda en los números.
+export const fuenteConsola = localFont({
+  src: [{ path: "./_fuentes/sharetechmono-normal-latin.woff2", weight: "400", style: "normal" }],
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "Consolas", "monospace"],
+  variable: "--fuente-consola",
+});
+
 export const fuenteTexto = localFont({
   src: [{ path: "./_fuentes/dmsans-normal-latin.woff2", weight: "100 1000", style: "normal" }],
   display: "swap",
