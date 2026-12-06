@@ -161,7 +161,7 @@ export function PromocionesAdmin() {
 	const [promos, setPromos] = useState<Promotion[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
 	const [busqueda, setBusqueda] = useState("");
-	const [filtro, setFiltro] = useState("todas");
+	const [filtro, setFiltro] = useState("activas");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 

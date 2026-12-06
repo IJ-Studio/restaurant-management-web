@@ -213,7 +213,7 @@ export function Facturas() {
 	const [pagina, setPagina] = useState(1);
 	const [versionCola, setVersionCola] = useState(0);
 	const [busqueda, setBusqueda] = useState("");
-	const [estatus, setEstatus] = useState("todas");
+	const [estatus, setEstatus] = useState("vigente");
 	const [datos, setDatos] = useState<Pagina | null>(null);
 	const [estado, setEstado] = useState<"cargando" | "listo" | "error">("cargando");
 
@@ -285,7 +285,7 @@ export function Facturas() {
 	];
 
 	const filas = datos?.facturas ?? [];
-	const filtrando = busqueda.trim() !== "" || estatus !== "todas";
+	const filtrando = busqueda.trim() !== "" || estatus !== "vigente";
 	return (
 		<PlantillaPanel titulo="Facturas" descripcion="Las facturas que piden los clientes al pagar su pedido.">
 			<SolicitudesFactura alEmitir={() => void cargar()} version={versionCola} />
