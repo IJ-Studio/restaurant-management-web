@@ -13,7 +13,7 @@ import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
-import { Insignia } from "@/components/ui/Insignia";
+import { EstadoSelector } from "@/components/ui/EstadoSelector";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import type { PayrollEntry } from "@/features/dashboard/admin/types/payroll";
@@ -201,7 +201,7 @@ export function Nomina() {
 		{ clave: "nombre", titulo: "Nombre", principal: true, celda: (e) => e.name },
 		{ clave: "puesto", titulo: "Puesto", celda: (e) => e.role },
 		{ clave: "pago", titulo: "Pago semanal", numerica: true, celda: (e) => importe(e.weeklyPay) },
-		{ clave: "estado", titulo: "Estado", celda: (e) => (e.active ? <Insignia tono="exito">Activo</Insignia> : <Insignia tono="neutro">Inactivo</Insignia>) },
+		{ clave: "estado", titulo: "Estado", celda: (e) => <EstadoSelector valor={e.active ? "activo" : "inactivo"} opciones={["activo", "inactivo"]} objeto={`a ${e.name}`} alCambiar={() => alternar(e)} /> },
 	];
 
 	const cargando = estado === "cargando";
@@ -234,9 +234,6 @@ export function Nomina() {
 						tituloAcciones="Acciones"
 						acciones={(e) => (
 							<>
-								<Boton variante="fantasma" tamano="compacto" aria-label={e.active ? `Desactivar a ${e.name}` : `Activar a ${e.name}`} onClick={() => alternar(e)}>
-									{e.active ? "Desactivar" : "Activar"}
-								</Boton>
 								<DialogoEmpleado
 									empleado={e}
 									alGuardar={guardar}

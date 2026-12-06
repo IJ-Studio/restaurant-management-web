@@ -13,7 +13,7 @@ import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
-import { Insignia } from "@/components/ui/Insignia";
+import { EstadoSelector } from "@/components/ui/EstadoSelector";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { api, APIError } from "@/lib/api";
@@ -215,16 +215,9 @@ export function MesasAdmin() {
 		{
 			clave: "estado",
 			titulo: "Estado",
-			celda: (m) =>
-				m.activa ? (
-					<Insignia tono="exito" className="whitespace-nowrap">
-						Activa
-					</Insignia>
-				) : (
-					<Insignia tono="neutro" className="whitespace-nowrap">
-						Inactiva
-					</Insignia>
-				),
+			celda: (m) => (
+				<EstadoSelector valor={m.activa ? "activo" : "inactivo"} opciones={["activo", "inactivo"]} objeto={`la mesa ${m.numero}`} alCambiar={() => alternar(m)} />
+			),
 		},
 	];
 
@@ -253,9 +246,6 @@ export function MesasAdmin() {
 					tituloAcciones="Acciones"
 					acciones={(m) => (
 						<>
-							<Boton variante="fantasma" tamano="compacto" aria-label={m.activa ? `Desactivar la mesa ${m.numero}` : `Activar la mesa ${m.numero}`} onClick={() => alternar(m)}>
-								{m.activa ? "Desactivar" : "Activar"}
-							</Boton>
 							<QrMesa id={m.id} numero={m.numero} />
 							<DialogoMesa
 								mesa={m}

@@ -14,7 +14,8 @@ import { enlaceWhatsApp } from "@/lib/contacto/whatsapp";
 import { Buscador } from "@/components/ui/Buscador";
 import { Campo, Selector } from "@/components/ui/Campo";
 import { Interruptor } from "@/components/ui/Interruptor";
-import { Dialogo } from "@/components/ui/Dialogo";
+import { EstadoSelector } from "@/components/ui/EstadoSelector";
+import type { ClaveEstado } from "@/components/ui/estados";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
@@ -27,7 +28,7 @@ import { tokenSesion } from "@/lib/paneles/api-panel";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { mensajeDeError } from "@/lib/api";
-import { esReservaFinal, estadosSiguientes } from "@/lib/reservas/estados";
+import { estadosSiguientes } from "@/lib/reservas/estados";
 import { conteo, suma } from "@/lib/paneles/calculo";
 
 /**
@@ -71,87 +72,6 @@ const escribirFecha = (iso: string) => {
 	const d = new Date(iso);
 	return Number.isNaN(d.getTime()) ? "—" : fechaHora.format(d);
 };
-
-function DialogoEstado({ reserva, alGuardar }: { reserva: Reserva; alGuardar: (id: string, estatus: string, motivo?: string) => Promise<boolean> }) {
-	const [abierto, setAbierto] = useState(false);
-	const [valor, setValor] = useState(reserva.estatus);
-	// Cancelar exige motivo (Prioridad 3.3): lo pide el API y lo ve el administrador.
-	const [motivo, setMotivo] = useState("");
-	const [errorMotivo, setErrorMotivo] = useState<string | undefined>();
-	const cancela = valor === "cancelada";
-	const [guardando, setGuardando] = useState(false);
-	const nombre = reserva.clienteNombre || "la reserva";
-	// Solo lo que el API acepta: las finales no se tocan y «no llegó» espera a que pase la hora.
-	if (esReservaFinal(reserva.estatus))
-		return (
-			<Boton variante="fantasma" tamano="compacto" deshabilitado aria-label={`La reserva de ${nombre} ya está cerrada y no se puede cambiar`}>
-				Cerrada
-			</Boton>
-		);
-	const opciones = [reserva.estatus, ...estadosSiguientes(reserva.estatus, reserva.fechaHora)].map((v) => ({ valor: v, texto: estado(v).texto }));
-	return (
-		<Dialogo
-			abierto={abierto}
-			alCambiarAbierto={(a) => {
-				setAbierto(a);
-				if (a) {
-					setValor(reserva.estatus);
-					setMotivo("");
-					setErrorMotivo(undefined);
-				}
-			}}
-			cerrable={!guardando}
-			disparador={
-				<Boton variante="secundario" tamano="compacto" aria-label={`Cambiar estado de ${nombre}`}>
-					Cambiar estado
-				</Boton>
-			}
-			titulo={`Estado de ${nombre}`}
-			descripcion={`${escribirFecha(reserva.fechaHora)} · ${entero.format(Number(reserva.numComensales ?? 0))} comensales.`}
-			pie={
-				<>
-					<Boton variante="secundario" deshabilitado={guardando} onClick={() => setAbierto(false)}>
-						Cancelar
-					</Boton>
-					<Boton
-						cargando={guardando}
-						textoCargando="Guardando…"
-						deshabilitado={valor === reserva.estatus}
-						onClick={async () => {
-							if (cancela && motivo.trim().length < 3) {
-								setErrorMotivo("Escribe el motivo de la cancelación.");
-								return;
-							}
-							setGuardando(true);
-							const ok = await alGuardar(reserva.id, valor, cancela ? motivo.trim() : undefined);
-							setGuardando(false);
-							if (ok) setAbierto(false);
-						}}
-					>
-						Guardar estado
-					</Boton>
-				</>
-			}
-		>
-			<div className="flex flex-col gap-(--espacio-md)">
-				<Selector etiqueta="Estado" opciones={opciones} value={valor} onChange={(e) => setValor(e.target.value)} />
-				{cancela && (
-					<Campo
-						etiqueta="Motivo de la cancelación"
-						value={motivo}
-						onChange={(e) => {
-							setMotivo(e.target.value);
-							if (errorMotivo) setErrorMotivo(undefined);
-						}}
-						error={errorMotivo}
-						maxLength={300}
-						autoComplete="off"
-					/>
-				)}
-			</div>
-		</Dialogo>
-	);
-}
 
 /** Escribir al cliente por WhatsApp (Prioridad 3.4); sin teléfono válido, desactivado y con el motivo. */
 function BotonWhatsApp({ reserva }: { reserva: Reserva }) {
@@ -330,7 +250,16 @@ export function ReservasAdmin() {
 			titulo: "Estado",
 			celda: (r) => (
 				<span className="flex flex-col items-start gap-1">
-					<Insignia tono={estado(r.estatus).tono} className="whitespace-nowrap">{estado(r.estatus).texto}</Insignia>
+					<EstadoSelector
+						valor={r.estatus as ClaveEstado}
+						opciones={[r.estatus as ClaveEstado, ...(estadosSiguientes(r.estatus, r.fechaHora) as ClaveEstado[])]}
+						objeto={`la reserva de ${r.clienteNombre || "este cliente"}`}
+						exigeMotivo={(sig) => sig === "cancelada"}
+						aviso={(sig) => (sig === "cancelada" ? "El motivo lo verá el administrador. No se puede deshacer." : sig === "no_show" || sig === "completada" ? "Es un estado final: ya no se podrá cambiar." : undefined)}
+						alCambiar={async (sig, motivo) => {
+							if (!(await guardarEstado(r.id, sig, motivo))) throw new Error("estado");
+						}}
+					/>
 					{r.estatus === "cancelada" && r.motivoCancelacion && <span className="text-(length:--texto-pequeno) text-texto-secundario">{primeraMayuscula(r.motivoCancelacion)}</span>}
 				</span>
 			),
@@ -387,7 +316,6 @@ export function ReservasAdmin() {
 							<BotonWhatsApp reserva={r} />
 							<BotonLlamada reserva={r} />
 							<BotonCorreo reserva={r} />
-							<DialogoEstado reserva={r} alGuardar={guardarEstado} />
 						</>
 					)}
 					vacio={<EstadoVacio icono={<CalendarDays />} titulo="No hay reservas con esos filtros" descripcion="Cambia las fechas, el estado o el nombre." />}

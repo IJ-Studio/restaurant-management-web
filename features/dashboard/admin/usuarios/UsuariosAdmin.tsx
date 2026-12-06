@@ -9,11 +9,10 @@ import { Boton } from "@/components/ui/Boton";
 import { Buscador } from "@/components/ui/Buscador";
 import { Campo, Selector } from "@/components/ui/Campo";
 import { Dialogo } from "@/components/ui/Dialogo";
-import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
-import { Insignia } from "@/components/ui/Insignia";
+import { EstadoSelector } from "@/components/ui/EstadoSelector";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { CREATABLE_ROLES, ROLE_LABELS, ROLES } from "@/config/roles.config";
@@ -146,7 +145,6 @@ export function UsuariosAdmin() {
 	const [rol, setRol] = useState("todos");
 	const [activo, setActivo] = useState("activos");
 	const { notificar } = useNotificaciones();
-	const { confirmar, dialogo } = useConfirmacion();
 
 	const cargar = useCallback(async () => {
 		setEstado("cargando");
@@ -185,13 +183,7 @@ export function UsuariosAdmin() {
 	}
 
 	async function alternar(u: Usuario) {
-		const ok = await confirmar({
-			titulo: u.isActive ? `¿Desactivar a ${nombreDe(u)}?` : `¿Activar a ${nombreDe(u)}?`,
-			descripcion: u.isActive ? "No podrá entrar al sistema hasta que la vuelvas a activar." : "Podrá volver a entrar con su correo y su contraseña.",
-			textoConfirmar: u.isActive ? "Desactivar" : "Activar",
-			destructiva: u.isActive,
-		});
-		if (!ok) return;
+		// La confirmación la pide el selector de estado antes de llegar aquí.
 		try {
 			// Baja lógica con `DELETE /users/:id` y reactivación con `PATCH /users/:id/reactivar`.
 			if (u.isActive) await api.delete(`/users/${u.id}`);
@@ -228,7 +220,15 @@ export function UsuariosAdmin() {
 		},
 		{ clave: "telefono", titulo: "Teléfono", celda: (u) => u.phone || "—" },
 		{ clave: "rol", titulo: "Rol", celda: (u) => rolDe(u.roleId) },
-		{ clave: "estado", titulo: "Estado", celda: (u) => (u.isActive ? <Insignia tono="exito" className="whitespace-nowrap">Activo</Insignia> : <Insignia tono="neutro" className="whitespace-nowrap">Inactivo</Insignia>) },
+		{ clave: "estado", titulo: "Estado", celda: (u) => (
+			<EstadoSelector
+				valor={u.isActive ? "activo" : "inactivo"}
+				opciones={["activo", "inactivo"]}
+				objeto={`a ${nombreDe(u)}`}
+				aviso={(s) => (s === "inactivo" ? "No podrá entrar al sistema hasta que lo vuelvas a activar." : "Podrá volver a entrar con su correo y su contraseña.")}
+				alCambiar={() => alternar(u)}
+			/>
+		) },
 	];
 
 	const indicador = { estado, alReintentar: cargar } as const;
@@ -265,9 +265,6 @@ export function UsuariosAdmin() {
 										tituloAcciones="Acciones"
 										acciones={(u) => (
 											<>
-												<Boton variante="fantasma" tamano="compacto" aria-label={u.isActive ? `Desactivar a ${nombreDe(u)}` : `Activar a ${nombreDe(u)}`} onClick={() => alternar(u)}>
-													{u.isActive ? "Desactivar" : "Activar"}
-												</Boton>
 												<DialogoUsuario
 													usuario={u}
 													alGuardar={guardar}
@@ -283,7 +280,6 @@ export function UsuariosAdmin() {
 									/>
 								</BloquePanel>
 								</>
-			{dialogo}
 		</PlantillaPanel>
 	);
 }

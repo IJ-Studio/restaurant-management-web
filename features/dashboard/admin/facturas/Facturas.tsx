@@ -10,7 +10,7 @@ import { Campo, Selector } from "@/components/ui/Campo";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
-import { Insignia } from "@/components/ui/Insignia";
+import { EstadoInsignia } from "@/components/ui/EstadoSelector";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { api } from "@/lib/api";
@@ -258,12 +258,7 @@ export function Facturas() {
 		{
 			clave: "estatus",
 			titulo: "Estatus",
-			celda: (f) =>
-				f.estatus === "cancelada" ? (
-					<Insignia tono="neutro" className="whitespace-nowrap">Cancelada</Insignia>
-				) : (
-					<Insignia tono="exito" className="whitespace-nowrap">Vigente</Insignia>
-				),
+			celda: (f) => <EstadoInsignia estado={f.estatus === "cancelada" ? "cancelada" : "vigente"} />,
 		},
 				{
 			clave: "acciones",

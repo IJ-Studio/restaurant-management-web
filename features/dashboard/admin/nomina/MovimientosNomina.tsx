@@ -9,6 +9,7 @@ import { Dialogo } from "@/components/ui/Dialogo";
 import { DialogoMotivo } from "@/components/ui/DialogoMotivo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
+import { EstadoInsignia } from "@/components/ui/EstadoSelector";
 import { Insignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
@@ -254,7 +255,7 @@ export function MovimientosNomina() {
 			clave: "estado",
 			titulo: "Estado",
 			celda: (m) =>
-				m.corrigeId ? <Insignia tono="info">{`Corrige #${m.corrigeId}`}</Insignia> : m.corregidoPor ? <Insignia tono="neutro">Corregido</Insignia> : <Insignia tono="exito">Vigente</Insignia>,
+				m.corrigeId ? <Insignia tono="info">{`Corrige #${m.corrigeId}`}</Insignia> : <EstadoInsignia estado={m.corregidoPor ? "corregido" : "vigente"} />,
 		},
 	];
 
