@@ -270,7 +270,7 @@ export function MovimientosNomina() {
 					</div>
 				}
 			>
-				<Tabla
+				<Tabla tablaDesde="contenedor-amplio"
 					leyenda="Neto del periodo por persona"
 					columnas={columnasResumen}
 					filas={resumen}
@@ -283,7 +283,7 @@ export function MovimientosNomina() {
 				/>
 			</BloquePanel>
 			<BloquePanel titulo="Historial del periodo">
-				<Tabla
+				<Tabla tablaDesde="contenedor-amplio"
 					leyenda="Historial de sumas y restas"
 					columnas={columnasHistorial}
 					filas={historial}

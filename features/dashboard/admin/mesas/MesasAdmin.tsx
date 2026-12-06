@@ -237,7 +237,7 @@ export function MesasAdmin() {
 			<BloquePanel titulo="Mesas">
 				<Tabla
 					leyenda="Mesas"
-					tablaDesde="lg"
+					tablaDesde="contenedor"
 					columnas={columnas}
 					filas={soloActivas ? mesas.filter((m) => m.activa) : mesas}
 					claveFila={(m) => m.id}

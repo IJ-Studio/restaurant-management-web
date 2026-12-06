@@ -229,7 +229,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 				</div>
 			}
 		>
-			<Tabla
+			<Tabla tablaDesde="contenedor-amplio"
 				leyenda="Órdenes de compra"
 				columnas={columnasOrdenes}
 				filas={filtradas}

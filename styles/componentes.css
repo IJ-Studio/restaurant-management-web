@@ -441,7 +441,7 @@
     container-type: inline-size;
   }
   .indicador-cifra {
-    font-size: min(var(--texto-cifra-destacada), 15cqi);
+    font-size: min(var(--texto-cifra-indicador), 15cqi);
   }
 
   /* Cifras, cantidades e importes: fuente de consola (la misma de caja y cocina) con cifras tabulares. */
