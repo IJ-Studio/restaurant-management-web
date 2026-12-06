@@ -7,6 +7,7 @@ import { Pedir } from "@/components/landing/secciones/Pedir";
 import { PromocionesLanding } from "@/components/landing/secciones/PromocionesLanding";
 import { Reservas } from "@/components/landing/secciones/Reservas";
 import { Visitanos } from "@/components/landing/secciones/Visitanos";
+import { MenuEnVivo, NosotrosEnVivo } from "@/components/landing/secciones/PlatosEnVivo";
 import { Portada } from "@/components/landing/secciones/Portada";
 import { ReintentarSeccion } from "@/components/landing/secciones/ReintentarSeccion";
 import { obtenerCarta, obtenerPromociones, obtenerSeleccionLanding, type CategoriaCarta, type Resultado } from "@/lib/publico/datos-landing";
@@ -27,7 +28,9 @@ export const metadata: Metadata = {
  * (la foto de portada, su precarga y el LCP no esperan al API); cada sección con datos espera en
  * su propio `Suspense`, con esqueletos del mismo tamaño, y muestra su parte real o su error cálido.
  */
-export default function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ vista?: string }> }) {
+	// `?vista=previa`: el marco de Administración → Sitio web, con los platillos en vivo.
+	const previa = (await searchParams).vista === "previa";
 	// Las dos peticiones empiezan ya, en paralelo; cada sección espera solo a la suya.
 	const carta = obtenerCarta();
 	const seleccion = obtenerSeleccionLanding();
@@ -36,10 +39,10 @@ export default function Inicio() {
 		<>
 			<Portada />
 			<Suspense fallback={<Nosotros galeria={[]} />}>
-				<NosotrosConDatos carta={carta} seleccion={seleccion} />
+				<NosotrosConDatos carta={carta} seleccion={seleccion} previa={previa} />
 			</Suspense>
 			<Suspense fallback={<MenuLanding platos={[]} cargando />}>
-				<MenuConDatos carta={carta} seleccion={seleccion} />
+				<MenuConDatos carta={carta} seleccion={seleccion} previa={previa} />
 			</Suspense>
 			<Suspense fallback={<PromocionesLanding promociones={[]} cargando />}>
 				<PromocionesConDatos promociones={promociones} />
@@ -51,18 +54,24 @@ export default function Inicio() {
 	);
 }
 
-type ConDatos = { carta: Promise<Resultado<CategoriaCarta[]>>; seleccion: Promise<SeleccionLanding> };
+type ConDatos = { carta: Promise<Resultado<CategoriaCarta[]>>; seleccion: Promise<SeleccionLanding>; previa: boolean };
 const platosDe = (carta: Resultado<CategoriaCarta[]>, seleccion: SeleccionLanding) => seleccionarPlatos(carta.estado === "ok" ? carta.datos : [], seleccion);
 
-async function NosotrosConDatos({ carta, seleccion }: ConDatos) {
+async function NosotrosConDatos({ carta, seleccion, previa }: ConDatos) {
+	if (previa) {
+		const r = await carta;
+		return <NosotrosEnVivo carta={r.estado === "ok" ? r.datos : []} seleccion={await seleccion} />;
+	}
 	return <Nosotros galeria={platosDe(await carta, await seleccion).galeria} />;
 }
 
-async function MenuConDatos({ carta, seleccion }: ConDatos) {
+async function MenuConDatos({ carta, seleccion, previa }: ConDatos) {
 	const resultado = await carta;
+	const elegidos = await seleccion;
+	if (previa && resultado.estado === "ok") return <MenuEnVivo carta={resultado.datos} seleccion={elegidos} />;
 	return (
 		<MenuLanding
-			platos={platosDe(resultado, await seleccion).menu}
+			platos={platosDe(resultado, elegidos).menu}
 			error={
 				resultado.estado === "error" ? (
 					<ReintentarSeccion

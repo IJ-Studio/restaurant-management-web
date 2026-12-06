@@ -16,6 +16,7 @@ import { api, APIError } from "@/lib/api";
 import { pedirPanel } from "@/lib/paneles/api-panel";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { normalizarCarta } from "@/lib/publico/carta";
+import { VistaPrevia } from "./VistaPrevia";
 import { CAMPOS_TEXTO, type CampoTexto, type TextosSitio } from "@/lib/publico/sitio-cliente";
 
 /**
@@ -204,6 +205,20 @@ export function SitioAdmin() {
 	if (carga.estado === "error") return <EstadoError titulo="No pudimos traer la configuración del sitio" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} />;
 	if (!f) return null;
 
+	// Lo que se está editando, con la forma de `GET /sitio`, para la vista previa.
+	const limpio = (t: string | null | undefined) => t?.trim() || null;
+	const borrador = {
+		portada: f.portada.filter((i) => i.url).map(({ url, alt }) => ({ url, alt })),
+		login: f.login?.url || null,
+		registro: f.registro?.url || null,
+		colorRespaldo: f.colorRespaldo || null,
+		telefono: limpio(f.telefono),
+		whatsapp: limpio(f.whatsapp),
+		direccion: limpio(f.direccion),
+		textos: Object.fromEntries(CAMPOS_TEXTO.map((c) => [c, limpio(f.textos?.[c])])) as TextosSitio,
+		landing: { menu: sinVacios(f.landing?.menu ?? []), galeria: sinVacios(f.landing?.galeria ?? []) },
+	};
+
 	return (
 		<PlantillaPanel
 			titulo="Sitio web"
@@ -214,6 +229,8 @@ export function SitioAdmin() {
 				</Boton>
 			}
 		>
+			<div className="grid items-start gap-(--espacio-lg) xl:grid-cols-2">
+			<div className="@container flex min-w-0 flex-col gap-(--espacio-lg)">
 			{errores.length > 0 && (
 				<ul role="alert" className="m-0 flex list-none flex-col gap-1 rounded-tarjeta border border-error p-(--espacio-md) text-error">
 					{errores.map((e) => (
@@ -225,7 +242,7 @@ export function SitioAdmin() {
 				{f.portada.length === 0 && (
 					<FotoActual src={restaurantConfig.images.portada} recorte={restaurantConfig.images.recortePortada} titulo="Portada" />
 				)}
-				<div className="grid grid-cols-1 gap-(--espacio-md) lg:grid-cols-2">
+				<div className="grid grid-cols-1 gap-(--espacio-md) @2xl:grid-cols-2">
 					{f.portada.map((img, i) => (
 						<EditorImagen
 							key={i}
@@ -243,7 +260,7 @@ export function SitioAdmin() {
 				)}
 			</BloquePanel>
 			<BloquePanel titulo="Inicio de sesión y registro" descripcion="Sin foto se usa la de siempre.">
-				<div className="grid grid-cols-1 gap-(--espacio-md) lg:grid-cols-2">
+				<div className="grid grid-cols-1 gap-(--espacio-md) @2xl:grid-cols-2">
 					<EditorImagen titulo="Foto del inicio de sesión" valor={f.login ?? VACIA} alCambiar={(v) => setF({ ...f, login: v })} actual={{ src: restaurantConfig.images.fondoAcceso }} />
 					<EditorImagen titulo="Foto del registro" valor={f.registro ?? VACIA} alCambiar={(v) => setF({ ...f, registro: v })} actual={{ src: restaurantConfig.images.fondoAcceso }} />
 				</div>
@@ -296,7 +313,7 @@ export function SitioAdmin() {
 									})()}
 								</span>
 							</legend>
-							<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
+							<div className="grid grid-cols-1 gap-(--espacio-md) @lg:grid-cols-2">
 								{lugares(f.landing?.[seccion], seccion).map((id, i) => (
 									<Selector
 										key={i}
@@ -313,12 +330,12 @@ export function SitioAdmin() {
 				)}
 			</BloquePanel>
 			<BloquePanel titulo="Contacto">
-				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
+				<div className="grid grid-cols-1 gap-(--espacio-md) @lg:grid-cols-2">
 					<Campo etiqueta="Teléfono" type="tel" value={f.telefono ?? ""} onChange={(e) => setF({ ...f, telefono: e.target.value })} maxLength={20} ayuda="Con lada, p. ej. +52 771 702 8172." />
 					<Campo etiqueta="WhatsApp" opcional type="tel" value={f.whatsapp ?? ""} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} maxLength={20} ayuda="El número que atiende WhatsApp." />
 					<Campo
 						etiqueta="Dirección"
-						className="sm:col-span-2"
+						className="@lg:col-span-2"
 						value={f.direccion ?? ""}
 						onChange={(e) => setF({ ...f, direccion: e.target.value })}
 						maxLength={200}
@@ -327,6 +344,9 @@ export function SitioAdmin() {
 					/>
 				</div>
 			</BloquePanel>
+			</div>
+			<VistaPrevia borrador={borrador} />
+			</div>
 		</PlantillaPanel>
 	);
 }
