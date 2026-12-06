@@ -543,6 +543,7 @@ Todos los componentes viven en `components/ui/` (primitivas) y `components/marca
     - Entradas de 44 px en `--texto-pequeno`, peso 500 y `--texto-secundario`. La activa va en `--texto-principal`, con relleno café y filete de acento de 2 px al inicio.
     - Las entradas con hijos se despliegan con un botón (`aria-expanded`); la que contiene la activa empieza abierta.
     - La activa es la de ruta más concreta. Si su enlace lleva consulta (`?filter=pending`), la consulta también tiene que coincidir.
+    - Barra contraída (`soloIconos`, 4.5 rem): solo iconos de 44 px, grupos separados por un filete y sin rótulos; cada enlace conserva su nombre para lectores (los hijos, «Inventario: existencias»). El botón para contraer y expandir queda siempre en la barra y el cambio es inmediato, sin animación.
 - **`BarraSuperiorPanel`:** alto `--alto-cabecera`, `--color-fondo` y filete sutil abajo. De inicio a fin:
   - por debajo de 1024 px, el botón de menú, que abre la navegación en un `PanelLateral` desde el inicio y se cierra al elegir;
   - el nombre del panel en `--texto-titulo-interfaz`, que se recorta si no cabe;
