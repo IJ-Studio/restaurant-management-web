@@ -7,6 +7,7 @@ import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { PROTAGONISTA_DE_TRES, REJILLA_TRES_INDICADORES } from "@/components/paneles/rejilla";
 import { Boton } from "@/components/ui/Boton";
 import { Campo, Selector } from "@/components/ui/Campo";
+import { Interruptor } from "@/components/ui/Interruptor";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
 import { EstadoError } from "@/components/ui/EstadoError";
@@ -124,6 +125,7 @@ function DialogoMesa({ mesa, areas, disparador, alGuardar }: { mesa?: Mesa; area
 
 export function MesasAdmin() {
 	const [mesas, setMesas] = useState<Mesa[]>([]);
+	const [soloActivas, setSoloActivas] = useState(true);
 	const [areas, setAreas] = useState<Area[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
 	const { notificar } = useNotificaciones();
@@ -238,12 +240,12 @@ export function MesasAdmin() {
 				<Indicador estado={estado} alReintentar={cargar} rotulo="Inactivas" calculo={conteo("inactivas = mesas desactivadas", mesas.filter((m) => !m.activa), (m) => m.numero, () => "inactiva")} valorCalculo={mesas.length - activas.length} valor={entero.format(mesas.length - activas.length)} />
 			</div>
 
-			<BloquePanel titulo="Todas las mesas">
+			<BloquePanel titulo="Mesas" acciones={<Interruptor etiqueta="Solo activos" activo={soloActivas} alCambiar={setSoloActivas} />}>
 				<Tabla
 					leyenda="Mesas"
 					tablaDesde="lg"
 					columnas={columnas}
-					filas={mesas}
+					filas={soloActivas ? mesas.filter((m) => m.activa) : mesas}
 					claveFila={(m) => m.id}
 					estado={estado === "cargando" ? "cargando" : "listo"}
 					error={estado === "error" ? <EstadoError titulo="No pudimos traer las mesas" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}

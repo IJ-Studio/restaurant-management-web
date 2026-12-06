@@ -64,7 +64,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 	const { products: productos, mermas, loading, error, saveProduct, deleteProduct, adjustStock, recargar } = useInventory();
 	const [busqueda, setBusqueda] = useState("");
 	const [categoria, setCategoria] = useState("todas");
-	const [estado, setEstado] = useState("todos");
+	const [estado, setEstado] = useState("activos");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 
