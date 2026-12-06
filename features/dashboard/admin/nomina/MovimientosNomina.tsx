@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { History, PlusCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { History, PlusCircle, Users } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
+import { REJILLA_INDICADORES } from "@/components/paneles/rejilla";
 import { Boton } from "@/components/ui/Boton";
 import { AreaTexto, Campo, Selector } from "@/components/ui/Campo";
 import { Dialogo } from "@/components/ui/Dialogo";
@@ -10,10 +11,11 @@ import { DialogoMotivo } from "@/components/ui/DialogoMotivo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { EstadoInsignia } from "@/components/ui/EstadoSelector";
+import { Indicador } from "@/components/ui/Indicador";
 import { Insignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
-import { VerCalculo, type Calculo } from "@/components/ui/VerCalculo";
+import type { Calculo } from "@/components/ui/VerCalculo";
 import { api } from "@/lib/api";
 import { nombrePropio, primeraMayuscula } from "@/lib/formato/caja";
 import { formatearImporte } from "@/lib/formato/precio";
@@ -74,7 +76,7 @@ export function semanaActual(hoy = new Date()) {
 	return { desde: isoDia(lunes), hasta: isoDia(domingo) };
 }
 
-function DialogoMovimiento({ persona, periodo, alGuardar }: { persona: Resumen; periodo: { desde: string; hasta: string }; alGuardar: () => void }) {
+export function DialogoMovimiento({ persona, periodo, alGuardar }: { persona: { empleadoId: string; nombre: string | null }; periodo: Periodo; alGuardar: () => void }) {
 	const [abierto, setAbierto] = useState(false);
 	const [f, setF] = useState({ tipo: "resta", concepto: "objeto_roto", monto: "", justificacion: "" });
 	const [errores, setErrores] = useState<Record<string, string>>({});
@@ -175,9 +177,180 @@ function DialogoMovimiento({ persona, periodo, alGuardar }: { persona: Resumen; 
 	);
 }
 
-export function MovimientosNomina() {
-	const [periodo, setPeriodo] = useState(semanaActual);
+export interface Periodo {
+	desde: string;
+	hasta: string;
+}
+export type Frecuencia = "semanal" | "quincenal" | "mensual";
+const FRECUENCIAS: { valor: Frecuencia; texto: string }[] = [
+	{ valor: "semanal", texto: "Semanal" },
+	{ valor: "quincenal", texto: "Quincenal" },
+	{ valor: "mensual", texto: "Mensual" },
+];
+
+/** El periodo de pago en curso según la frecuencia: semana (lun-dom), quincena (1-15 o 16-fin) o mes. */
+export function periodoDe(frecuencia: Frecuencia, hoy = new Date()): Periodo {
+	if (frecuencia === "semanal") return semanaActual(hoy);
+	const a = hoy.getFullYear();
+	const m = hoy.getMonth();
+	if (frecuencia === "mensual") return { desde: isoDia(new Date(a, m, 1)), hasta: isoDia(new Date(a, m + 1, 0)) };
+	return hoy.getDate() <= 15 ? { desde: isoDia(new Date(a, m, 1)), hasta: isoDia(new Date(a, m, 15)) } : { desde: isoDia(new Date(a, m, 16)), hasta: isoDia(new Date(a, m + 1, 0)) };
+}
+
+interface Configuracion {
+	frecuenciaPago: Frecuencia;
+	propinaRetenidaPct: number;
+}
+interface PropinasEmpleado {
+	userId: number;
+	nombre: string;
+	ordenes: number;
+	propinas: string;
+	retenida: string;
+	neta: string;
+}
+interface Propinas {
+	propinaRetenidaPct: number;
+	empleados: PropinasEmpleado[];
+	totales: { ordenes: number; propinas: string; retenida: string; neta: string };
+}
+const entero = new Intl.NumberFormat("es-MX");
+
+/**
+ * Bloque superior de la nómina: el periodo (frecuencia de pago y fechas), cuántas personas tuvieron
+ * sumas o restas y de cuánto, las propinas de cada empleado y el % de propina que retiene el
+ * restaurante (uno solo para todos). `version` sube cuando se registra un movimiento para recargar.
+ */
+export function ResumenPeriodo({ periodo, alCambiarPeriodo, version }: { periodo: Periodo; alCambiarPeriodo: (p: Periodo) => void; version: number }) {
+	const [config, setConfig] = useState<Configuracion | null>(null);
+	const [pct, setPct] = useState("0");
+	const [errorPct, setErrorPct] = useState<string | undefined>();
 	const [resumen, setResumen] = useState<Resumen[]>([]);
+	const [propinas, setPropinas] = useState<Propinas | null>(null);
+	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
+	const { notificar } = useNotificaciones();
+	const primera = useRef(true);
+
+	const cargar = useCallback(async () => {
+		setEstado("cargando");
+		try {
+			const q = `desde=${periodo.desde}&hasta=${periodo.hasta}`;
+			const [c, r, p] = await Promise.all([api.get<Configuracion>("/payroll/configuracion"), api.get<Resumen[]>(`/payroll/movimientos/resumen?${q}`), api.get<Propinas>(`/payroll/propinas?${q}`)]);
+			setConfig(c);
+			setPct(String(c.propinaRetenidaPct));
+			// La primera vez, el periodo es el de la frecuencia de pago configurada.
+			if (primera.current) {
+				primera.current = false;
+				const esperado = periodoDe(c.frecuenciaPago);
+				if (esperado.desde !== periodo.desde || esperado.hasta !== periodo.hasta) alCambiarPeriodo(esperado);
+			}
+			setResumen(Array.isArray(r) ? r : []);
+			setPropinas(p);
+			setEstado("listo");
+		} catch (e) {
+			registrarError(e, "nómina: periodo y propinas");
+			setEstado("error");
+		}
+	}, [periodo, alCambiarPeriodo]);
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial, al cambiar el periodo y al registrar un movimiento
+		void cargar();
+	}, [cargar, version]);
+
+	async function actualizar(cambios: Partial<Configuracion>) {
+		try {
+			const c = await api.patch<Configuracion>("/payroll/configuracion", cambios);
+			setConfig(c);
+			setPct(String(c.propinaRetenidaPct));
+			notificar({ tono: "exito", titulo: "Configuración guardada" });
+			return c;
+		} catch (e) {
+			registrarError(e, "nómina: configuración");
+			notificar({ tono: "error", titulo: "No se pudo guardar", descripcion: "Vuelve a intentarlo en un momento." });
+			return null;
+		}
+	}
+
+	async function cambiarFrecuencia(valor: string) {
+		const c = await actualizar({ frecuenciaPago: valor as Frecuencia });
+		if (c) alCambiarPeriodo(periodoDe(c.frecuenciaPago));
+	}
+
+	async function guardarPct() {
+		const n = Number(pct);
+		if (pct.trim() === "" || !(n >= 0 && n <= 100)) return setErrorPct("Escribe un porcentaje de 0 a 100.");
+		setErrorPct(undefined);
+		if (await actualizar({ propinaRetenidaPct: Math.round(n * 100) / 100 })) void cargar();
+	}
+
+	const conMovimientos = resumen.filter((p) => p.sumas > 0 || p.restas > 0);
+	const sumado = conMovimientos.reduce((a, p) => a + p.sumas, 0);
+	const restado = conMovimientos.reduce((a, p) => a + p.restas, 0);
+	const indicador = { estado, alReintentar: cargar } as const;
+	const error = estado === "error" ? <EstadoError titulo="No pudimos traer el periodo" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined;
+
+	const columnasMov: ColumnaTabla<Resumen>[] = [
+		{ clave: "nombre", titulo: "Persona", principal: true, celda: (p) => nombrePropio(p.nombre ?? "") },
+		{ clave: "sumas", titulo: "Sumas", numerica: true, celda: (p) => importe(p.sumas) },
+		{ clave: "restas", titulo: "Restas", numerica: true, celda: (p) => importe(p.restas) },
+		{ clave: "neto", titulo: "Neto", numerica: true, celda: (p) => <span className="font-semibold">{importe(p.neto)}</span> },
+	];
+	const columnasPropinas: ColumnaTabla<PropinasEmpleado>[] = [
+		{ clave: "nombre", titulo: "Persona", principal: true, celda: (p) => nombrePropio(p.nombre) },
+		{ clave: "ordenes", titulo: "Órdenes", numerica: true, celda: (p) => entero.format(p.ordenes) },
+		{ clave: "propinas", titulo: "Propinas", numerica: true, celda: (p) => importe(Number(p.propinas)) },
+		{ clave: "retenida", titulo: "Retenida", numerica: true, celda: (p) => importe(Number(p.retenida)) },
+		{ clave: "neta", titulo: "Para la persona", numerica: true, celda: (p) => <span className="font-semibold">{importe(Number(p.neta))}</span> },
+	];
+
+	return (
+		<BloquePanel titulo="Periodo y propinas" descripcion="Sumas, restas y propinas del periodo de pago.">
+			<div className="flex flex-col gap-(--espacio-lg)">
+				<div className="flex flex-wrap items-end gap-3">
+					<Selector etiqueta="Frecuencia de pago" opciones={FRECUENCIAS} value={config?.frecuenciaPago ?? "quincenal"} onChange={(e) => void cambiarFrecuencia(e.target.value)} />
+					<Campo etiqueta="Desde" type="date" value={periodo.desde} onChange={(e) => e.target.value && alCambiarPeriodo({ ...periodo, desde: e.target.value })} />
+					<Campo etiqueta="Hasta" type="date" value={periodo.hasta} onChange={(e) => e.target.value && alCambiarPeriodo({ ...periodo, hasta: e.target.value })} />
+					<Campo etiqueta="Propina retenida (%)" type="number" inputMode="decimal" min={0} max={100} step="0.01" value={pct} onChange={(e) => setPct(e.target.value)} error={errorPct} className="w-44" ayuda="Para todo el personal con propina." />
+					<Boton variante="secundario" onClick={() => void guardarPct()}>
+						Guardar porcentaje
+					</Boton>
+				</div>
+
+				<div className={REJILLA_INDICADORES}>
+					<Indicador {...indicador} rotulo="Con movimientos" valor={entero.format(conMovimientos.length)} detalle="Personas con sumas o restas en el periodo" />
+					<Indicador {...indicador} rotulo="Sumado" valor={importe(sumado)} />
+					<Indicador {...indicador} rotulo="Restado" valor={importe(restado)} />
+					<Indicador {...indicador} rotulo="Propinas retenidas" valor={importe(Number(propinas?.totales.retenida ?? 0))} detalle={`${entero.format(config?.propinaRetenidaPct ?? 0)} % para el restaurante`} />
+				</div>
+
+				<Tabla
+					tablaDesde="contenedor-amplio"
+					leyenda="Sumas y restas por persona"
+					columnas={columnasMov}
+					filas={conMovimientos}
+					claveFila={(p) => p.empleadoId}
+					estado={estado === "cargando" ? "cargando" : "listo"}
+					error={error}
+					vacio={<EstadoVacio icono={<Users />} titulo="Sin sumas ni restas" descripcion="Nadie tiene movimientos en este periodo." />}
+				/>
+				<Tabla
+					tablaDesde="contenedor-amplio"
+					leyenda="Propinas por empleado"
+					columnas={columnasPropinas}
+					filas={propinas?.empleados ?? []}
+					claveFila={(p) => p.userId}
+					estado={estado === "cargando" ? "cargando" : "listo"}
+					error={error}
+					vacio={<EstadoVacio icono={<Users />} titulo="Sin propinas en el periodo" descripcion="Las órdenes cobradas con propina aparecerán aquí, por quien las atendió." />}
+				/>
+			</div>
+		</BloquePanel>
+	);
+}
+
+/** Historial de sumas y restas del periodo (plegable). Corregir registra el movimiento inverso; no borra nada. */
+export function HistorialNomina({ periodo, version, alCambiar }: { periodo: Periodo; version: number; alCambiar: () => void }) {
 	const [historial, setHistorial] = useState<Movimiento[]>([]);
 	const [estado, setEstado] = useState<"cargando" | "error" | "listo">("cargando");
 	const [corrigiendo, setCorrigiendo] = useState<Movimiento | null>(null);
@@ -186,31 +359,26 @@ export function MovimientosNomina() {
 	const cargar = useCallback(async () => {
 		setEstado("cargando");
 		try {
-			const q = `desde=${periodo.desde}&hasta=${periodo.hasta}`;
-			const [r, h] = await Promise.all([
-				api.get<Resumen[]>(`/payroll/movimientos/resumen?${q}`),
-				api.get<{ movimientos: Movimiento[] }>(`/payroll/movimientos?${q}`),
-			]);
-			setResumen(Array.isArray(r) ? r : []);
+			const h = await api.get<{ movimientos: Movimiento[] }>(`/payroll/movimientos?desde=${periodo.desde}&hasta=${periodo.hasta}`);
 			setHistorial(h?.movimientos ?? []);
 			setEstado("listo");
 		} catch (e) {
-			registrarError(e, "nómina: movimientos");
+			registrarError(e, "nómina: historial");
 			setEstado("error");
 		}
 	}, [periodo]);
 
 	useEffect(() => {
-		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial y al cambiar el periodo
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial, al cambiar el periodo y al registrar un movimiento
 		void cargar();
-	}, [cargar]);
+	}, [cargar, version]);
 
 	async function corregir(justificacion: string) {
 		if (!corrigiendo) return false;
 		try {
 			await api.post(`/payroll/movimientos/${corrigiendo.id}/corregir`, { justificacion });
 			notificar({ tono: "exito", titulo: "Corrección registrada", descripcion: "Se añadió el movimiento inverso al historial." });
-			void cargar();
+			alCambiar();
 			return true;
 		} catch (e) {
 			registrarError(e, "nómina: corregir");
@@ -219,24 +387,7 @@ export function MovimientosNomina() {
 		}
 	}
 
-	const columnasResumen: ColumnaTabla<Resumen>[] = [
-		{ clave: "nombre", titulo: "Persona", principal: true, celda: (p) => nombrePropio(p.nombre ?? "") },
-		{ clave: "base", titulo: "Base", numerica: true, celda: (p) => importe(p.base) },
-		{ clave: "sumas", titulo: "Sumas", numerica: true, celda: (p) => importe(p.sumas) },
-		{ clave: "restas", titulo: "Restas", numerica: true, celda: (p) => importe(p.restas) },
-		{
-			clave: "neto",
-			titulo: "Neto",
-			numerica: true,
-			celda: (p) => (
-				<span className="inline-flex items-center gap-1">
-					<span className="font-semibold">{importe(p.neto)}</span>
-					<VerCalculo titulo={`neto de ${nombrePropio(p.nombre ?? "")}`} resultado={String(p.neto)} valor={Number(p.neto)} calculo={p.calculo} />
-				</span>
-			),
-		},
-	];
-	const columnasHistorial: ColumnaTabla<Movimiento>[] = [
+	const columnas: ColumnaTabla<Movimiento>[] = [
 		{ clave: "fecha", titulo: "Fecha", celda: (m) => <span className="cifras-consola">{m.fecha}</span> },
 		{ clave: "persona", titulo: "Persona", principal: true, celda: (m) => nombrePropio(m.empleado ?? "") },
 		{
@@ -254,41 +405,21 @@ export function MovimientosNomina() {
 		{
 			clave: "estado",
 			titulo: "Estado",
-			celda: (m) =>
-				m.corrigeId ? <Insignia tono="info">{`Corrige #${m.corrigeId}`}</Insignia> : <EstadoInsignia estado={m.corregidoPor ? "corregido" : "vigente"} />,
+			celda: (m) => (m.corrigeId ? <Insignia tono="info">{`Corrige #${m.corrigeId}`}</Insignia> : <EstadoInsignia estado={m.corregidoPor ? "corregido" : "vigente"} />),
 		},
 	];
 
 	return (
 		<>
-			<BloquePanel
-				titulo="Sumas y restas del periodo"
-				acciones={
-					<div className="flex flex-wrap items-end gap-3">
-						<Campo etiqueta="Desde" type="date" value={periodo.desde} onChange={(e) => e.target.value && setPeriodo((p) => ({ ...p, desde: e.target.value }))} />
-						<Campo etiqueta="Hasta" type="date" value={periodo.hasta} onChange={(e) => e.target.value && setPeriodo((p) => ({ ...p, hasta: e.target.value }))} />
-					</div>
-				}
-			>
-				<Tabla tablaDesde="contenedor-amplio"
-					leyenda="Neto del periodo por persona"
-					columnas={columnasResumen}
-					filas={resumen}
-					claveFila={(p) => p.empleadoId}
-					estado={estado === "cargando" ? "cargando" : "listo"}
-					error={estado === "error" ? <EstadoError titulo="No pudimos traer los movimientos" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
-					tituloAcciones="Acción"
-					acciones={(p) => <DialogoMovimiento persona={p} periodo={periodo} alGuardar={cargar} />}
-					vacio={<EstadoVacio icono={<PlusCircle />} titulo="No hay personal activo" descripcion="Añade al personal en la nómina." />}
-				/>
-			</BloquePanel>
 			<BloquePanel plegable titulo="Historial del periodo">
-				<Tabla tablaDesde="contenedor-amplio"
+				<Tabla
+					tablaDesde="contenedor-amplio"
 					leyenda="Historial de sumas y restas"
-					columnas={columnasHistorial}
+					columnas={columnas}
 					filas={historial}
 					claveFila={(m) => m.id}
 					estado={estado === "cargando" ? "cargando" : "listo"}
+					error={estado === "error" ? <EstadoError titulo="No pudimos traer el historial" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
 					tituloAcciones="Acción"
 					acciones={(m) =>
 						!m.corrigeId && !m.corregidoPor ? (

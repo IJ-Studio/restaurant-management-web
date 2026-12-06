@@ -32,7 +32,7 @@ import { LIMITES_CAMPO } from "@/lib/validacion/reglas";
  * mensaje del API) y la tabla del catálogo.
  */
 
-interface Usuario {
+export interface Usuario {
 	id: number | string;
 	name: string;
 	lastname: string;
@@ -48,7 +48,7 @@ const rolDe = (id: number) => ROLE_LABELS[id] ?? "Sin rol";
 const ROLES_PERSONAL = CREATABLE_ROLES.filter((r) => r !== ROLES.CLIENTE);
 const esPersonal = (u: { roleId: number }) => u.roleId !== ROLES.CLIENTE;
 
-function DialogoUsuario({ usuario, disparador, alGuardar }: { usuario?: Usuario; disparador: ReactNode; alGuardar: (datos: Record<string, unknown>, original?: Usuario) => Promise<boolean> }) {
+export function DialogoUsuario({ usuario, disparador, alGuardar }: { usuario?: Usuario; disparador: ReactNode; alGuardar: (datos: Record<string, unknown>, original?: Usuario) => Promise<boolean> }) {
 	const inicial = () => ({
 		name: usuario?.name ?? "",
 		lastname: usuario?.lastname ?? "",

@@ -5,4 +5,7 @@ export interface PayrollEntry {
   weeklyPay: number;
   active: boolean;
   department?: string | null;
+  /** Cuenta de acceso enlazada (de ahí sale el correo). */
+  userId?: number | null;
+  email?: string | null;
 }
