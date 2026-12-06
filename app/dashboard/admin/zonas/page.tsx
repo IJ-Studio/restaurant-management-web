@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { ZonasAdmin } from "@/features/dashboard/admin/zonas/ZonasAdmin";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Zonas · Administración" };
-
-/** Zonas del salón en administración. */
-export default function PaginaZonasAdmin() {
-	return <ZonasAdmin />;
+/** Las zonas viven ahora dentro de «Mesas y zonas»: la dirección anterior lleva ahí. */
+export default function PaginaZonasAdmin(): never {
+	redirect("/dashboard/admin/mesas");
 }
