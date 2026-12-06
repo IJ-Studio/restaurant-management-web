@@ -44,7 +44,8 @@
 ### Tanda autónoma 3 · entorno de pruebas local (2026-11-05)
 
 - **Copia local de la BD:** PostgreSQL 17.6 portable en `D:\dev-cache\pgsql` (la misma versión mayor que producción; fuera de los repos, sin servicios instalados), clúster en `D:\dev-cache\pgdata`, puerto 54329.
-- **Respaldo:** `pg_dump` de `public` y `respaldo_20261104` en `D:\dev-cacheespaldos` (fuera de git), con conteos por tabla (61 tablas, 27 550 filas). Restaurado en `quijote_local` con los roles de producción recreados (`anon`, `authenticated`, `service_role`, `sgr_*`, `*_role` y sus usuarios de acceso con contraseña local). Restauración comprobada: conteos idénticos, 61 políticas y RLS en las 61 tablas.
+- **Respaldo:** `pg_dump` de `public` y `respaldo_20261104` en `D:\dev-cache
+espaldos` (fuera de git), con conteos por tabla (61 tablas, 27 550 filas). Restaurado en `quijote_local` con los roles de producción recreados (`anon`, `authenticated`, `service_role`, `sgr_*`, `*_role` y sus usuarios de acceso con contraseña local). Restauración comprobada: conteos idénticos, 61 políticas y RLS en las 61 tablas.
 - **Usuario limitado:** `scripts/comprobar-rol-limitado.cjs` conectado de verdad como `sgr_usuario_backend`. Todo correcto: archivar y restaurar con id entero y UUID, webhook idempotente, reportes y promociones. Antes no se podía comprobar.
 - **Migración de teléfonos, ensayada en la copia:** 585 cambios, 3 sin normalizar, y las tablas quedan idénticas tras la reversa. Sigue sin aplicarse en producción hasta el despliegue.
 - **Usuarios de prueba** (solo en la copia, dominio `prueba.local`): uno por rol. El API local corre contra la copia como `sgr_usuario_backend` y los cinco roles inician sesión.
@@ -199,6 +200,7 @@ Un solo commit para los cuatro subpasos: dependen entre sí (la navegación nuev
 **D-29 · Navegación sin plegables y usable en móvil** (`NavegacionPanel`):
 - Las entradas con hijos son un rótulo y sus hijos se ven siempre; ningún `aria-expanded`.
 - Por debajo de 1024 px desaparece el cajón: la navegación completa queda a la vista bajo la barra superior, en una rejilla de enlaces de 44 px (2, 3 o 4 columnas según el ancho). Los hijos llevan el nombre del grupo («Inventario: proveedores»). `BarraSuperiorPanel` ya no tiene botón de menú.
+- **Revisado (2026-12-05):** por debajo de 1024 px la navegación vuelve a abrirse desde un botón al inicio de la barra superior, pero ahora en un `PanelLateral` por la izquierda (`MenuNavegacionPanel`, el mismo componente del panel de «Reservar mesa»), con la misma lista de la barra lateral. Se cierra al elegir una entrada, con Esc o al pasar a 1024 px. Se retira la rejilla compacta bajo la barra superior (`variante="compacta"`). La barra lateral (desde 1024 px) se puede contraer a solo iconos con un botón que siempre queda en ella, sin animaciones.
 - NP-37: se retiran `cajero.nav.ts` y `cocina.nav.ts`, que apuntaban a rutas inexistentes; caja, cocina y sala son una pantalla cada una.
 
 **D-28 · Plantilla única de panel** (`components/paneles/PlantillaPanel.tsx`): migas (si la pantalla cuelga de otra), encabezado con `h1`, frase y acciones, indicadores, avisos y contenido, con el mismo contenedor. La usan el Inicio, Carta, Promociones, Reservas, Existencias, Proveedores, Personal, Facturas, Caja, Cocina y Sala. Fuera los antetítulos sobre el `h1` («Inventario», «Servicio», «Equipo»…): repetían la navegación (la guía de impeccable los prohíbe).
