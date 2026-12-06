@@ -1,7 +1,7 @@
 "use client";
 
 import * as Popover from "@radix-ui/react-popover";
-import { Accessibility } from "lucide-react";
+import { Settings } from "lucide-react";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 import { usePreferencias } from "@/components/providers/PreferenciasProvider";
@@ -68,7 +68,7 @@ export function PanelAccesibilidad({ className, conTexto = false }: { className?
           className,
         )}
       >
-        <Accessibility aria-hidden="true" className="size-5" strokeWidth={1.5} />
+        <Settings aria-hidden="true" className="size-5" strokeWidth={1.5} />
         {conTexto && <span>Opciones de accesibilidad</span>}
       </Popover.Trigger>
       <Popover.Portal>
