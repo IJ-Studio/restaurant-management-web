@@ -18,6 +18,8 @@ export { CerrarDialogo, Dialogo, PanelLateral } from "./Dialogo";
 export { DialogoConfirmacion, useConfirmacion } from "./DialogoConfirmacion";
 export { Esqueleto, EsqueletoLineas, ZonaCargando } from "./Esqueleto";
 export { EstadoError } from "./EstadoError";
+export { EstadoInsignia, EstadoSelector } from "./EstadoSelector";
+export { ESTADOS, type ClaveEstado } from "./estados";
 export { EstadoVacio } from "./EstadoVacio";
 export { GraficaBarras, GraficaDonut, GraficaLinea } from "./graficas";
 export { Indicador } from "./Indicador";

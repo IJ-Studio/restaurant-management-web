@@ -8,7 +8,7 @@ import { Campo } from "@/components/ui/Campo";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
-import { Insignia } from "@/components/ui/Insignia";
+import { EstadoInsignia } from "@/components/ui/EstadoSelector";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { api } from "@/lib/api";
@@ -175,12 +175,7 @@ export function SolicitudesFactura({ alEmitir, version = 0 }: { alEmitir: () => 
 		{
 			clave: "pago",
 			titulo: "Pago",
-			celda: (s) =>
-				s.estatusOrden === "pagada" ? (
-					<Insignia tono="exito" className="whitespace-nowrap">Pagado</Insignia>
-				) : (
-					<Insignia tono="aviso" className="whitespace-nowrap">Sin confirmar</Insignia>
-				),
+			celda: (s) => <EstadoInsignia estado={s.estatusOrden === "pagada" ? "pagado" : "sin_confirmar"} />,
 		},
 		{
 			clave: "acciones",

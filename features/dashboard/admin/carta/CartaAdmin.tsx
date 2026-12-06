@@ -19,7 +19,7 @@ import type { MenuItem } from "./tipos";
 import { contar } from "@/lib/formato/plural";
 import { cn } from "@/lib/utils";
 import { CategoriasCarta } from "./CategoriasCarta";
-import { COLUMNAS_CARTA } from "./columnas";
+import { columnasCarta } from "./columnas";
 import { DialogoFotosCategorias } from "./DialogoFotosCategorias";
 import { DialogoImportacion } from "./DialogoImportacion";
 import { DialogoPlatillo } from "./DialogoPlatillo";
@@ -176,16 +176,12 @@ export function CartaAdmin() {
 										<Tabla
 											leyenda={`Platillos de ${c.name}`}
 											tablaDesde="contenedor"
-											columnas={COLUMNAS_CARTA}
+											columnas={columnasCarta((p) => alternar(c.id, p))}
 											filas={filas}
 											claveFila={(p) => p.id}
 											tituloAcciones="Acciones"
 											acciones={(p) => (
 												<>
-													{/* Con texto y borde; el nombre accesible empieza por el texto visible (WCAG 2.5.3). */}
-													<Boton variante="secundario" tamano="compacto" aria-label={p.available ? `Agotar ${p.name}` : `Ofrecer ${p.name}`} onClick={() => void alternar(c.id, p)}>
-														{p.available ? "Agotar" : "Ofrecer"}
-													</Boton>
 													<DialogoPlatillo
 														platillo={p}
 														categoria={c.name}

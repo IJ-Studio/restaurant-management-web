@@ -16,12 +16,12 @@ import { Esqueleto } from "@/components/ui/Esqueleto";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
-import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
+import { EstadoInsignia, EstadoSelector } from "@/components/ui/EstadoSelector";
 import { useNotificaciones } from "@/components/ui/Notificacion";
 import { Pestanas } from "@/components/ui/Pestanas";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
-import { useInventory, type OrderStatus, type PurchaseOrder, type Supplier } from "@/hooks/useInventory";
+import { useInventory, type PurchaseOrder, type Supplier } from "@/hooks/useInventory";
 import { formatearDia } from "@/lib/formato/fecha";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
@@ -37,14 +37,6 @@ import { conteo, suma } from "@/lib/paneles/calculo";
 
 const importe = (n: number) => formatearImporte(n) ?? "—";
 const entero = new Intl.NumberFormat("es-MX");
-const TONO_ORDEN: Record<OrderStatus, TonoInsignia> = {
-	borrador: "neutro",
-	enviada: "info",
-	confirmada: "info",
-	en_camino: "aviso",
-	recibida: "exito",
-	cancelada: "error",
-};
 const enCurso = (o: PurchaseOrder) => o.status !== "recibida" && o.status !== "cancelada";
 
 /** «Jitomate, cebolla y 3 más»: la lista completa va en la edición. */
@@ -113,9 +105,7 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 		{ clave: "total", titulo: "Total", numerica: true, celda: (o) => importe(o.total) },
 		{ clave: "estado", titulo: "Estado", celda: (o) => (
 				// Estados cortos: en una línea, también en la tarjeta de móvil.
-				<Insignia tono={TONO_ORDEN[o.status]} className="whitespace-nowrap">
-					{ESTADOS_ORDEN[o.status]}
-				</Insignia>
+				<EstadoInsignia estado={o.status} />
 			),
 		},
 	];
@@ -159,7 +149,15 @@ export function Proveedores({ vistaInicial }: { vistaInicial?: string }) {
 								titulo={s.name}
 								nivelTitulo={3}
 								descripcion={s.category || undefined}
-								insignia={s.active ? <Insignia tono="exito">Activo</Insignia> : <Insignia tono="neutro">Inactivo</Insignia>}
+								insignia={
+									<EstadoSelector
+										valor={s.active ? "activo" : "inactivo"}
+										opciones={["activo", "inactivo"]}
+										objeto={`a ${s.name}`}
+										aviso={(sig) => (sig === "inactivo" ? "Ya no se le podrán hacer pedidos." : "Se le podrán hacer pedidos otra vez.")}
+										alCambiar={() => operar(() => saveSupplier({ ...s, active: !s.active }), s.active ? "Proveedor desactivado" : "Proveedor activado", "No se pudo cambiar el estado", "estado del proveedor")}
+									/>
+								}
 								pie={
 									<div className="flex flex-wrap gap-2">
 										{s.active && nuevaOrden(s.id, true)}

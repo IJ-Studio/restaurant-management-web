@@ -7,7 +7,7 @@ import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/panele
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
 import { Indicador } from "@/components/ui/Indicador";
-import { Insignia } from "@/components/ui/Insignia";
+import { EstadoInsignia } from "@/components/ui/EstadoSelector";
 import { Interruptor } from "@/components/ui/Interruptor";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { useCarga } from "@/hooks/useCarga";
@@ -66,7 +66,7 @@ const columnasCorte: ColumnaTabla<Corte>[] = [
 	{
 		clave: "estado",
 		titulo: "Estado",
-		celda: (c) => (c.estatus === "abierto" ? <Insignia tono="exito">Abierta</Insignia> : <Insignia tono="neutro">Cerrada</Insignia>),
+		celda: (c) => <EstadoInsignia estado={c.estatus === "abierto" ? "abierta" : "cerrada"} />,
 	},
 ];
 
