@@ -35,7 +35,7 @@ export const ADMIN_NAV_SECTIONS: SidebarSection[] = [
 				children: [
 					{ key: "existencias", label: "Existencias", icon: icono(Boxes), href: "/dashboard/admin/inventory" },
 					{ key: "proveedores", label: "Proveedores", icon: icono(Truck), href: "/dashboard/admin/inventory/suppliers" },
-					{ key: "mermas", label: "Mermas", icon: icono(PackageMinus), href: "/dashboard/admin/inventory?vista=mermas" },
+					{ key: "mermas", label: "Mermas", icon: icono(PackageMinus), href: "/dashboard/admin/inventory/mermas" },
 				],
 			},
 			{ key: "personal", label: "Personal", icon: icono(Users), href: "/dashboard/admin/users" },
