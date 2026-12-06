@@ -10,6 +10,7 @@ import { Logo } from "@/components/marca/Logo";
 import { Boton } from "@/components/ui/Boton";
 import { cn } from "@/lib/utils";
 import { BarraSuperiorPanel } from "./BarraSuperiorPanel";
+import { BuscarPantalla } from "./BuscarPantalla";
 import { NavegacionPanel } from "./NavegacionPanel";
 
 /**
@@ -82,6 +83,9 @@ export function MarcoPanel({ rol, nombre, apellidos, children }: MarcoPanelProps
 						>
 							{contraida ? "Expandir barra lateral" : "Contraer barra lateral"}
 						</Boton>
+					</div>
+					<div className={cn("shrink-0", contraida ? "flex justify-center px-3 pt-3" : "px-4 pt-4")}>
+						<BuscarPantalla secciones={secciones} soloIcono={contraida} />
 					</div>
 					<NavegacionPanel secciones={secciones} etiqueta={etiqueta} soloIconos={contraida} className={cn("min-h-0 flex-1 overflow-y-auto", contraida ? "p-3" : "p-4")} />
 				</aside>
