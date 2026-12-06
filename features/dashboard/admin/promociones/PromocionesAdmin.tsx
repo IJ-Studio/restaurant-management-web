@@ -146,7 +146,6 @@ function DialogoPromocion({ promo, disparador, alGuardar }: { promo?: Promotion;
 					<Campo etiqueta="Desde" opcional type="date" value={f.startDate} max={f.endDate || undefined} onChange={(e) => setF({ ...f, startDate: e.target.value })} error={errores.startDate} />
 					<Campo etiqueta="Hasta" opcional type="date" value={f.endDate} min={f.startDate || undefined} onChange={(e) => setF({ ...f, endDate: e.target.value })} error={errores.endDate} />
 				</div>
-				<Selector etiqueta="Color de la tarjeta" opciones={GRADIENT_PRESETS.map((g) => ({ valor: g.value, texto: g.label }))} value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} ayuda="Dato del sistema; la web usa los colores de la casa." />
 				<SubidaImagen
 					destino="promociones"
 					valor={{ url: f.imageUrl, publicId: f.imagePublicId }}
