@@ -19,6 +19,8 @@ export interface Promotion {
   discountedPrice?: number;
   imageUrl?: string;
   imagePublicId?: string;
+  /** Categoría de la carta en la que se agrupa; sin ella, «Sin categoría». */
+  categoryId?: number;
   active: boolean;
   order: number;
   startDate?: string;
@@ -46,6 +48,8 @@ export interface PromotionRow {
   precio_descuento: string | number | null;
   imagen_url: string | null;
   imagen_public_id: string | null;
+  /** Ausente si el API aún no tiene la columna. */
+  categoria_id?: number | null;
   activa: boolean | null;
   orden: number | null;
   fecha_inicio: string | null;
@@ -66,6 +70,7 @@ export function mapPromotionRow(r: PromotionRow): Promotion {
       r.precio_descuento != null ? Number(r.precio_descuento) : undefined,
     imageUrl: r.imagen_url ?? undefined,
     imagePublicId: r.imagen_public_id ?? undefined,
+    categoryId: r.categoria_id != null ? Number(r.categoria_id) : undefined,
     active: r.activa ?? true,
     order: r.orden ?? 0,
     startDate: r.fecha_inicio ?? undefined,
