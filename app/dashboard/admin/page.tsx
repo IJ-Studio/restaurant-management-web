@@ -9,5 +9,6 @@ export default async function PaginaInicioAdmin({ searchParams }: { searchParams
 	const { panel } = await searchParams;
 	// La nómina tiene pantalla propia: los enlaces guardados a la pestaña antigua siguen funcionando.
 	if (panel === "nomina") redirect("/dashboard/admin/payroll");
-	return <InicioAdmin panelInicial={panel} />;
+	if (panel === "caja") redirect("/dashboard/admin/caja");
+	return <InicioAdmin />;
 }

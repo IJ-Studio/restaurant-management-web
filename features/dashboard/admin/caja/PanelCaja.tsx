@@ -16,10 +16,11 @@ import { pedirPanel } from "@/lib/paneles/api-panel";
 import type { Calculo } from "@/components/ui/VerCalculo";
 
 /**
- * Caja y propinas, panel del Inicio (PLAN-AMPLIACION D-24 y D-27). Solo datos del API:
+ * Caja y propinas, pantalla propia. Solo datos del API:
  * - `GET /reportes/hoy`: lo cobrado hoy, las propinas, el ticket medio, los comensales y el reparto
  *   por método de pago y por cajero. El API ya hace las cuentas; aquí solo se pintan.
  * - `GET /caja/cortes`: los cortes de caja recientes de todo el personal.
+ * - `GET /payroll/propinas`: las propinas de hoy que retiene el restaurante (% global de la nómina).
  * Sustituye a la pantalla de «Finanzas», que trabajaba con datos de ejemplo en memoria.
  */
 
@@ -70,7 +71,18 @@ const columnasCorte: ColumnaTabla<Corte>[] = [
 	},
 ];
 
+interface PropinasRetenidas {
+	propinaRetenidaPct: number;
+	totales: { retenida: string };
+}
+const hoyISO = () => {
+	const d = new Date();
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 function Hoy() {
+	// Las propinas que se queda el restaurante hoy: el % global retenido sobre las propinas de cada orden cobrada.
+	const [retenidas, recargarRetenidas] = useCarga(() => pedirPanel<PropinasRetenidas>(`/payroll/propinas?desde=${hoyISO()}&hasta=${hoyISO()}`), "caja: propinas retenidas");
 	const [carga, recargar] = useCarga(() => pedirPanel<ResumenHoy>("/reportes/hoy"), "inicio admin: caja de hoy");
 	const v = carga.estado === "listo" ? carga.datos.ventas : null;
 	const c = carga.estado === "listo" ? carga.datos.calculos : undefined;
@@ -83,7 +95,7 @@ function Hoy() {
 		<>
 			<div className={REJILLA_INDICADORES}>
 				<Indicador {...comun} rotulo="Cobrado hoy" {...desglose("cobrado")} valor={v ? importe(v.cobrado) : undefined} detalle={v ? `${entero.format(v.pagos)} pagos` : undefined} className={INDICADOR_PROTAGONISTA} />
-				<Indicador {...comun} rotulo="Propinas" {...desglose("propinas")} valor={v ? importe(v.propinas) : undefined} />
+				<Indicador estado={retenidas.estado} alReintentar={recargarRetenidas} rotulo="Propinas retenidas" valor={retenidas.estado === "listo" ? importe(Number(retenidas.datos.totales.retenida)) : undefined} detalle={retenidas.estado === "listo" ? `${entero.format(retenidas.datos.propinaRetenidaPct)} % para el restaurante` : undefined} />
 				<Indicador {...comun} rotulo="Ticket medio" {...desglose("ticketPromedio")} valor={v ? importe(v.ticketPromedio) : undefined} detalle={v ? `${entero.format(v.ordenesPagadas)} cuentas pagadas` : undefined} />
 				<Indicador {...comun} rotulo="Comensales" {...desglose("comensales")} valor={v ? entero.format(v.comensales) : undefined} />
 			</div>
