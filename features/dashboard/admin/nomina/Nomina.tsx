@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Pencil, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
 import { Boton } from "@/components/ui/Boton";
 import { Buscador } from "@/components/ui/Buscador";
-import { Campo } from "@/components/ui/Campo";
+import { Campo, Selector } from "@/components/ui/Campo";
 import { Interruptor } from "@/components/ui/Casilla";
 import { Dialogo } from "@/components/ui/Dialogo";
 import { useConfirmacion } from "@/components/ui/DialogoConfirmacion";
@@ -20,7 +20,10 @@ import type { PayrollEntry } from "@/features/dashboard/admin/types/payroll";
 import { api } from "@/lib/api";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
-import { MovimientosNomina } from "./MovimientosNomina";
+import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
+import { DialogoUsuario, type Usuario } from "@/features/dashboard/admin/usuarios/UsuariosAdmin";
+import { QrApp } from "@/features/dashboard/admin/usuarios/QrApp";
+import { DialogoMovimiento, HistorialNomina, ResumenPeriodo, periodoDe } from "./MovimientosNomina";
 import { cociente, conteo, suma } from "@/lib/paneles/calculo";
 
 /**
@@ -35,18 +38,21 @@ const importe = (n: number) => formatearImporte(n) ?? "—";
 const entero = new Intl.NumberFormat("es-MX");
 /** «Chef 1», «Mesero 3» → «Chef», «Mesero»; deja igual los puestos sin número (Gerente…). */
 
-type Datos = { role: string; name: string; weeklyPay: number; active: boolean };
+type Datos = { role: string; name: string; weeklyPay: number; active: boolean; userId: number | null };
+type Cuenta = { valor: string; texto: string };
 
 function DialogoEmpleado({
 	empleado,
 	disparador,
 	alGuardar,
+	cuentas,
 }: {
 	empleado?: PayrollEntry;
 	disparador: ReactNode;
 	alGuardar: (datos: Datos, id?: string) => Promise<boolean>;
+	cuentas: Cuenta[];
 }) {
-	const inicial = () => ({ role: empleado?.role ?? "", name: empleado?.name ?? "", pago: empleado ? String(empleado.weeklyPay) : "", active: empleado?.active ?? true });
+	const inicial = () => ({ role: empleado?.role ?? "", name: empleado?.name ?? "", pago: empleado ? String(empleado.weeklyPay) : "", active: empleado?.active ?? true, cuenta: empleado?.userId ? String(empleado.userId) : "" });
 	const [abierto, setAbierto] = useState(false);
 	const [f, setF] = useState(inicial);
 	const [errores, setErrores] = useState<Record<string, string>>({});
@@ -62,7 +68,7 @@ function DialogoEmpleado({
 		setErrores(e);
 		if (Object.keys(e).length) return;
 		setGuardando(true);
-		const ok = await alGuardar({ role: f.role.trim(), name: f.name.trim(), weeklyPay: pago, active: f.active }, empleado?.id);
+		const ok = await alGuardar({ role: f.role.trim(), name: f.name.trim(), weeklyPay: pago, active: f.active, userId: f.cuenta ? Number(f.cuenta) : null }, empleado?.id);
 		setGuardando(false);
 		if (ok) setAbierto(false);
 	}
@@ -109,6 +115,7 @@ function DialogoEmpleado({
 					autoComplete="off"
 				/>
 				<Campo etiqueta="Pago semanal" type="number" inputMode="decimal" min={0} step="0.01" value={f.pago} onChange={(ev) => setF({ ...f, pago: ev.target.value })} error={errores.pago} ayuda="En pesos." />
+				<Selector etiqueta="Cuenta de acceso (correo)" opciones={[{ valor: "", texto: "Sin cuenta" }, ...cuentas]} value={f.cuenta} onChange={(ev) => setF({ ...f, cuenta: ev.target.value })} ayuda="Enlaza a la persona con su cuenta para mostrar su correo." />
 				<Interruptor etiqueta="Activo en la nómina" checked={f.active} onChange={(ev) => setF({ ...f, active: ev.target.checked })} ayuda="Los inactivos no cuentan en los totales." />
 			</form>
 		</Dialogo>
@@ -121,6 +128,9 @@ export function Nomina() {
 	const [busqueda, setBusqueda] = useState("");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
+	const [cuentas, setCuentas] = useState<Cuenta[]>([]);
+	const [periodo, setPeriodo] = useState(() => periodoDe("quincenal"));
+	const [version, setVersion] = useState(0);
 
 	const cargar = useCallback(async () => {
 		setEstado("cargando");
@@ -138,6 +148,33 @@ export function Nomina() {
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial
 		void cargar();
 	}, [cargar]);
+
+	const cargarCuentas = useCallback(async () => {
+		try {
+			const datos = await api.get<Usuario[]>("/users", { params: { incluirInactivos: "true", soloPersonal: "true", limit: 100 } });
+			setCuentas((Array.isArray(datos) ? datos : []).map((u) => ({ valor: String(u.id), texto: `${`${u.name} ${u.lastname}`.trim()} · ${u.email}` })));
+		} catch (e) {
+			registrarError(e, "nómina: cuentas");
+		}
+	}, []);
+
+	useEffect(() => {
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial
+		void cargarCuentas();
+	}, [cargarCuentas]);
+
+	async function crearUsuario(datos: Record<string, unknown>) {
+		try {
+			await api.post("/users", datos);
+			notificar({ tono: "exito", titulo: "Usuario creado", descripcion: `${datos.name} ${datos.lastname}` });
+			void cargarCuentas();
+			return true;
+		} catch (e) {
+			registrarError(e, "nómina: usuario nuevo");
+			notificar({ tono: "error", titulo: "No se pudo guardar", descripcion: "Revisa que el correo no esté ya en uso y vuelve a intentarlo." });
+			return false;
+		}
+	}
 
 	async function guardar(datos: Datos, id?: string) {
 		try {
@@ -199,6 +236,7 @@ export function Nomina() {
 
 	const columnas: ColumnaTabla<PayrollEntry>[] = [
 		{ clave: "nombre", titulo: "Nombre", principal: true, celda: (e) => e.name },
+		{ clave: "correo", titulo: "Correo", celda: (e) => (e.email ? <span className="[overflow-wrap:anywhere]">{e.email}</span> : "—") },
 		{ clave: "puesto", titulo: "Puesto", celda: (e) => e.role },
 		{ clave: "pago", titulo: "Pago semanal", numerica: true, celda: (e) => importe(e.weeklyPay) },
 		{ clave: "estado", titulo: "Estado", celda: (e) => <EstadoSelector valor={e.active ? "activo" : "inactivo"} opciones={["activo", "inactivo"]} objeto={`a ${e.name}`} alCambiar={() => alternar(e)} /> },
@@ -208,10 +246,19 @@ export function Nomina() {
 	const indicador = { estado, alReintentar: cargar } as const;
 
 	return (
-		<div className="flex flex-col gap-(--espacio-xl)">
-			<div className="flex justify-end max-sm:[&>*]:w-full">
-				<DialogoEmpleado alGuardar={guardar} disparador={<Boton icono={<Plus />}>Añadir a la nómina</Boton>} />
-			</div>
+		<PlantillaPanel
+			titulo="Nómina"
+			descripcion="El personal, su pago, sus sumas y restas, y las propinas del periodo."
+			barra={<Buscador etiqueta="Buscar por nombre o puesto" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o puesto" />}
+			acciones={
+				<>
+					<QrApp />
+					<DialogoUsuario alGuardar={(datos) => crearUsuario(datos)} disparador={<Boton variante="secundario" icono={<UserPlus />}>Usuario nuevo</Boton>} />
+					<DialogoEmpleado alGuardar={guardar} cuentas={cuentas} disparador={<Boton icono={<Plus />}>Añadir a la nómina</Boton>} />
+				</>
+			}
+		>
+			<ResumenPeriodo periodo={periodo} alCambiarPeriodo={setPeriodo} version={version} />
 
 			<div className={REJILLA_INDICADORES}>
 				<Indicador {...indicador} rotulo="Nómina semanal" calculo={suma("nómina semanal = suma del pago semanal de cada persona activa", activos, (e) => e.name, (e) => e.weeklyPay, { filtros: { estado: "activo" } })} valorCalculo={semanal} valor={cargando ? undefined : importe(semanal)} detalle="Solo el personal activo" className={INDICADOR_PROTAGONISTA} />
@@ -222,7 +269,6 @@ export function Nomina() {
 
 			<BloquePanel
 					titulo="Personal"
-					acciones={<Buscador etiqueta="Buscar por nombre o puesto" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o puesto" />}
 				>
 					<Tabla tablaDesde="contenedor"
 						leyenda="Personal en la nómina"
@@ -234,9 +280,11 @@ export function Nomina() {
 						tituloAcciones="Acciones"
 						acciones={(e) => (
 							<>
+								<DialogoMovimiento persona={{ empleadoId: e.id, nombre: e.name }} periodo={periodo} alGuardar={() => setVersion((v) => v + 1)} />
 								<DialogoEmpleado
 									empleado={e}
 									alGuardar={guardar}
+									cuentas={cuentas}
 									disparador={
 										<Boton variante="secundario" tamano="compacto" soloIcono icono={<Pencil />}>
 											{`Editar a ${e.name}`}
@@ -257,8 +305,8 @@ export function Nomina() {
 						}
 					/>
 				</BloquePanel>
-			<MovimientosNomina />
+			<HistorialNomina periodo={periodo} version={version} alCambiar={() => setVersion((v) => v + 1)} />
 			{dialogo}
-		</div>
+		</PlantillaPanel>
 	);
 }
