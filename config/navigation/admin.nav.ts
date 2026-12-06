@@ -8,7 +8,7 @@
  * Solo datos: la barra lateral y la navegación móvil los pintan con `NavegacionPanel`.
  */
 import { createElement, type FC } from "react";
-import { Armchair, Banknote, CalendarDays, FileText, Globe, HandCoins, LayoutDashboard, Package, PackageMinus, Tag, Truck, Users, UtensilsCrossed, Boxes } from "lucide-react";
+import { Armchair, Banknote, CalendarDays, FileText, Globe, HandCoins, LayoutDashboard, Package, PackageMinus, Tag, Truck, UtensilsCrossed, Boxes } from "lucide-react";
 import type { SidebarSection } from "./tipos";
 
 const icono = (Icono: FC<{ "aria-hidden"?: boolean }>) => createElement(Icono, { "aria-hidden": true });
@@ -37,7 +37,6 @@ export const ADMIN_NAV_SECTIONS: SidebarSection[] = [
 					{ key: "mermas", label: "Mermas", icon: icono(PackageMinus), href: "/dashboard/admin/inventory/mermas" },
 				],
 			},
-			{ key: "personal", label: "Personal", icon: icono(Users), href: "/dashboard/admin/users" },
 			{ key: "sitio", label: "Sitio web", icon: icono(Globe), href: "/dashboard/admin/sitio" },
 		],
 	},
