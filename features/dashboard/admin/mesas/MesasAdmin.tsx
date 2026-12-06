@@ -231,6 +231,7 @@ export function MesasAdmin() {
 	return (
 		<PlantillaPanel
 			titulo="Mesas"
+			barra={<Interruptor etiqueta="Solo activos" activo={soloActivas} alCambiar={setSoloActivas} />}
 			descripcion="Las mesas del salón, su área y su capacidad. Las que tienen historial se desactivan en lugar de borrarse."
 			acciones={<DialogoMesa areas={areas} alGuardar={(d) => guardar(d)} disparador={<Boton icono={<Plus />}>Mesa nueva</Boton>} />}
 		>
@@ -240,7 +241,7 @@ export function MesasAdmin() {
 				<Indicador estado={estado} alReintentar={cargar} rotulo="Inactivas" calculo={conteo("inactivas = mesas desactivadas", mesas.filter((m) => !m.activa), (m) => m.numero, () => "inactiva")} valorCalculo={mesas.length - activas.length} valor={entero.format(mesas.length - activas.length)} />
 			</div>
 
-			<BloquePanel titulo="Mesas" acciones={<Interruptor etiqueta="Solo activos" activo={soloActivas} alCambiar={setSoloActivas} />}>
+			<BloquePanel titulo="Mesas">
 				<Tabla
 					leyenda="Mesas"
 					tablaDesde="lg"

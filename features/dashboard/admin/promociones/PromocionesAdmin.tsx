@@ -319,6 +319,7 @@ export function PromocionesAdmin() {
 				titulo="Promociones"
 				descripcion="Las promociones y los paquetes que se ven en la web, con su precio y sus fechas."
 				acciones={<DialogoPromocion alGuardar={guardar} disparador={<Boton icono={<Plus />}>Promoción nueva</Boton>} />}
+				barra={<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto"> <Buscador etiqueta="Buscar promoción" valor={busqueda} alCambiar={setBusqueda} marcador="Título o descripción" /> <Selector etiqueta="Mostrar" opciones={[ { valor: "todas", texto: "Todas" }, { valor: "web", texto: "En la web" }, { valor: "activas", texto: "Activas" }, { valor: "inactivas", texto: "Inactivas" }, ]} value={filtro} onChange={(e) => setFiltro(e.target.value)} /> </div>}
 		>
 
 			<div className={REJILLA_TRES_INDICADORES}>
@@ -329,22 +330,6 @@ export function PromocionesAdmin() {
 
 			<BloquePanel
 				titulo="Todas las promociones"
-				acciones={
-					<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
-						<Buscador etiqueta="Buscar promoción" valor={busqueda} alCambiar={setBusqueda} marcador="Título o descripción" />
-						<Selector
-							etiqueta="Mostrar"
-							opciones={[
-								{ valor: "todas", texto: "Todas" },
-								{ valor: "web", texto: "En la web" },
-								{ valor: "activas", texto: "Activas" },
-								{ valor: "inactivas", texto: "Inactivas" },
-							]}
-							value={filtro}
-							onChange={(e) => setFiltro(e.target.value)}
-						/>
-					</div>
-				}
 			>
 				<Tabla
 					leyenda="Promociones"

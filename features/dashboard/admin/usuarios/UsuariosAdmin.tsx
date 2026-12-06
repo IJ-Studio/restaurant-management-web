@@ -242,6 +242,7 @@ export function UsuariosAdmin() {
 						<DialogoUsuario alGuardar={guardar} disparador={<Boton icono={<UserPlus />}>Usuario nuevo</Boton>} />
 					</>
 				}
+				barra={<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto"> <Buscador etiqueta="Buscar por nombre o correo" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o correo" /> <Selector etiqueta="Rol" opciones={[{ valor: "todos", texto: "Todos" }, ...Object.entries(ROLE_LABELS).filter(([valor]) => Number(valor) !== ROLES.CLIENTE).map(([valor, texto]) => ({ valor, texto }))]} value={rol} onChange={(e) => setRol(e.target.value)} /> <Selector etiqueta="Estado" opciones={[ { valor: "todos", texto: "Todos" }, { valor: "activos", texto: "Activos" }, { valor: "inactivos", texto: "Inactivos" }, ]} value={activo} onChange={(e) => setActivo(e.target.value)} /> </div>}
 		>
 
 								<>
@@ -253,22 +254,6 @@ export function UsuariosAdmin() {
 
 								<BloquePanel
 									titulo="Todos los usuarios"
-									acciones={
-										<div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
-											<Buscador etiqueta="Buscar por nombre o correo" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o correo" />
-											<Selector etiqueta="Rol" opciones={[{ valor: "todos", texto: "Todos" }, ...Object.entries(ROLE_LABELS).filter(([valor]) => Number(valor) !== ROLES.CLIENTE).map(([valor, texto]) => ({ valor, texto }))]} value={rol} onChange={(e) => setRol(e.target.value)} />
-											<Selector
-												etiqueta="Estado"
-												opciones={[
-													{ valor: "todos", texto: "Todos" },
-													{ valor: "activos", texto: "Activos" },
-													{ valor: "inactivos", texto: "Inactivos" },
-												]}
-												value={activo}
-												onChange={(e) => setActivo(e.target.value)}
-											/>
-										</div>
-									}
 								>
 									<Tabla
 										leyenda="Usuarios"
