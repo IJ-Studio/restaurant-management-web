@@ -20,10 +20,14 @@ import { api, APIError } from "@/lib/api";
 import { primeraMayuscula } from "@/lib/formato/caja";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { conteo, suma } from "@/lib/paneles/calculo";
+import { BloqueZonas, zonasLegibles, type Zona } from "../zonas/ZonasAdmin";
 import { QrMesa } from "./QrMesa";
 
 /**
- * Mesas del salón en administración (Prioridad 1.3): `GET /mesas/admin`, `GET /mesas/admin/areas`,
+ * Mesas y zonas del salón en administración (Prioridad 1.3; G: una sola pantalla, las zonas van en su bloque).
+ * Las mesas sin zona se ven como «Por asignar».
+ *
+ * Antes: Mesas del salón en administración (Prioridad 1.3): `GET /mesas/admin`, `GET /mesas/admin/areas`,
  * `POST /mesas/admin`, `PATCH /mesas/admin/:id` y `DELETE /mesas/admin/:id`. La baja la decide el
  * API: si la mesa tiene historial o reservas activas, la desactiva y lo dice; si no, la borra
  * (queda archivada).
@@ -41,11 +45,9 @@ export interface Mesa {
 	conHistorial: boolean;
 	reservasActivas: number;
 }
-interface Area {
-	id: number;
-	nombre: string;
-	activa: boolean | null;
-}
+type Area = Zona;
+/** Mesa sin zona (zona desactivada o sin elegir). */
+const POR_ASIGNAR = "Por asignar";
 type DatosMesa = Pick<Mesa, "numero" | "nombre" | "capacidad" | "forma" | "areaId">;
 
 const FORMAS: Record<string, string> = { cuadrada: "Cuadrada", redonda: "Redonda", rectangular: "Rectangular", barra: "Barra" };
@@ -116,7 +118,7 @@ function DialogoMesa({ mesa, areas, disparador, alGuardar }: { mesa?: Mesa; area
 				</div>
 				<Campo etiqueta="Nombre" opcional value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} maxLength={50} autoComplete="off" />
 				<div className="grid grid-cols-1 gap-(--espacio-md) sm:grid-cols-2">
-					<Selector etiqueta="Área" opciones={[{ valor: "", texto: "Sin área" }, ...areas.filter((a) => a.activa !== false || a.id === mesa?.areaId).map((a) => ({ valor: String(a.id), texto: a.nombre }))]} value={f.areaId} onChange={(e) => setF({ ...f, areaId: e.target.value })} />
+					<Selector etiqueta="Zona" opciones={[{ valor: "", texto: POR_ASIGNAR }, ...areas.filter((a) => a.activa !== false || a.id === mesa?.areaId).map((a) => ({ valor: String(a.id), texto: a.nombre }))]} value={f.areaId} onChange={(e) => setF({ ...f, areaId: e.target.value })} />
 					<Selector etiqueta="Forma" opciones={Object.entries(FORMAS).map(([valor, texto]) => ({ valor, texto }))} value={f.forma} onChange={(e) => setF({ ...f, forma: e.target.value })} />
 				</div>
 			</form>
@@ -137,7 +139,7 @@ export function MesasAdmin() {
 		try {
 			const [m, a] = await Promise.all([api.get<Mesa[]>("/mesas/admin"), api.get<Area[]>("/mesas/admin/areas")]);
 			setMesas(m.map((x) => ({ ...x, nombre: x.nombre ? primeraMayuscula(x.nombre) : null })));
-			setAreas(a);
+			setAreas(zonasLegibles(a));
 			setEstado("listo");
 		} catch (e) {
 			registrarError(e, "mesas admin: cargar");
@@ -209,7 +211,7 @@ export function MesasAdmin() {
 				</span>
 			),
 		},
-		{ clave: "area", titulo: "Área", celda: (m) => m.areaNombre ?? "Sin área" },
+		{ clave: "area", titulo: "Zona", celda: (m) => m.areaNombre ?? POR_ASIGNAR },
 		{ clave: "capacidad", titulo: "Capacidad", numerica: true, celda: (m) => `${entero.format(m.capacidad)} pers.` },
 		{ clave: "forma", titulo: "Forma", celda: (m) => (m.forma ? (FORMAS[m.forma] ?? m.forma) : "—") },
 		{ clave: "reservas", titulo: "Reservas por venir", numerica: true, celda: (m) => entero.format(m.reservasActivas) },
@@ -224,9 +226,9 @@ export function MesasAdmin() {
 
 	return (
 		<PlantillaPanel
-			titulo="Mesas"
+			titulo="Mesas y zonas"
 			barra={<Interruptor etiqueta="Solo activos" activo={soloActivas} alCambiar={setSoloActivas} />}
-			descripcion="Las mesas del salón, su área y su capacidad. Las que tienen historial se desactivan en lugar de borrarse."
+			descripcion="Las mesas del salón, su zona y su capacidad. Las que tienen historial se desactivan en lugar de borrarse. Las mesas sin zona aparecen como Por asignar."
 			acciones={<DialogoMesa areas={areas} alGuardar={(d) => guardar(d)} disparador={<Boton icono={<Plus />}>Mesa nueva</Boton>} />}
 		>
 			<div className={REJILLA_TRES_INDICADORES}>
@@ -266,6 +268,7 @@ export function MesasAdmin() {
 					vacio={<EstadoVacio icono={<Armchair />} titulo="Todavía no hay mesas" descripcion="Añade la primera para poder asignarla a reservas y pedidos." />}
 				/>
 			</BloquePanel>
+			<BloqueZonas zonas={areas} estado={estado} alRecargar={cargar} />
 			{dialogo}
 		</PlantillaPanel>
 	);
