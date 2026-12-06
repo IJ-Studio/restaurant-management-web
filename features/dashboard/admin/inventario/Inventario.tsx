@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, History, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
+import { History, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
 import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
@@ -18,14 +18,12 @@ import { Indicador } from "@/components/ui/Indicador";
 import { EstadoSelector } from "@/components/ui/EstadoSelector";
 import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
-import { Pestanas } from "@/components/ui/Pestanas";
 import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
-import { useInventory, type Merma, type Product } from "@/hooks/useInventory";
-import { formatearDia } from "@/lib/formato/fecha";
+import { useInventory, type Product } from "@/hooks/useInventory";
 import { contar } from "@/lib/formato/plural";
 import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
-import { categoriasConocidas, textoCategoria, DialogoAjuste, DialogoMovimientos, DialogoProducto, ETIQUETAS_MERMA } from "./DialogosInventario";
+import { categoriasConocidas, textoCategoria, DialogoAjuste, DialogoMovimientos, DialogoProducto } from "./DialogosInventario";
 import { conteo, suma } from "@/lib/paneles/calculo";
 
 /**
@@ -61,13 +59,11 @@ const ESTADOS_FILTRO = [
 	{ valor: "bajos", texto: "Bajos o críticos" },
 ];
 
-export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
+export function Inventario() {
 	const { products: productos, suppliers: proveedores, mermas, loading, error, saveProduct, deleteProduct, adjustStock, recargar } = useInventory();
 	const [busqueda, setBusqueda] = useState("");
 	const [categoria, setCategoria] = useState("todas");
 	const [estado, setEstado] = useState("activos");
-	const [pestana, setPestana] = useState<string | null>(null);
-	const vista = pestana ?? (vistaInicial === "mermas" ? "mermas" : "productos");
 	const { notificar } = useNotificaciones();
 	const { confirmar, dialogo } = useConfirmacion();
 
@@ -148,16 +144,6 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 		) },
 	];
 
-	const columnasMermas: ColumnaTabla<Merma>[] = [
-		{ clave: "producto", titulo: "Producto", principal: true, celda: (m) => m.productName },
-		{ clave: "cantidad", titulo: "Cantidad", numerica: true, celda: (m) => <span className="whitespace-nowrap">{`${cantidad.format(m.quantity)} ${m.unit}`}</span> },
-		{ clave: "motivo", titulo: "Motivo", celda: (m) => ETIQUETAS_MERMA[m.reason] ?? m.reason },
-		{ clave: "que", titulo: "Qué pasó", celda: (m) => m.justification },
-		{ clave: "reporta", titulo: "Reportado por", celda: (m) => m.reportedBy || "—" },
-		{ clave: "fecha", titulo: "Fecha", celda: (m) => <span className="whitespace-nowrap">{formatearDia(m.date)}</span> },
-		{ clave: "perdida", titulo: "Pérdida", numerica: true, celda: (m) => importe(Number(m.cost)) },
-	];
-
 	const errorCarga = error ? <EstadoError titulo="No pudimos traer el inventario" descripcion="Vuelve a intentarlo en un momento." alReintentar={recargar} /> : undefined;
 	const indicador = { estado: loading ? ("cargando" as const) : error ? ("error" as const) : ("listo" as const), alReintentar: recargar };
 
@@ -222,26 +208,11 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 		</BloquePanel>
 	);
 
-	const vistaMermas = (
-		<BloquePanel titulo="Mermas" descripcion={loading || error ? undefined : `Pérdida acumulada: ${importe(perdida)}.`}>
-			<Tabla
-				leyenda="Mermas registradas"
-				tablaDesde="contenedor-amplio"
-				columnas={columnasMermas}
-				filas={mermas}
-				claveFila={(m) => m.id}
-				estado={loading ? "cargando" : "listo"}
-				error={errorCarga}
-				vacio={<EstadoVacio icono={<Archive />} titulo="Sin mermas registradas" descripcion="Las registra el personal de cocina desde su panel; aquí se consultan." />}
-			/>
-		</BloquePanel>
-	);
-
 	return (
 		<PlantillaPanel
 				titulo="Productos y existencias"
-				descripcion="Lo que hay en almacén, su nivel y las mermas."
-				barra={vista === "productos" ? filtrosProductos : <span />}
+				descripcion="Lo que hay en almacén y su nivel. Las mermas tienen su propia pantalla."
+				barra={filtrosProductos}
 				acciones={
 					<>
 						<BotonEnlace href="/dashboard/admin/inventory/suppliers" variante="secundario" icono={<Truck />}>
@@ -284,16 +255,7 @@ export function Inventario({ vistaInicial }: { vistaInicial?: string }) {
 				</Aviso>
 			)}
 
-			<Pestanas
-				etiqueta="Secciones del inventario"
-				parametroUrl="vista"
-				alCambiar={setPestana}
-				valorInicial={vistaInicial === "mermas" ? "mermas" : "productos"}
-				pestanas={[
-					{ valor: "productos", titulo: "Productos", contador: { valor: productos.length, descripcion: "productos" }, contenido: vistaProductos },
-					{ valor: "mermas", titulo: "Mermas", contador: { valor: mermas.length, descripcion: "mermas" }, contenido: vistaMermas },
-				]}
-			/>
+			{vistaProductos}
 			{dialogo}
 		</PlantillaPanel>
 	);
