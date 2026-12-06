@@ -3,6 +3,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Pin, PinOff } from "lucide-react";
+import { conFijados } from "@/config/navigation/fijados";
 import type { NavItem, SidebarSection } from "@/config/navigation/tipos";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,9 @@ import { cn } from "@/lib/utils";
  *   animaciones: el cambio es inmediato.
  * - Por debajo de 1024 px no hay barra lateral: la misma lista `lateral` se abre en un panel lateral
  *   desde el botón de la barra superior (`MenuNavegacionPanel`) y `alNavegar` lo cierra al elegir una entrada.
+ * - Fijados: con `alAlternarFijado`, cada entrada lleva un botón para fijarla; las fijadas salen de su
+ *   grupo y se ven arriba en «Fijados» (`conFijados`); al desfijarlas vuelven a su grupo. La barra
+ *   contraída solo agrupa, no ofrece fijar.
  * - `<Link>` con `aria-current="page"` en la activa: la de ruta más concreta que coincide con la
  *   actual (y con su consulta, si la lleva).
  */
@@ -26,6 +31,10 @@ export interface NavegacionPanelProps {
 	etiqueta?: string;
 	/** Barra contraída, solo iconos (la barra lateral desde 1024 px). */
 	soloIconos?: boolean;
+	/** Claves de las entradas fijadas, en orden. */
+	fijados?: string[];
+	/** Fija o desfija una entrada; sin él no se ofrece fijar. */
+	alAlternarFijado?: (clave: string) => void;
 	/** Se llama al elegir una entrada (el panel del menú se cierra con él). */
 	alNavegar?: () => void;
 	/** Ruta con consulta que se toma como actual (catálogo y pruebas); por defecto, la del navegador. */
@@ -63,20 +72,47 @@ const ENLACE_ICONO =
 	`al-pasar:bg-superficie-cafe al-pasar:text-texto-principal ${FOCO} ${ICONO}`;
 const ACTIVA = "border-acento bg-superficie-cafe text-texto-principal";
 
-function Enlace({ item, activa, alNavegar }: { item: NavItem; activa: string | null; alNavegar?: () => void }) {
+interface FijarProps {
+	/** Claves fijadas (para elegir el icono y el nombre del botón). */
+	fijados?: Set<string>;
+	alAlternarFijado?: (clave: string) => void;
+}
+
+function Enlace({ item, activa, alNavegar, fijados, alAlternarFijado }: { item: NavItem; activa: string | null; alNavegar?: () => void } & FijarProps) {
 	const actual = item.key === activa;
+	const fijado = fijados?.has(item.key) ?? false;
+	const nombre = item.label || "apartado";
 	return (
-		<li className="min-w-0">
-			<Link href={item.href ?? "#"} aria-current={actual ? "page" : undefined} onClick={alNavegar} className={cn(ENLACE_LATERAL, actual && ACTIVA)}>
+		<li className="group relative min-w-0">
+			<Link href={item.href ?? "#"} aria-current={actual ? "page" : undefined} onClick={alNavegar} className={cn(ENLACE_LATERAL, alAlternarFijado && "pe-11", actual && ACTIVA)}>
 				{item.icon}
 				<span className="min-w-0 truncate">{item.label}</span>
 			</Link>
+			{alAlternarFijado && (
+				<button
+					type="button"
+					onClick={() => alAlternarFijado(item.key)}
+					aria-pressed={fijado}
+					aria-label={fijado ? `Desfijar ${nombre}` : `Fijar ${nombre}`}
+					title={fijado ? "Desfijar" : "Fijar"}
+					className={cn(
+						"absolute inset-e-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-control border-0 bg-transparent text-texto-tenue",
+						"opacity-0 hover:text-texto-principal focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100",
+						fijado && "opacity-100",
+						FOCO,
+						"[&_svg]:size-4 [&_svg]:stroke-[1.5]",
+					)}
+					data-prueba={`fijar-${item.key}`}
+				>
+					{fijado ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+				</button>
+			)}
 		</li>
 	);
 }
 
 /** Barra lateral: grupos con su rótulo; las entradas con hijos, rótulo con icono y los hijos debajo. */
-function Lateral({ secciones, activa, alNavegar }: { secciones: SidebarSection[]; activa: string | null; alNavegar?: () => void }) {
+function Lateral({ secciones, activa, alNavegar, fijados, alAlternarFijado }: { secciones: SidebarSection[]; activa: string | null; alNavegar?: () => void } & FijarProps) {
 	return (
 		<div className="flex flex-col gap-6">
 			{secciones.map((s) => (
@@ -93,12 +129,12 @@ function Lateral({ secciones, activa, alNavegar }: { secciones: SidebarSection[]
 									</p>
 									<ul aria-label={item.label} className="m-0 flex list-none flex-col gap-0.5 p-0 ps-8">
 										{item.children.map((h) => (
-											<Enlace key={h.key} item={{ ...h, icon: null }} activa={activa} alNavegar={alNavegar} />
+											<Enlace key={h.key} item={{ ...h, icon: null }} activa={activa} alNavegar={alNavegar} fijados={fijados} alAlternarFijado={alAlternarFijado} />
 										))}
 									</ul>
 								</li>
 							) : (
-								<Enlace key={item.key} item={item} activa={activa} alNavegar={alNavegar} />
+								<Enlace key={item.key} item={item} activa={activa} alNavegar={alNavegar} fijados={fijados} alAlternarFijado={alAlternarFijado} />
 							),
 						)}
 					</ul>
@@ -131,10 +167,10 @@ function LateralIconos({ secciones, activa }: { secciones: SidebarSection[]; act
 	);
 }
 
-type PropsLista = { secciones: SidebarSection[]; soloIconos?: boolean; alNavegar?: () => void };
+type PropsLista = { secciones: SidebarSection[]; soloIconos?: boolean; alNavegar?: () => void; fijados?: Set<string>; alAlternarFijado?: (clave: string) => void };
 
-function Lista({ secciones, activa, soloIconos, alNavegar }: PropsLista & { activa: string | null }) {
-	return soloIconos ? <LateralIconos secciones={secciones} activa={activa} /> : <Lateral secciones={secciones} activa={activa} alNavegar={alNavegar} />;
+function Lista({ secciones, activa, soloIconos, alNavegar, fijados, alAlternarFijado }: PropsLista & { activa: string | null }) {
+	return soloIconos ? <LateralIconos secciones={secciones} activa={activa} /> : <Lateral secciones={secciones} activa={activa} alNavegar={alNavegar} fijados={fijados} alAlternarFijado={alAlternarFijado} />;
 }
 
 /** Con la consulta del navegador: `useSearchParams` necesita un `Suspense` por encima. */
@@ -150,15 +186,17 @@ function SoloRuta(props: PropsLista) {
 	return <Lista {...props} activa={claveActiva(props.secciones, ruta, new URLSearchParams())} />;
 }
 
-export function NavegacionPanel({ secciones, etiqueta = "Navegación del panel", soloIconos, alNavegar, rutaActual, className }: NavegacionPanelProps) {
+export function NavegacionPanel({ secciones: seccionesBase, etiqueta = "Navegación del panel", soloIconos, alNavegar, rutaActual, fijados = [], alAlternarFijado, className }: NavegacionPanelProps) {
+	const secciones = conFijados(seccionesBase, fijados);
+	const extra = { fijados: new Set(fijados), alAlternarFijado };
 	let contenido;
 	if (rutaActual !== undefined) {
 		const [ruta, consulta = ""] = rutaActual.split("?");
-		contenido = <Lista secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} activa={claveActiva(secciones, ruta, new URLSearchParams(consulta))} />;
+		contenido = <Lista secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} {...extra} activa={claveActiva(secciones, ruta, new URLSearchParams(consulta))} />;
 	} else {
 		contenido = (
-			<Suspense fallback={<SoloRuta secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} />}>
-				<ConConsulta secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} />
+			<Suspense fallback={<SoloRuta secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} {...extra} />}>
+				<ConConsulta secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} {...extra} />
 			</Suspense>
 		);
 	}

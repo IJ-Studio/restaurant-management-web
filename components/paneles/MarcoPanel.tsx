@@ -11,6 +11,7 @@ import { Boton } from "@/components/ui/Boton";
 import { cn } from "@/lib/utils";
 import { BarraSuperiorPanel } from "./BarraSuperiorPanel";
 import { BuscarPantalla } from "./BuscarPantalla";
+import { useFijados } from "@/lib/navegacion/fijados";
 import { MenuNavegacionPanel } from "./MenuNavegacionPanel";
 import { NavegacionPanel } from "./NavegacionPanel";
 
@@ -52,6 +53,7 @@ export interface MarcoPanelProps {
 
 export function MarcoPanel({ rol, nombre, apellidos, children }: MarcoPanelProps) {
 	const cerrarSesion = useCerrarSesion();
+	const fijados = useFijados();
 	const [contraida, setContraida] = useState(false);
 	const panel = rol === "cliente" ? null : PANELES[rol];
 	const secciones = panel?.navegacion && rol !== "cliente" ? navegacionDeRol(ID_ROL[rol]) : [];
@@ -88,7 +90,7 @@ export function MarcoPanel({ rol, nombre, apellidos, children }: MarcoPanelProps
 					<div className={cn("shrink-0", contraida ? "flex justify-center px-3 pt-3" : "px-4 pt-4")}>
 						<BuscarPantalla secciones={secciones} soloIcono={contraida} />
 					</div>
-					<NavegacionPanel secciones={secciones} etiqueta={etiqueta} soloIconos={contraida} className={cn("min-h-0 flex-1 overflow-y-auto", contraida ? "p-3" : "p-4")} />
+					<NavegacionPanel secciones={secciones} etiqueta={etiqueta} soloIconos={contraida} fijados={fijados.claves} alAlternarFijado={fijados.alternar} className={cn("min-h-0 flex-1 overflow-y-auto", contraida ? "p-3" : "p-4")} />
 				</aside>
 			)}
 			<div className="flex min-w-0 flex-1 flex-col">
@@ -96,7 +98,7 @@ export function MarcoPanel({ rol, nombre, apellidos, children }: MarcoPanelProps
 					<BarraSuperiorPanel
 						nombrePanel={panel?.nombre ?? "Tu cuenta"}
 						usuario={{ nombre: nombreCompleto, rol: panel?.rol ?? "" }}
-						menu={secciones.length > 0 ? <MenuNavegacionPanel secciones={secciones} etiqueta={etiqueta} nombrePanel={panel?.nombre} /> : undefined}
+						menu={secciones.length > 0 ? <MenuNavegacionPanel secciones={secciones} etiqueta={etiqueta} nombrePanel={panel?.nombre} fijados={fijados.claves} alAlternarFijado={fijados.alternar} /> : undefined}
 						alCerrarSesion={cerrarSesion}
 					/>
 				</div>
