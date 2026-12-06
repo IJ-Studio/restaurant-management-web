@@ -342,7 +342,7 @@ export function ReservasAdmin() {
 
 	const indicador = { estado: carga, alReintentar: cargar } as const;
 	return (
-		<PlantillaPanel titulo="Reservas" descripcion="Quién viene, cuándo y con qué mesa.">
+		<PlantillaPanel titulo="Reservas" descripcion="Quién viene, cuándo y con qué mesa." barra={<div className="flex w-full flex-wrap items-end gap-3"> <Campo etiqueta="Desde" type="date" value={filtros.fechaDesde} max={filtros.fechaHasta || undefined} onChange={(e) => setFiltros({ ...filtros, fechaDesde: e.target.value })} className="w-44" /> <Campo etiqueta="Hasta" type="date" value={filtros.fechaHasta} min={filtros.fechaDesde || undefined} onChange={(e) => setFiltros({ ...filtros, fechaHasta: e.target.value })} className="w-44" /> <Selector etiqueta="Estado" opciones={[{ valor: "", texto: "Todos" }, ...ESTADOS.map(({ valor, texto }) => ({ valor, texto }))]} value={filtros.estatus} onChange={(e) => setFiltros({ ...filtros, estatus: e.target.value })} /> <Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} /> <Buscador etiqueta="Buscar por cliente" valor={filtros.clienteNombre} alCambiar={(v) => setFiltros({ ...filtros, clienteNombre: v })} marcador="Nombre del cliente" /> </div>}>
 
 			<div className={REJILLA_INDICADORES}>
 				<Indicador {...indicador} rotulo="Reservas" calculo={conteo("reservas = reservaciones con los filtros actuales", reservas, (r) => `${r.clienteNombre ?? "Sin nombre"} · ${r.fechaHora.slice(0, 16).replace("T", " ")}`, (r) => r.estatus ?? "")} valorCalculo={reservas.length} valor={entero.format(reservas.length)} detalle="Con los filtros actuales" className={INDICADOR_PROTAGONISTA} />
@@ -353,15 +353,6 @@ export function ReservasAdmin() {
 
 			<BloquePanel
 				titulo="Lista de reservas"
-				acciones={
-					<div className="flex w-full flex-wrap items-end gap-3">
-						<Campo etiqueta="Desde" type="date" value={filtros.fechaDesde} max={filtros.fechaHasta || undefined} onChange={(e) => setFiltros({ ...filtros, fechaDesde: e.target.value })} className="w-44" />
-						<Campo etiqueta="Hasta" type="date" value={filtros.fechaHasta} min={filtros.fechaDesde || undefined} onChange={(e) => setFiltros({ ...filtros, fechaHasta: e.target.value })} className="w-44" />
-						<Selector etiqueta="Estado" opciones={[{ valor: "", texto: "Todos" }, ...ESTADOS.map(({ valor, texto }) => ({ valor, texto }))]} value={filtros.estatus} onChange={(e) => setFiltros({ ...filtros, estatus: e.target.value })} />
-						<Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} />
-						<Buscador etiqueta="Buscar por cliente" valor={filtros.clienteNombre} alCambiar={(v) => setFiltros({ ...filtros, clienteNombre: v })} marcador="Nombre del cliente" />
-					</div>
-				}
 			>
 				<Tabla
 					leyenda="Reservas"

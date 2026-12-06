@@ -114,6 +114,7 @@ export function CartaAdmin() {
 	return (
 		<PlantillaPanel
 				titulo="Platillos"
+				barra={<div className="flex flex-wrap items-end gap-3"> <Buscador etiqueta="Buscar platillo" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o descripción" /> <Selector etiqueta="Mostrar" opciones={[ { valor: "todos", texto: "Todos" }, { valor: "disponibles", texto: "Disponibles" }, { valor: "agotados", texto: "Deshabilitados (agotados)" }, { valor: "sin-imagen", texto: "Sin imagen" }, ]} value={disponibilidad} onChange={(e) => setDisponibilidad(e.target.value)} /> </div>}
 				descripcion="Lo que se ofrece, a qué precio y si está disponible."
 				acciones={
 					<>
@@ -133,21 +134,6 @@ export function CartaAdmin() {
 				<Indicador rotulo="Disponibles" calculo={conteo("disponibles = platillos marcados como disponibles y con existencias", todos.filter(sePuedePedir), (i) => i.name, () => "disponible")} valorCalculo={disponibles} valor={entero.format(disponibles)} estado={carta.carga.estado} alReintentar={carta.recargar} />
 				<Indicador rotulo="Agotados" calculo={conteo("agotados = platillos no disponibles o sin existencias", todos.filter((i) => !sePuedePedir(i)), (i) => i.name, (i) => (i.sinExistencias ? "sin existencias" : "agotado"))} valorCalculo={todos.length - disponibles} valor={entero.format(todos.length - disponibles)} estado={carta.carga.estado} alReintentar={carta.recargar} />
 				<Indicador rotulo="Populares" calculo={conteo("populares = platillos con la etiqueta «popular»", todos.filter((i) => i.tags?.includes("popular")), (i) => i.name, () => "popular")} valorCalculo={todos.filter((i) => i.tags?.includes("popular")).length} valor={entero.format(todos.filter((i) => i.tags?.includes("popular")).length)} estado={carta.carga.estado} alReintentar={carta.recargar} />
-			</div>
-
-			<div className="flex flex-wrap items-end gap-3">
-				<Buscador etiqueta="Buscar platillo" valor={busqueda} alCambiar={setBusqueda} marcador="Nombre o descripción" />
-				<Selector
-					etiqueta="Mostrar"
-					opciones={[
-						{ valor: "todos", texto: "Todos" },
-						{ valor: "disponibles", texto: "Disponibles" },
-						{ valor: "agotados", texto: "Deshabilitados (agotados)" },
-						{ valor: "sin-imagen", texto: "Sin imagen" },
-					]}
-					value={disponibilidad}
-					onChange={(e) => setDisponibilidad(e.target.value)}
-				/>
 			</div>
 
 			{carta.carga.estado === "error" && (
