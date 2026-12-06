@@ -24,11 +24,14 @@ export interface MenuNavegacionPanelProps {
 	nombrePanel?: string;
 	/** Ruta con consulta que se toma como actual (catálogo y pruebas); por defecto, la del navegador. */
 	rutaActual?: string;
+	/** Claves fijadas y cómo fijar o desfijar (la misma lista que la barra lateral). */
+	fijados?: string[];
+	alAlternarFijado?: (clave: string) => void;
 }
 
 const ESCRITORIO = "(min-width: 1024px)";
 
-export function MenuNavegacionPanel({ secciones, etiqueta, nombrePanel, rutaActual }: MenuNavegacionPanelProps) {
+export function MenuNavegacionPanel({ secciones, etiqueta, nombrePanel, rutaActual, fijados, alAlternarFijado }: MenuNavegacionPanelProps) {
 	const [abierto, setAbierto] = useState(false);
 
 	useEffect(() => {
@@ -53,7 +56,7 @@ export function MenuNavegacionPanel({ secciones, etiqueta, nombrePanel, rutaActu
 				</Boton>
 			}
 		>
-			<NavegacionPanel secciones={secciones} etiqueta={etiqueta} rutaActual={rutaActual} alNavegar={() => setAbierto(false)} />
+			<NavegacionPanel secciones={secciones} etiqueta={etiqueta} rutaActual={rutaActual} fijados={fijados} alAlternarFijado={alAlternarFijado} alNavegar={() => setAbierto(false)} />
 		</PanelLateral>
 	);
 }
