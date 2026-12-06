@@ -6,7 +6,7 @@ import { restaurantConfig } from "@/config/restaurant.config";
 import { RetirarServiceWorker } from "@/components/pwa/RetirarServiceWorker";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import ConnectionStatus from "@/components/pwa/ConnectionStatus";
-import { fuenteTexto, fuenteTitulos } from "./fuentes";
+import { fuenteConsola, fuenteTexto, fuenteTitulos } from "./fuentes";
 import { ScriptPreferencias } from "@/components/marca/ScriptPreferencias";
 import { COLOR_FONDO_POR_TEMA } from "@/lib/preferencias/preferencias";
 import "@/styles/globals.css";
@@ -88,7 +88,7 @@ export default async function RootLayout({
     <html
       lang="es"
       data-tema="claro"
-      className={`${fuenteTitulos.variable} ${fuenteTexto.variable}`}
+      className={`${fuenteTitulos.variable} ${fuenteTexto.variable} ${fuenteConsola.variable}`}
       suppressHydrationWarning
     >
       <head>
