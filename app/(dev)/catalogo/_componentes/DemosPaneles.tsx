@@ -6,6 +6,7 @@ import { ROLES } from "@/config/roles.config";
 import { useCerrarSesion } from "@/lib/sesion/cerrar-sesion";
 import { BarraSuperiorPanel } from "@/components/paneles/BarraSuperiorPanel";
 import { EncabezadoPagina } from "@/components/paneles/EncabezadoPagina";
+import { MenuNavegacionPanel } from "@/components/paneles/MenuNavegacionPanel";
 import { NavegacionPanel } from "@/components/paneles/NavegacionPanel";
 import { Boton } from "@/components/ui";
 
@@ -22,7 +23,7 @@ export function DemosPaneles() {
 	return (
 		<div className="flex flex-col gap-10">
 			<div className="flex flex-col gap-3">
-				<Rotulo>{`Administración · ruta actual ${RUTA_ADMIN} · barra lateral desde 1024 px; por debajo, la navegación completa a la vista`}</Rotulo>
+				<Rotulo>{`Administración · ruta actual ${RUTA_ADMIN} · barra lateral desde 1024 px; por debajo, un botón en la barra superior abre la navegación en un panel lateral`}</Rotulo>
 				<div className="overflow-hidden rounded-tarjeta border border-borde-sutil" data-prueba="panel-admin">
 					<div className="grid lg:grid-cols-[16rem_minmax(0,1fr)]">
 						<aside aria-label="Barra lateral" className="hidden border-e border-borde-sutil bg-superficie p-4 lg:block">
@@ -36,14 +37,8 @@ export function DemosPaneles() {
 							<BarraSuperiorPanel
 								nombrePanel="Administración"
 								usuario={{ nombre: "Laura Méndez", rol: "Administradora" }}
+								menu={<MenuNavegacionPanel secciones={navegacionDeRol(ROLES.ADMIN)} etiqueta="Navegación del panel de administración" nombrePanel="Administración" rutaActual={RUTA_ADMIN} />}
 								alCerrarSesion={cerrarSesion}
-							/>
-							<NavegacionPanel
-								secciones={navegacionDeRol(ROLES.ADMIN)}
-								etiqueta="Navegación del panel de administración"
-								variante="compacta"
-								rutaActual={RUTA_ADMIN}
-								className="border-b border-borde-sutil p-4 lg:hidden"
 							/>
 							<div className="flex flex-col gap-6 p-6">
 								<EncabezadoPagina

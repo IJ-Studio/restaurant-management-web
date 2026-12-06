@@ -11,6 +11,7 @@ import { Boton } from "@/components/ui/Boton";
 import { cn } from "@/lib/utils";
 import { BarraSuperiorPanel } from "./BarraSuperiorPanel";
 import { BuscarPantalla } from "./BuscarPantalla";
+import { MenuNavegacionPanel } from "./MenuNavegacionPanel";
 import { NavegacionPanel } from "./NavegacionPanel";
 
 /**
@@ -19,8 +20,8 @@ import { NavegacionPanel } from "./NavegacionPanel";
  * - desde 1024 px, la barra lateral de 16rem (o de 4.5rem, solo iconos, si la persona la contrae con su
  *   botón, que siempre queda en la barra; el cambio es inmediato y dura mientras navega por el panel),
  *   fija a la altura de la ventana y con su propio scroll;
- * - por debajo de 1024 px, la navegación completa a la vista bajo la barra superior (D-29: sin
- *   cajón ni entradas plegadas);
+ * - por debajo de 1024 px, sin barra lateral: la misma navegación se abre en un panel lateral desde
+ *   el botón de la barra superior (nada plegado dentro de ella);
  * - la barra superior, con la cuenta y el cierre de sesión único (2.14);
  * - el contenido en el único `<main>`, que ocupa todo el ancho restante, sin márgenes calculados
  *   en JavaScript.
@@ -95,17 +96,10 @@ export function MarcoPanel({ rol, nombre, apellidos, children }: MarcoPanelProps
 					<BarraSuperiorPanel
 						nombrePanel={panel?.nombre ?? "Tu cuenta"}
 						usuario={{ nombre: nombreCompleto, rol: panel?.rol ?? "" }}
+						menu={secciones.length > 0 ? <MenuNavegacionPanel secciones={secciones} etiqueta={etiqueta} nombrePanel={panel?.nombre} /> : undefined}
 						alCerrarSesion={cerrarSesion}
 					/>
 				</div>
-				{secciones.length > 0 && (
-					<NavegacionPanel
-						secciones={secciones}
-						etiqueta={etiqueta}
-						variante="compacta"
-						className="border-b border-borde-sutil bg-fondo px-[calc(var(--margen-pagina)+env(safe-area-inset-left,0px))] py-(--espacio-md) lg:hidden"
-					/>
-				)}
 				<main id="contenido-panel" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
 					{children}
 				</main>

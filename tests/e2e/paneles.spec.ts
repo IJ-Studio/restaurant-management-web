@@ -45,18 +45,27 @@ test.describe("navegación de los paneles", () => {
 		await expect(nav.getByRole("link", { name: "Facturas" })).toBeVisible();
 		// Grupos con rótulo: cada lista tiene nombre.
 		await expect(nav.getByRole("list", { name: "Servicio" })).toBeVisible();
-		await expect(prueba(page, "abrir-navegacion-panel")).toHaveCount(0);
+		// Con barra lateral, el botón del menú no se ve.
+		await expect(prueba(page, "abrir-navegacion-panel")).toBeHidden();
 	});
 
-	test("por debajo de 1024 px: la navegación entera a la vista, sin cajón", async ({ page }) => {
+	test("por debajo de 1024 px: un botón abre la navegación entera en un panel lateral", async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await abrir(page);
 		const panel = prueba(page, "panel-admin");
-		const nav = panel.getByRole("navigation", { name: "Navegación del panel de administración" });
-		await expect(nav).toBeVisible();
-		await expect(nav.getByRole("link")).toHaveCount(8);
-		await expect(nav.locator('[aria-current="page"]')).toHaveText("Inventario: proveedores");
-		await expect(prueba(page, "abrir-navegacion-panel")).toHaveCount(0);
+		const NAV = "Navegación del panel de administración";
+		// Cerrado, no hay navegación a la vista.
+		await expect(panel.getByRole("navigation", { name: NAV })).toHaveCount(0);
+		await prueba(page, "abrir-navegacion-panel").click();
+		const menu = page.getByRole("dialog", { name: "Menú" });
+		await expect(menu).toContainText("Administración");
+		const nav = menu.getByRole("navigation", { name: NAV });
+		await expect(nav.getByRole("link")).toHaveCount(10);
+		await expect(nav.locator('[aria-current="page"]')).toHaveText("Proveedores");
+		await expect(nav.getByRole("list", { name: "Inventario" }).getByRole("link")).toHaveCount(2);
+		await page.keyboard.press("Escape");
+		await expect(menu).toHaveCount(0);
+		await expect(prueba(page, "abrir-navegacion-panel")).toBeFocused();
 	});
 
 	test("cuenta y encabezado de página: menú con nombre y rol; h1 y acciones con la primaria al final", async ({ page }) => {

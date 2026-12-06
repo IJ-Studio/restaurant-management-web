@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { CircleUserRound, LogOut } from "lucide-react";
 import Link from "next/link";
@@ -9,9 +10,9 @@ import { Boton } from "@/components/ui/Boton";
 
 /**
  * Barra superior de los paneles (DESIGN.md § Paneles, PLAN 3.13): el nombre del panel, las opciones
- * de accesibilidad y la cuenta. La navegación ya no va en un cajón (D-29): la pinta `MarcoPanel`,
- * en la barra lateral desde 1024 px y a la vista bajo esta barra por debajo. Sin logo: en móvil,
- * con texto al 125 %, el nombre del panel no cabría, y es lo que orienta.
+ * de accesibilidad y la cuenta. La navegación la pinta `MarcoPanel`: en la barra lateral desde
+ * 1024 px y, por debajo, en un panel lateral que abre el botón de `menu`, al inicio de esta barra.
+ * Sin logo: en móvil, con texto al 125 %, el nombre del panel no cabría, y es lo que orienta.
  *
  * El cierre de sesión llega como `alCerrarSesion`: la implementación única es del paso 2.14.
  */
@@ -19,13 +20,16 @@ export interface BarraSuperiorPanelProps {
 	/** «Administración», «Caja», «Cocina»… */
 	nombrePanel: string;
 	usuario: { nombre: string; rol: string };
+	/** Botón que abre la navegación por debajo de 1024 px (`MenuNavegacionPanel`); sin él, no hay menú. */
+	menu?: ReactNode;
 	alCerrarSesion?: () => void | Promise<unknown>;
 }
 
-export function BarraSuperiorPanel({ nombrePanel, usuario, alCerrarSesion }: BarraSuperiorPanelProps) {
+export function BarraSuperiorPanel({ nombrePanel, usuario, menu, alCerrarSesion }: BarraSuperiorPanelProps) {
 	return (
 		<div data-prueba="barra-superior-panel" className="flex h-(--alto-cabecera) items-center gap-2 border-b border-borde-sutil bg-fondo px-[calc(var(--margen-pagina)+env(safe-area-inset-left,0px))]">
-			<p className="m-0 min-w-0 flex-1 truncate font-texto text-(length:--texto-titulo-interfaz) font-semibold leading-[1.35]">
+			{menu}
+			<p title={nombrePanel} className="m-0 min-w-0 flex-1 truncate font-texto text-(length:--texto-titulo-interfaz) font-semibold leading-[1.35]">
 				{nombrePanel}
 			</p>
 			<ReportarProblema variante="icono" />

@@ -16,17 +16,18 @@ import { cn } from "@/lib/utils";
  * - `lateral` con `soloIconos`: la barra contraída (4.5 rem), solo los iconos; cada enlace conserva su
  *   nombre (texto para lectores y `title`) y los hijos de un grupo llevan el nombre del grupo. Sin
  *   animaciones: el cambio es inmediato.
- * - `compacta` (por debajo de 1024 px): todas las entradas a la vista, en una rejilla de enlaces de
- *   44 px de alto que se reparte el ancho; sin cajón ni botón de menú.
+ * - Por debajo de 1024 px no hay barra lateral: la misma lista `lateral` se abre en un panel lateral
+ *   desde el botón de la barra superior (`MenuNavegacionPanel`) y `alNavegar` lo cierra al elegir una entrada.
  * - `<Link>` con `aria-current="page"` en la activa: la de ruta más concreta que coincide con la
  *   actual (y con su consulta, si la lleva).
  */
 export interface NavegacionPanelProps {
 	secciones: SidebarSection[];
 	etiqueta?: string;
-	variante?: "lateral" | "compacta";
-	/** Solo con `lateral`: barra contraída, solo iconos. */
+	/** Barra contraída, solo iconos (la barra lateral desde 1024 px). */
 	soloIconos?: boolean;
+	/** Se llama al elegir una entrada (el panel del menú se cierra con él). */
+	alNavegar?: () => void;
 	/** Ruta con consulta que se toma como actual (catálogo y pruebas); por defecto, la del navegador. */
 	rutaActual?: string;
 	className?: string;
@@ -57,19 +58,16 @@ const ROTULO = "m-0 font-texto text-(length:--texto-etiqueta) font-semibold uppe
 const ENLACE_LATERAL =
 	"flex min-h-11 w-full items-center gap-3 rounded-control border-s-2 border-transparent px-3 font-texto text-(length:--texto-pequeno) font-medium no-underline " +
 	`text-texto-secundario transition-colors duration-(--duracion-breve) ease-estandar al-pasar:bg-superficie-cafe al-pasar:text-texto-principal ${FOCO} ${ICONO}`;
-const ENLACE_COMPACTO =
-	"flex min-h-11 min-w-0 items-center gap-2 rounded-control border border-borde-sutil bg-superficie px-3 font-texto text-(length:--texto-pequeno) font-medium no-underline " +
-	`text-texto-secundario transition-colors duration-(--duracion-breve) ease-estandar al-pasar:bg-superficie-cafe al-pasar:text-texto-principal ${FOCO} ${ICONO}`;
 const ENLACE_ICONO =
 	"flex size-11 items-center justify-center rounded-control border border-transparent text-texto-secundario no-underline " +
 	`al-pasar:bg-superficie-cafe al-pasar:text-texto-principal ${FOCO} ${ICONO}`;
 const ACTIVA = "border-acento bg-superficie-cafe text-texto-principal";
 
-function Enlace({ item, activa, compacta }: { item: NavItem; activa: string | null; compacta: boolean }) {
+function Enlace({ item, activa, alNavegar }: { item: NavItem; activa: string | null; alNavegar?: () => void }) {
 	const actual = item.key === activa;
 	return (
 		<li className="min-w-0">
-			<Link href={item.href ?? "#"} aria-current={actual ? "page" : undefined} className={cn(compacta ? ENLACE_COMPACTO : ENLACE_LATERAL, actual && ACTIVA)}>
+			<Link href={item.href ?? "#"} aria-current={actual ? "page" : undefined} onClick={alNavegar} className={cn(ENLACE_LATERAL, actual && ACTIVA)}>
 				{item.icon}
 				<span className="min-w-0 truncate">{item.label}</span>
 			</Link>
@@ -78,7 +76,7 @@ function Enlace({ item, activa, compacta }: { item: NavItem; activa: string | nu
 }
 
 /** Barra lateral: grupos con su rótulo; las entradas con hijos, rótulo con icono y los hijos debajo. */
-function Lateral({ secciones, activa }: { secciones: SidebarSection[]; activa: string | null }) {
+function Lateral({ secciones, activa, alNavegar }: { secciones: SidebarSection[]; activa: string | null; alNavegar?: () => void }) {
 	return (
 		<div className="flex flex-col gap-6">
 			{secciones.map((s) => (
@@ -95,12 +93,12 @@ function Lateral({ secciones, activa }: { secciones: SidebarSection[]; activa: s
 									</p>
 									<ul aria-label={item.label} className="m-0 flex list-none flex-col gap-0.5 p-0 ps-8">
 										{item.children.map((h) => (
-											<Enlace key={h.key} item={{ ...h, icon: null }} activa={activa} compacta={false} />
+											<Enlace key={h.key} item={{ ...h, icon: null }} activa={activa} alNavegar={alNavegar} />
 										))}
 									</ul>
 								</li>
 							) : (
-								<Enlace key={item.key} item={item} activa={activa} compacta={false} />
+								<Enlace key={item.key} item={item} activa={activa} alNavegar={alNavegar} />
 							),
 						)}
 					</ul>
@@ -133,33 +131,11 @@ function LateralIconos({ secciones, activa }: { secciones: SidebarSection[]; act
 	);
 }
 
-/** Móvil y tableta: cada grupo, su rótulo y todos sus enlaces en una rejilla (los hijos, con el nombre del grupo). */
-function Compacta({ secciones, activa }: { secciones: SidebarSection[]; activa: string | null }) {
-	return (
-		<div className="flex flex-col gap-(--espacio-sm)">
-			{secciones.map((s) => {
-				const hojas = hojasDe(s.items);
-				return (
-					<div key={s.label} className="flex flex-col gap-2">
-						<p className={ROTULO}>{s.label}</p>
-						<ul aria-label={s.label} className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 md:grid-cols-4">
-							{hojas.map((item) => (
-								<Enlace key={item.key} item={item} activa={activa} compacta />
-							))}
-						</ul>
-					</div>
-				);
-			})}
-		</div>
-	);
-}
+type PropsLista = { secciones: SidebarSection[]; soloIconos?: boolean; alNavegar?: () => void };
 
-function Lista({ secciones, activa, variante, soloIconos }: { secciones: SidebarSection[]; activa: string | null; variante: "lateral" | "compacta"; soloIconos?: boolean }) {
-	if (variante === "compacta") return <Compacta secciones={secciones} activa={activa} />;
-	return soloIconos ? <LateralIconos secciones={secciones} activa={activa} /> : <Lateral secciones={secciones} activa={activa} />;
+function Lista({ secciones, activa, soloIconos, alNavegar }: PropsLista & { activa: string | null }) {
+	return soloIconos ? <LateralIconos secciones={secciones} activa={activa} /> : <Lateral secciones={secciones} activa={activa} alNavegar={alNavegar} />;
 }
-
-type PropsLista = { secciones: SidebarSection[]; variante: "lateral" | "compacta"; soloIconos?: boolean };
 
 /** Con la consulta del navegador: `useSearchParams` necesita un `Suspense` por encima. */
 function ConConsulta(props: PropsLista) {
@@ -174,15 +150,15 @@ function SoloRuta(props: PropsLista) {
 	return <Lista {...props} activa={claveActiva(props.secciones, ruta, new URLSearchParams())} />;
 }
 
-export function NavegacionPanel({ secciones, etiqueta = "Navegación del panel", variante = "lateral", soloIconos, rutaActual, className }: NavegacionPanelProps) {
+export function NavegacionPanel({ secciones, etiqueta = "Navegación del panel", soloIconos, alNavegar, rutaActual, className }: NavegacionPanelProps) {
 	let contenido;
 	if (rutaActual !== undefined) {
 		const [ruta, consulta = ""] = rutaActual.split("?");
-		contenido = <Lista secciones={secciones} variante={variante} soloIconos={soloIconos} activa={claveActiva(secciones, ruta, new URLSearchParams(consulta))} />;
+		contenido = <Lista secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} activa={claveActiva(secciones, ruta, new URLSearchParams(consulta))} />;
 	} else {
 		contenido = (
-			<Suspense fallback={<SoloRuta secciones={secciones} variante={variante} soloIconos={soloIconos} />}>
-				<ConConsulta secciones={secciones} variante={variante} soloIconos={soloIconos} />
+			<Suspense fallback={<SoloRuta secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} />}>
+				<ConConsulta secciones={secciones} soloIconos={soloIconos} alNavegar={alNavegar} />
 			</Suspense>
 		);
 	}
