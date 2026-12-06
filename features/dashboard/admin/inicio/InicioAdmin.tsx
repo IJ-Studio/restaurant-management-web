@@ -289,7 +289,7 @@ function PedidosRecientes() {
 				/>
 			}
 		>
-			<Tabla
+			<Tabla tablaDesde="contenedor"
 				leyenda="Pedidos recientes"
 				columnas={columnas}
 				tituloAcciones="Atender"

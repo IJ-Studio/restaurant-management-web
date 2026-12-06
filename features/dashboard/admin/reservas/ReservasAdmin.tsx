@@ -304,7 +304,7 @@ export function ReservasAdmin() {
 			>
 				<Tabla
 					leyenda="Reservas"
-					tablaDesde="xl"
+					tablaDesde="contenedor-amplio"
 					columnas={columnas}
 					filas={soloActivos ? reservas.filter((r) => r.estatus !== "cancelada" && r.estatus !== "no_show") : reservas}
 					claveFila={(r) => r.id}

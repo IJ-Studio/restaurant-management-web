@@ -255,7 +255,7 @@ export function UsuariosAdmin() {
 								<BloquePanel
 									titulo="Todos los usuarios"
 								>
-									<Tabla
+									<Tabla tablaDesde="contenedor"
 										leyenda="Usuarios"
 										columnas={columnas}
 										filas={filtrados}
