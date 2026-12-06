@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Mail, Phone } from "lucide-react";
+import { IconoWhatsApp } from "@/components/ui/iconos";
 import { CargadorMarca } from "@/components/marca/CargadorMarca";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
@@ -158,13 +159,30 @@ function BotonWhatsApp({ reserva }: { reserva: Reserva }) {
 	const enlace = enlaceWhatsApp(reserva.clienteTelefono, `Hola, ${nombre}. Te escribimos de El Quijote por tu reserva del ${escribirFecha(reserva.fechaHora)}.`);
 	if (!enlace)
 		return (
-			<Boton variante="fantasma" tamano="compacto" deshabilitado aria-label={`Sin WhatsApp: no hay un teléfono válido de ${nombre}`}>
-				Sin WhatsApp
+			<Boton variante="secundario" tamano="compacto" soloIcono icono={<IconoWhatsApp />} deshabilitado>
+				{`Sin WhatsApp: no hay un teléfono válido de ${nombre}`}
 			</Boton>
 		);
 	return (
-		<BotonEnlace href={enlace} target="_blank" rel="noopener noreferrer" variante="fantasma" tamano="compacto" aria-label={`Escribir a ${nombre} por WhatsApp (se abre en otra pestaña)`}>
-			WhatsApp
+		<BotonEnlace href={enlace} target="_blank" rel="noopener noreferrer" variante="secundario" tamano="compacto" soloIcono icono={<IconoWhatsApp />}>
+			{`Escribir a ${nombre} por WhatsApp (se abre en otra pestaña)`}
+		</BotonEnlace>
+	);
+}
+
+/** Llamar al cliente: abre el marcador del teléfono; sin un número válido, desactivado y con el motivo. */
+function BotonLlamada({ reserva }: { reserva: Reserva }) {
+	const nombre = reserva.clienteNombre || "el cliente";
+	const numero = (reserva.clienteTelefono ?? "").replace(/[^\d+]/g, "");
+	if (numero.replace(/\D/g, "").length < 7)
+		return (
+			<Boton variante="secundario" tamano="compacto" soloIcono icono={<Phone />} deshabilitado>
+				{`Sin teléfono: no hay un número válido de ${nombre}`}
+			</Boton>
+		);
+	return (
+		<BotonEnlace href={`tel:${numero}`} variante="secundario" tamano="compacto" soloIcono icono={<Phone />}>
+			{`Llamar a ${nombre}`}
 		</BotonEnlace>
 	);
 }
@@ -175,8 +193,8 @@ function BotonCorreo({ reserva }: { reserva: Reserva }) {
 	const correo = reserva.clienteEmail?.trim() ?? "";
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))
 		return (
-			<Boton variante="fantasma" tamano="compacto" deshabilitado aria-label={`Sin correo: no hay un correo válido de ${nombre}`}>
-				Sin correo
+			<Boton variante="secundario" tamano="compacto" soloIcono icono={<Mail />} deshabilitado>
+				{`Sin correo: no hay un correo válido de ${nombre}`}
 			</Boton>
 		);
 	const asunto = `Tu reserva en El Quijote del ${escribirFecha(reserva.fechaHora)}`;
@@ -184,11 +202,12 @@ function BotonCorreo({ reserva }: { reserva: Reserva }) {
 	return (
 		<BotonEnlace
 			href={`mailto:${correo}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`}
-			variante="fantasma"
+			variante="secundario"
 			tamano="compacto"
-			aria-label={`Escribir a ${nombre} por correo`}
+			soloIcono
+			icono={<Mail />}
 		>
-			Correo
+			{`Escribir a ${nombre} por correo`}
 		</BotonEnlace>
 	);
 }
@@ -366,6 +385,7 @@ export function ReservasAdmin() {
 					acciones={(r) => (
 						<>
 							<BotonWhatsApp reserva={r} />
+							<BotonLlamada reserva={r} />
 							<BotonCorreo reserva={r} />
 							<DialogoEstado reserva={r} alGuardar={guardarEstado} />
 						</>
