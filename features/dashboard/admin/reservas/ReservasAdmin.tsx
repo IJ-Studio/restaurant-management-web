@@ -7,21 +7,18 @@ import { IconoWhatsApp } from "@/components/ui/iconos";
 import { CargadorMarca } from "@/components/marca/CargadorMarca";
 import { BloquePanel } from "@/components/paneles/BloquePanel";
 import { PlantillaPanel } from "@/components/paneles/PlantillaPanel";
-import { INDICADOR_PROTAGONISTA, REJILLA_INDICADORES } from "@/components/paneles/rejilla";
 import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { enlaceWhatsApp } from "@/lib/contacto/whatsapp";
 import { Buscador } from "@/components/ui/Buscador";
-import { Campo, Selector } from "@/components/ui/Campo";
-import { Interruptor } from "@/components/ui/Interruptor";
+import { Campo } from "@/components/ui/Campo";
+import { BotonDesplegarTodo, ListaDesplegable, useDesplegables } from "@/components/ui/ListaDesplegable";
 import { EstadoSelector } from "@/components/ui/EstadoSelector";
 import type { ClaveEstado } from "@/components/ui/estados";
 import { EstadoError } from "@/components/ui/EstadoError";
 import { EstadoVacio } from "@/components/ui/EstadoVacio";
-import { Indicador } from "@/components/ui/Indicador";
 import { Insignia, type TonoInsignia } from "@/components/ui/Insignia";
 import { useNotificaciones } from "@/components/ui/Notificacion";
-import { Tabla, type ColumnaTabla } from "@/components/ui/Tabla";
 import { getNoShowEstado, getNoShowRisk, getReservations, updateReservation } from "@/features/reservations/services/reservations.service";
 import { primeraMayuscula } from "@/lib/formato/caja";
 import { tokenSesion } from "@/lib/paneles/api-panel";
@@ -29,7 +26,6 @@ import { formatearImporte } from "@/lib/formato/precio";
 import { registrarError } from "@/lib/registro/registrar-error";
 import { mensajeDeError } from "@/lib/api";
 import { estadosSiguientes } from "@/lib/reservas/estados";
-import { conteo, suma } from "@/lib/paneles/calculo";
 
 /**
  * Reservas en administración (PLAN 5.11). Mismos servicios (`getReservations` con sus filtros,
@@ -38,6 +34,11 @@ import { conteo, suma } from "@/lib/paneles/calculo";
  * tarjetas (el patrón de reservas que cita DESIGN.md), el cambio de estado en un diálogo con su
  * confirmación (antes, un `<select>` dentro de la fila que guardaba al instante) y el riesgo con
  * texto. Sin `alert()`.
+ *
+ * Rediseño (J): por defecto solo las reservas de hoy, con un periodo para consultar todo el histórico;
+ * sin indicadores superiores (solo «Completadas de hoy», compacto); tres columnas (Pendientes por
+ * confirmar, Confirmadas, Canceladas con las ausencias) con la cantidad de hoy junto al título; y cada
+ * reserva es un desplegable: cerrada muestra nombre, fecha y hora, y estado.
  */
 
 interface Reserva {
@@ -67,6 +68,21 @@ const ESTADOS: { valor: string; texto: string; tono: TonoInsignia }[] = [
 const estado = (v: string) => ESTADOS.find((e) => e.valor === v) ?? { valor: v, texto: v, tono: "neutro" as const };
 const RIESGO: Record<"Alto" | "Medio" | "Bajo", TonoInsignia> = { Alto: "error", Medio: "aviso", Bajo: "exito" };
 const entero = new Intl.NumberFormat("es-MX");
+
+/** Las tres columnas: qué estados reúne cada una (las ausencias van con las canceladas). */
+const COLUMNAS = [
+	{ clave: "pendientes", titulo: "Pendientes por confirmar", estados: ["pendiente"], vacio: "No hay reservas por confirmar." },
+	{ clave: "confirmadas", titulo: "Confirmadas", estados: ["confirmada"], vacio: "No hay reservas confirmadas." },
+	{ clave: "canceladas", titulo: "Canceladas", estados: ["cancelada", "no_show"], vacio: "No hay reservas canceladas." },
+] as const;
+
+/** Fecha local como `AAAA-MM-DD` (la de la computadora, no la UTC). */
+const fechaLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const hoyLocal = () => fechaLocal(new Date());
+/** Inicio y fin del día local en ISO: el API compara contra instantes, no contra días. */
+const inicioDia = (dia: string) => new Date(`${dia}T00:00:00`).toISOString();
+const finDia = (dia: string) => new Date(`${dia}T23:59:59.999`).toISOString();
+const esDeHoy = (iso: string) => fechaLocal(new Date(iso)) === hoyLocal();
 const fechaHora = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const escribirFecha = (iso: string) => {
 	const d = new Date(iso);
@@ -137,10 +153,11 @@ export function ReservasAdmin() {
 	const [verificada, setVerificada] = useState(false);
 	const [reservas, setReservas] = useState<Reserva[]>([]);
 	const [carga, setCarga] = useState<"cargando" | "error" | "listo">("cargando");
-	const [soloActivos, setSoloActivos] = useState(false);
-	const [filtros, setFiltros] = useState({ fechaDesde: "", fechaHasta: "", estatus: "", clienteNombre: "" });
+	// Por defecto, solo hoy; con las fechas vacías se consulta todo el histórico.
+	const [filtros, setFiltros] = useState(() => ({ fechaDesde: hoyLocal(), fechaHasta: hoyLocal(), clienteNombre: "" }));
+	const [completadasHoy, setCompletadasHoy] = useState<number | null>(null);
 	const [riesgos, setRiesgos] = useState<Record<string, Riesgo>>({});
-	// La predicción de ausencias puede estar desactivada en el API: entonces no hay columna ni peticiones.
+	// La predicción de ausencias puede estar desactivada en el API: entonces no hay riesgo ni peticiones.
 	const [prediccion, setPrediccion] = useState(false);
 	const { notificar } = useNotificaciones();
 
@@ -158,12 +175,24 @@ export function ReservasAdmin() {
 	const cargar = useCallback(async () => {
 		setCarga("cargando");
 		try {
-			const datos = await getReservations(filtros);
+			const datos = await getReservations({
+				fechaDesde: filtros.fechaDesde ? inicioDia(filtros.fechaDesde) : "",
+				fechaHasta: filtros.fechaHasta ? finDia(filtros.fechaHasta) : "",
+				clienteNombre: filtros.clienteNombre,
+			});
 			setReservas(Array.isArray(datos) ? datos : []);
 			setCarga("listo");
 		} catch (e) {
 			registrarError(e, "reservas admin: cargar");
 			setCarga("error");
+		}
+		// «Completadas de hoy» no depende del periodo que se consulta.
+		try {
+			const hoy = hoyLocal();
+			const hechas = await getReservations({ fechaDesde: inicioDia(hoy), fechaHasta: finDia(hoy), estatus: "completada" });
+			setCompletadasHoy(Array.isArray(hechas) ? hechas.length : null);
+		} catch {
+			setCompletadasHoy(null);
 		}
 	}, [filtros]);
 
@@ -199,57 +228,55 @@ export function ReservasAdmin() {
 		}
 	}
 
-	const resumen = useMemo(
-		() => ({
-			comensales: reservas.filter((r) => r.estatus !== "cancelada" && r.estatus !== "no_show").reduce((a, r) => a + Number(r.numComensales ?? 0), 0),
-			confirmadas: reservas.filter((r) => r.estatus === "confirmada").length,
-			pendientes: reservas.filter((r) => r.estatus === "pendiente").length,
-		}),
-		[reservas],
+	const hoy = hoyLocal();
+	const soloHoy = filtros.fechaDesde === hoy && filtros.fechaHasta === hoy;
+	const todoElHistorial = !filtros.fechaDesde && !filtros.fechaHasta;
+	const porColumna = useMemo(() => COLUMNAS.map((c) => ({ ...c, items: reservas.filter((r) => (c.estados as readonly string[]).includes(r.estatus)) })), [reservas]);
+	// Las completadas solo se listan al consultar otro periodo; hoy basta con su contador.
+	const completadas = useMemo(() => (soloHoy ? [] : reservas.filter((r) => r.estatus === "completada")), [reservas, soloHoy]);
+	const visibles = useMemo(() => [...porColumna.flatMap((c) => c.items), ...completadas].map((r) => r.id), [porColumna, completadas]);
+	const desplegables = useDesplegables(visibles);
+
+	if (!verificada) return <CargadorMarca pagina texto="Preparando las reservas…" />;
+
+	const periodo = soloHoy ? "Solo las reservas de hoy." : todoElHistorial ? "Todo el historial de reservas." : `Del ${filtros.fechaDesde || "inicio"} al ${filtros.fechaHasta || "hoy en adelante"}.`;
+
+	const resumenReserva = (r: Reserva) => (
+		<>
+			<span className="min-w-0 font-medium [overflow-wrap:anywhere]">{r.clienteNombre || "Sin nombre"}</span>
+			<span className="text-texto-secundario">{escribirFecha(r.fechaHora)}</span>
+			<Insignia tono={estado(r.estatus).tono}>{estado(r.estatus).texto}</Insignia>
+		</>
 	);
 
-	const columnas: ColumnaTabla<Reserva>[] = [
-		{
-			clave: "cliente",
-			titulo: "Cliente",
-			principal: true,
-			celda: (r) => (
-				<span className="flex flex-col gap-0.5">
-					<span>{r.clienteNombre || "Sin nombre"}</span>
-					{r.clienteEmail && <span className="text-(length:--texto-pequeno) font-normal text-texto-secundario [overflow-wrap:anywhere] xl:whitespace-nowrap">{r.clienteEmail}</span>}
-					{r.clienteTelefono && <span className="text-(length:--texto-pequeno) font-normal text-texto-secundario">{r.clienteTelefono}</span>}
-				</span>
-			),
-		},
-		{ clave: "cuando", titulo: "Cuándo", celda: (r) => escribirFecha(r.fechaHora) },
-		{
-			clave: "mesa",
-			titulo: "Comensales y mesa",
-			celda: (r) => `${entero.format(Number(r.numComensales ?? 0))} · ${r.mesaNumero ? `mesa ${r.mesaNumero}` : "sin mesa"}`,
-		},
-		{
-			clave: "detalles",
-			titulo: "Detalles",
-			// Canal, ocasión y peticiones juntos: diez columnas no caben junto a la barra lateral.
-			celda: (r) => {
-				const partes = [r.ocasion, r.peticionesEspeciales, r.canal ? `Por ${r.canal}` : ""].filter(Boolean);
-				return partes.length ? (
-					<span className="flex flex-col gap-0.5">
-						{partes.map((t) => (
-							<span key={t}>{t}</span>
-						))}
+	const detalleReserva = (r: Reserva) => {
+		const partes = [r.ocasion, r.peticionesEspeciales, r.canal ? `Por ${r.canal}` : ""].filter(Boolean);
+		const x = riesgos[r.id];
+		return (
+			<div className="flex flex-col gap-2 text-(length:--texto-pequeno) text-texto-secundario">
+				{r.clienteEmail && <span className="[overflow-wrap:anywhere]">{r.clienteEmail}</span>}
+				{r.clienteTelefono && <span>{r.clienteTelefono}</span>}
+				<span>{`${entero.format(Number(r.numComensales ?? 0))} comensales · ${r.mesaNumero ? `mesa ${r.mesaNumero}` : "sin mesa"}`}</span>
+				{partes.map((t) => (
+					<span key={t}>{t}</span>
+				))}
+				{r.depositoPagado != null && <span>{`Depósito: ${formatearImporte(Number(r.depositoPagado)) ?? "—"}`}</span>}
+				{r.estatus === "cancelada" && r.motivoCancelacion && <span>{`Motivo: ${primeraMayuscula(r.motivoCancelacion)}`}</span>}
+				{prediccion && r.estatus === "confirmada" && x && (
+					<span className="flex items-center gap-2">
+						Riesgo de no venir:
+						{x === "cargando" ? (
+							"calculando…"
+						) : x === "error" ? (
+							"sin dato"
+						) : (
+							<Insignia tono={RIESGO[x.clasificacion]} className="whitespace-nowrap">
+								{`${x.clasificacion} · ${Math.round(x.probabilidad * 100)} %`}
+							</Insignia>
+						)}
 					</span>
-				) : (
-					"—"
-				);
-			},
-		},
-		{ clave: "deposito", titulo: "Depósito", numerica: true, celda: (r) => (r.depositoPagado != null ? (formatearImporte(Number(r.depositoPagado)) ?? "—") : "—") },
-		{
-			clave: "estado",
-			titulo: "Estado",
-			celda: (r) => (
-				<span className="flex flex-col items-start gap-1">
+				)}
+				<span className="flex flex-col items-start gap-1 pt-1">
 					<EstadoSelector
 						valor={r.estatus as ClaveEstado}
 						opciones={[r.estatus as ClaveEstado, ...(estadosSiguientes(r.estatus, r.fechaHora) as ClaveEstado[])]}
@@ -260,67 +287,72 @@ export function ReservasAdmin() {
 							if (!(await guardarEstado(r.id, sig, motivo))) throw new Error("estado");
 						}}
 					/>
-					{r.estatus === "cancelada" && r.motivoCancelacion && <span className="text-(length:--texto-pequeno) text-texto-secundario">{primeraMayuscula(r.motivoCancelacion)}</span>}
 				</span>
-			),
-		},
-		// Solo si la predicción de ausencias está activa en el API (Prioridad 3.5).
-		...(prediccion
-			? [
-		{
-			clave: "riesgo",
-			titulo: "Riesgo de no venir",
-			celda: (r: Reserva) => {
-				const x = riesgos[r.id];
-				if (r.estatus !== "confirmada" || !x) return "—";
-				if (x === "cargando") return <span className="text-texto-secundario">Calculando…</span>;
-				if (x === "error") return <span className="text-texto-secundario">Sin dato</span>;
-				return (
-					<Insignia tono={RIESGO[x.clasificacion]} className="whitespace-nowrap">
-						{`${x.clasificacion} · ${Math.round(x.probabilidad * 100)} %`}
-					</Insignia>
-				);
-			},
-		},
-				] satisfies ColumnaTabla<Reserva>[]
-			: []),
-	];
+			</div>
+		);
+	};
 
-	if (!verificada) return <CargadorMarca pagina texto="Preparando las reservas…" />;
+	const accionesReserva = (r: Reserva) => (
+		<>
+			<BotonWhatsApp reserva={r} />
+			<BotonLlamada reserva={r} />
+			<BotonCorreo reserva={r} />
+		</>
+	);
 
-	const indicador = { estado: carga, alReintentar: cargar } as const;
+	const lista = (leyenda: string, items: Reserva[]) => (
+		<ListaDesplegable leyenda={leyenda} items={items} claveItem={(r) => r.id} resumen={resumenReserva} detalle={detalleReserva} acciones={accionesReserva} abiertos={desplegables.abiertos} alAlternar={desplegables.alternar} />
+	);
+
 	return (
-		<PlantillaPanel titulo="Reservas" descripcion="Quién viene, cuándo y con qué mesa." barra={<div className="flex w-full flex-wrap items-end gap-3"> <Campo etiqueta="Desde" type="date" value={filtros.fechaDesde} max={filtros.fechaHasta || undefined} onChange={(e) => setFiltros({ ...filtros, fechaDesde: e.target.value })} className="w-44" /> <Campo etiqueta="Hasta" type="date" value={filtros.fechaHasta} min={filtros.fechaDesde || undefined} onChange={(e) => setFiltros({ ...filtros, fechaHasta: e.target.value })} className="w-44" /> <Selector etiqueta="Estado" opciones={[{ valor: "", texto: "Todos" }, ...ESTADOS.map(({ valor, texto }) => ({ valor, texto }))]} value={filtros.estatus} onChange={(e) => setFiltros({ ...filtros, estatus: e.target.value })} /> <Interruptor etiqueta="Solo activos" activo={soloActivos} alCambiar={setSoloActivos} /> <Buscador etiqueta="Buscar por cliente" valor={filtros.clienteNombre} alCambiar={(v) => setFiltros({ ...filtros, clienteNombre: v })} marcador="Nombre del cliente" /> </div>}>
-
-			<div className={REJILLA_INDICADORES}>
-				<Indicador {...indicador} rotulo="Reservas" calculo={conteo("reservas = reservaciones con los filtros actuales", reservas, (r) => `${r.clienteNombre ?? "Sin nombre"} · ${r.fechaHora.slice(0, 16).replace("T", " ")}`, (r) => r.estatus ?? "")} valorCalculo={reservas.length} valor={entero.format(reservas.length)} detalle="Con los filtros actuales" className={INDICADOR_PROTAGONISTA} />
-				<Indicador {...indicador} rotulo="Comensales" calculo={suma("comensales = suma de los comensales de cada reserva no cancelada ni ausente", reservas.filter((r) => r.estatus !== "cancelada" && r.estatus !== "no_show"), (r) => `${r.clienteNombre ?? "Sin nombre"} · ${r.fechaHora.slice(0, 16).replace("T", " ")}`, (r) => Number(r.numComensales ?? 0))} valorCalculo={resumen.comensales} valor={entero.format(resumen.comensales)} detalle="Sin canceladas ni ausencias" />
-				<Indicador {...indicador} rotulo="Confirmadas" calculo={conteo("confirmadas = reservas en estado confirmada", reservas.filter((r) => r.estatus === "confirmada"), (r) => `${r.clienteNombre ?? "Sin nombre"} · ${r.fechaHora.slice(0, 16).replace("T", " ")}`, () => "confirmada")} valorCalculo={resumen.confirmadas} valor={entero.format(resumen.confirmadas)} />
-				<Indicador {...indicador} rotulo="Pendientes" calculo={conteo("pendientes = reservas en estado pendiente", reservas.filter((r) => r.estatus === "pendiente"), (r) => `${r.clienteNombre ?? "Sin nombre"} · ${r.fechaHora.slice(0, 16).replace("T", " ")}`, () => "pendiente")} valorCalculo={resumen.pendientes} valor={entero.format(resumen.pendientes)} />
+		<PlantillaPanel
+			titulo="Reservas"
+			descripcion="Quién viene, cuándo y con qué mesa."
+			barra={
+				<div className="flex w-full flex-wrap items-end gap-3">
+					<Campo etiqueta="Desde" type="date" value={filtros.fechaDesde} max={filtros.fechaHasta || undefined} onChange={(e) => setFiltros({ ...filtros, fechaDesde: e.target.value })} className="w-44" />
+					<Campo etiqueta="Hasta" type="date" value={filtros.fechaHasta} min={filtros.fechaDesde || undefined} onChange={(e) => setFiltros({ ...filtros, fechaHasta: e.target.value })} className="w-44" />
+					<Boton variante="secundario" tamano="compacto" onClick={() => setFiltros({ ...filtros, fechaDesde: hoy, fechaHasta: hoy })} deshabilitado={soloHoy}>
+						Hoy
+					</Boton>
+					<Boton variante="secundario" tamano="compacto" onClick={() => setFiltros({ ...filtros, fechaDesde: "", fechaHasta: "" })} deshabilitado={todoElHistorial}>
+						Todo el historial
+					</Boton>
+					<Buscador etiqueta="Buscar por cliente" valor={filtros.clienteNombre} alCambiar={(v) => setFiltros({ ...filtros, clienteNombre: v })} marcador="Nombre del cliente" />
+				</div>
+			}
+		>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<p className="m-0 flex flex-wrap items-center gap-2 text-(length:--texto-pequeno) text-texto-secundario">
+					{periodo}
+					<Insignia tono="neutro">{`Completadas de hoy: ${completadasHoy === null ? "—" : entero.format(completadasHoy)}`}</Insignia>
+				</p>
+				<BotonDesplegarTodo todosAbiertos={desplegables.todosAbiertos} alternarTodos={desplegables.alternarTodos} deshabilitado={visibles.length === 0} />
 			</div>
 
-			<BloquePanel
-				titulo="Lista de reservas"
-			>
-				<Tabla
-					leyenda="Reservas"
-					tablaDesde="contenedor-amplio"
-					columnas={columnas}
-					filas={soloActivos ? reservas.filter((r) => r.estatus !== "cancelada" && r.estatus !== "no_show") : reservas}
-					claveFila={(r) => r.id}
-					estado={carga === "cargando" ? "cargando" : "listo"}
-					error={carga === "error" ? <EstadoError titulo="No pudimos traer las reservas" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} /> : undefined}
-					tituloAcciones="Acciones"
-					acciones={(r) => (
-						<>
-							<BotonWhatsApp reserva={r} />
-							<BotonLlamada reserva={r} />
-							<BotonCorreo reserva={r} />
-						</>
-					)}
-					vacio={<EstadoVacio icono={<CalendarDays />} titulo="No hay reservas con esos filtros" descripcion="Cambia las fechas, el estado o el nombre." />}
-				/>
-			</BloquePanel>
+			{carga === "error" ? (
+				<EstadoError titulo="No pudimos traer las reservas" descripcion="Vuelve a intentarlo en un momento." alReintentar={cargar} />
+			) : carga === "cargando" && reservas.length === 0 ? (
+				<CargadorMarca texto="Cargando las reservas…" />
+			) : (
+				<div className="grid min-w-0 gap-(--espacio-md) lg:grid-cols-3">
+					{porColumna.map((c) => (
+						<BloquePanel
+							key={c.clave}
+							titulo={`${c.titulo} · ${entero.format(c.items.filter((r) => esDeHoy(r.fechaHora)).length)}`}
+							descripcion={<span className="text-texto-tenue">La cifra es la de hoy.</span>}
+						>
+							{c.items.length === 0 ? <EstadoVacio icono={<CalendarDays />} titulo={c.vacio} descripcion="Cambia el periodo o el nombre para ver otras." /> : lista(c.titulo, c.items)}
+						</BloquePanel>
+					))}
+				</div>
+			)}
+
+			{completadas.length > 0 && (
+				<BloquePanel titulo={`Completadas · ${entero.format(completadas.length)}`} descripcion="Las del periodo consultado.">
+					{lista("Completadas", completadas)}
+				</BloquePanel>
+			)}
 		</PlantillaPanel>
 	);
 }
